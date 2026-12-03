@@ -16,16 +16,24 @@ require_once __DIR__ . '/includes/content-guard.php'; // 2026-10-14: 用户名�
 //    无害 —— 本页不 include navbar.php, 那个 $username 只用于导航栏渲染。
 //    若日后本页要用导航栏, 请把表单变量改名为 $inputUser。
 
-// ========== 登出处理 ==========
-if (isset($_GET['action']) && $_GET['action'] === 'logout') {
+// ========== 登出处理 (2026-12-03 审计: 只认 POST + CSRF) ==========
+if (($_GET['action'] ?? '') === 'logout' || ($_POST['action'] ?? '') === 'logout') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        exit('405 Method Not Allowed');
+    }
+    if (!hash_equals($_SESSION['csrf_token'] ?? '', (string)($_POST['csrf_token'] ?? ''))) {
+        http_response_code(403);
+        exit('403 Forbidden');
+    }
     $_SESSION = [];
     if (ini_get('session.use_cookies')) {
         $p = session_get_cookie_params();
         setcookie(session_name(), '', time() - 86400, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
     }
     session_destroy();
-    setcookie('username', '', time() - 3600, '/');
-    header('Location: index.php');
+    setcookie('username', '', time() - 3600, '/');   // 清理历史遗留 cookie
+    header('Location: ' . $BASE . '/');
     exit;
 }
 
@@ -49,31 +57,37 @@ $lockWindow    = 900;   // 15 分钟: 既是统计窗口, 也是锁定时长
 function attemptKey(string $user): string {
     return sha1($user . '|' . ($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0'));
 }
-function attemptsLoad(string $file): array {
-    $d = json_decode(@file_get_contents($file) ?: '[]', true);
-    return is_array($d) ? $d : [];
-}
-/** 还剩多少秒锁定; 0 = 未锁 */
-function attemptsLockLeft(array $d, string $k, int $threshold, int $window): int {
-    $r = $d[$k] ?? null;
-    if (!$r || ($r['fails'] ?? 0) < $threshold) return 0;
-    $left = ($r['last'] ?? 0) + $window - time();
-    return $left > 0 ? $left : 0;
-}
-// 2026-09-28: 计数改为原子读改写 —— 原来并发爆破时「读→加1→写」会互相覆盖,
-// 把 5 次计成 1 次, 限速形同虚设(攻击者只要并发就绕过了)。
-function attemptsBump(string $file, string $k, int $window): void {
-    jsonUpdate($file, function (array &$d) use ($k, $window) {
+
+/**
+ * 原子「预占」一次尝试：检查锁定 + 计数 +1 在同一把排他锁内完成。
+ * 2026-12-03 审计: 旧的「读计数 → 判断 → (bcrypt) → 写计数」两段式在并发下
+ * 所有请求都会读到旧计数，5 次阈值被并发绕过。改为先原子计数再校验密码，成功后清零。
+ * @return array{locked:bool,left:int}
+ */
+function attemptsBegin(string $file, string $k, int $threshold, int $window): array {
+    $locked = false;
+    $left   = $threshold;
+    $ok = jsonUpdate($file, function (array &$d) use ($k, $threshold, $window, &$locked, &$left) {
         $now = time();
         foreach ($d as $key => $r) {                 // 顺手清理过期条目, 防文件无限增长
             if (($r['last'] ?? 0) + 86400 < $now) unset($d[$key]);
         }
         $r = $d[$k] ?? ['fails' => 0, 'last' => 0];
         if (($r['last'] ?? 0) + $window < $now) $r['fails'] = 0;   // 窗口已过 → 重新计数
+        if (($r['fails'] ?? 0) >= $threshold) {
+            $locked = true;
+            $left   = max(1, (int)(($r['last'] ?? 0) + $window - $now));
+            return false;                                          // 锁定期内不再写盘
+        }
         $r['fails'] = ($r['fails'] ?? 0) + 1;
         $r['last']  = $now;
         $d[$k] = $r;
+        $left = max(0, $threshold - $r['fails']);
     });
+    if ($ok === false && !$locked) {
+        error_log('login-attempts.json not writable: ' . $file);   // 可用性优先，不阻断登录
+    }
+    return ['locked' => $locked, 'left' => $left];
 }
 function attemptsClear(string $file, string $k): void {
     jsonUpdate($file, function (array &$d) use ($k) {
@@ -122,7 +136,9 @@ $activeTab = isset($_GET['tab']) && $_GET['tab'] === 'register' ? 'register' : '
 // ========== 登录处理 ==========
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'login') {
     $username = trim($_POST['username'] ?? '');
-    $password = trim($_POST['password'] ?? '');
+    // 2026-12-03 审计: 不再 trim 密码 —— 设置端（account.php）不 trim，
+    // 若登录端 trim，带首尾空格的密码将永远无法登录。
+    $password = (string) ($_POST['password'] ?? '');
     $captchaInput = trim($_POST['captcha'] ?? '');
     $captchaHash = $_SESSION['captcha_hash'] ?? '';
     unset($_SESSION['captcha_hash']); // one-time use
@@ -140,45 +156,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $activeTab = 'login';
         $captcha = generateCaptcha();
     } else {
-        // ---- 限速闸门: 锁定期内直接拒绝, 不进入密码校验 ----
+        // ---- 限速闸门 (原子预占): 检查锁定 + 计数在同一把锁内完成 ----
         $aKey = attemptKey($username);
-        $lockLeft = attemptsLockLeft(attemptsLoad($attemptsFile), $aKey, $lockThreshold, $lockWindow);
+        $gate = attemptsBegin($attemptsFile, $aKey, $lockThreshold, $lockWindow);
 
-        if ($lockLeft > 0) {
-            $error = '尝试过于频繁，请 ' . ceil($lockLeft / 60) . ' 分钟后再试。';
+        if ($gate['locked']) {
+            $error = '尝试过于频繁，请 ' . ceil($gate['left'] / 60) . ' 分钟后再试。';
             $activeTab = 'login';
             $captcha = generateCaptcha();
         } else {
             $users = loadUsers();
-            $loggedIn = false;
-            $isAdmin = false;
-
-            foreach ($users as $user) {
-                if ($user['username'] === $username && password_verify($password, $user['password'])) {
-                    $loggedIn = true;
-                    $isAdmin = ($user['role'] ?? 'user') === 'admin';
-                    break;
-                }
+            $user = null;
+            foreach ($users as $u) {
+                if (($u['username'] ?? '') === $username) { $user = $u; break; }
             }
+            // 2026-12-03 审计: 用户不存在时也跑一次 bcrypt，抹平「存在/不存在」的时序差。
+            $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+            $passwordOk = password_verify($password, $user['password'] ?? $dummyHash);
 
-            if ($loggedIn) {
+            if ($user !== null && $passwordOk) {
                 attemptsClear($attemptsFile, $aKey);   // 成功即清零
                 session_regenerate_id(true); // 审计 §3.4: 登录成功更换 session id, 防会话固定
                 $_SESSION['username'] = $username;
-                $_SESSION['is_admin'] = $isAdmin;
-                setcookie('username', $username, [
-                    'expires' => time() + 86400 * 7,
-                    'path' => '/',
+                $_SESSION['is_admin'] = (($user['role'] ?? 'user') === 'admin');
+                $_SESSION['auth_epoch'] = (int)($user['auth_epoch'] ?? 1);
+                $_SESSION['csrf_token'] = bin2hex(random_bytes(32)); // 登录后轮换 CSRF
+                // 2026-12-03: 登录成功才把会话 cookie 升级为 30 天
+                $cp = session_get_cookie_params();
+                setcookie(session_name(), session_id(), [
+                    'expires'  => time() + (60 * 60 * 24 * 30),
+                    'path'     => $cp['path'],
+                    'domain'   => $cp['domain'],
+                    'secure'   => $cp['secure'],
                     'httponly' => true,
                     'samesite' => 'Lax',
                 ]);
-                header('Location: index.php');
+                header('Location: ' . $BASE . '/');
                 exit;
             } else {
-                // 失败计数 +1 (按 用户名+IP 落盘, 丢 cookie 绕不过)
-                attemptsBump($attemptsFile, $aKey, $lockWindow);
-                $row  = attemptsLoad($attemptsFile)[$aKey] ?? [];
-                $left = $lockThreshold - (int)($row['fails'] ?? 0);
+                $left = (int)$gate['left'];
                 $error = $left > 0
                     ? '用户名或密码错误！还可以尝试 ' . $left . ' 次。'
                     : '尝试过于频繁，请 ' . ceil($lockWindow / 60) . ' 分钟后再试。';
@@ -201,9 +217,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 // 兜底: 畸形 POST (无 action) 走到渲染时补一个算式, 避免空题
 if ($captcha['question'] === '') $captcha = generateCaptcha();
 
-// 已登录直接跳转
+// 已登录直接跳转 (2026-12-03: 绝对路径，避免 PATH_INFO 下相对跳转循环)
 if (isset($_SESSION['username']) && $_SESSION['username'] !== '') {
-    header('Location: index.php');
+    header('Location: ' . $BASE . '/');
     exit;
 }
 ?>
@@ -467,7 +483,7 @@ if (isset($_SESSION['username']) && $_SESSION['username'] !== '') {
 
     <!-- 登录面板 -->
     <div class="tab-panel active" id="panelLogin">
-        <form method="post" action="<?= htmlspecialchars($_SERVER['PHP_SELF']) ?>">
+        <form method="post" action="<?= htmlspecialchars($BASE . '/login.php') ?>">
             <input type="hidden" name="action" value="login">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
             <div class="form-group">

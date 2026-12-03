@@ -75,7 +75,15 @@ if ($action === 'collections') {
 
 // --- SEARCH ---
 if ($action === 'search') {
-    $q = trim($_GET['q'] ?? '');
+    // 2026-12-03 审计: q[] 是数组时 trim() 抛未捕获 TypeError，
+    // 本地 display_errors=On 会把绝对路径与调用栈回显给匿名请求。
+    $q = $_GET['q'] ?? '';
+    if (!is_string($q)) {
+        http_response_code(400);
+        echo json_encode(['error' => 'Invalid q']);
+        exit;
+    }
+    $q = trim($q);
     if (mb_strlen($q) < 1) {
         echo json_encode(['results' => []]);
         exit;
@@ -114,6 +122,15 @@ $filterTag = $_GET['tag'] ?? null;
 $filterCat = $_GET['category'] ?? null;
 $hasCollectionParam = isset($_GET['collection']);
 $filterCollection = $_GET['collection'] ?? '';
+
+// 2026-12-03 审计: 数组型过滤参数会触发类型错误/意外比较，统一拒绝
+if (($filterTag !== null && !is_string($filterTag))
+    || ($filterCat !== null && !is_string($filterCat))
+    || !is_string($filterCollection)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Invalid filter']);
+    exit;
+}
 
 // Get published posts, apply optional filters
 $allPosts = getPublishedPosts($postsDir);

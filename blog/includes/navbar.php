@@ -54,7 +54,11 @@ require_once __DIR__ . '/config.php';
           <span><?= $username ?></span>
           <?php if ($isAdmin): ?><span style="font-size:0.65rem;color:var(--secondary);">[ADMIN]</span><?php endif; ?>
         </div>
-        <a href="<?= $BASE ?>/login.php?action=logout" class="btn-logout">LOGOUT</a>
+        <form method="post" action="<?= $BASE ?>/login.php" style="display:inline;margin:0">
+          <input type="hidden" name="action" value="logout">
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken ?? '') ?>">
+          <button type="submit" class="btn-logout">LOGOUT</button>
+        </form>
       <?php else: ?>
         <a href="<?= $BASE ?>/login.php" class="btn-login">SIGN IN</a>
       <?php endif; ?>

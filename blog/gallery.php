@@ -66,7 +66,7 @@ body{font-family:var(--font-body);background:var(--bg-deep);color:var(--text-pri
   <?php else: ?>
   <div class="gallery-grid" id="galleryGrid">
     <?php foreach ($allImages as $img): ?>
-    <div class="gallery-item" onclick="openLightbox('<?= htmlspecialchars($img['path']) ?>','<?= htmlspecialchars($img['name']) ?>')">
+    <div class="gallery-item" onclick="openLightbox(<?= htmlspecialchars(json_encode($img['path'], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>,<?= htmlspecialchars(json_encode($img['name'], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>)">
       <img src="<?= htmlspecialchars($img['path']) ?>" alt="<?= htmlspecialchars($img['name']) ?>" loading="lazy">
       <?php if ($img['inSlide']): ?><span class="badge">SLIDE</span><?php endif; ?>
     </div>
@@ -84,7 +84,7 @@ body{font-family:var(--font-body);background:var(--bg-deep);color:var(--text-pri
 </div>
 
 <script>
-var lbImages = <?= json_encode(array_map(function($i){return $i['path'];}, $allImages)) ?>;
+var lbImages = <?= json_encode(array_map(function($i){return $i['path'];}, $allImages), JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;
 var lbIndex = 0;
 function openLightbox(path, name) {
   lbIndex = lbImages.indexOf(path);

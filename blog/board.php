@@ -9,28 +9,69 @@
  */
 require __DIR__ . '/includes/auth.php';
 require __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/json-store.php';
 
-const BOARD_ARCHIVE_HASH = '$2y$10$XedKScMaKTEYWOpeywZTcudCeo/Odus/Ok3JzPQi89/AQvT1Eqal6';
+// 2026-12-03 审计修复(high): 口令哈希不再写死源码 —— 源码里曾同时存在明文口令，
+// 与哈希完全匹配，等于密码门不存在。哈希改由 gitignore 的 config-override.php 提供；
+// 未配置时 fail-closed（503），不静默放行。口令轮换后同步更新该变量。
+$boardHash = (string)($BOARD_ARCHIVE_HASH ?? '');
 const BOARD_ARCHIVE_DATA = __DIR__ . '/data/board-archive.json';
+const BOARD_TTL = 86400; // 解锁后 24 小时有效
+
+if ($boardHash === '') {
+    http_response_code(503);
+    exit('Board gate not configured: set $BOARD_ARCHIVE_HASH in config-override.php');
+}
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+// 失败限速（按 IP 落盘，丢 cookie 绕不过；与登录门同款原子计数）
+$boardAttemptsFile = __DIR__ . '/data/board-attempts.json';
+function boardAttemptsBegin(string $file, string $key, int $threshold, int $window): bool {
+    $locked = false;
+    jsonUpdate($file, function (array &$d) use ($key, $threshold, $window, &$locked) {
+        $now = time();
+        foreach ($d as $k => $r) { if (($r['last'] ?? 0) + 86400 < $now) unset($d[$k]); }
+        $r = $d[$key] ?? ['fails' => 0, 'last' => 0];
+        if (($r['last'] ?? 0) + $window < $now) $r['fails'] = 0;
+        if (($r['fails'] ?? 0) >= $threshold) { $locked = true; return false; }
+        $r['fails'] = ($r['fails'] ?? 0) + 1;
+        $r['last']  = $now;
+        $d[$key] = $r;
+    });
+    return $locked;
+}
+function boardAttemptsClear(string $file, string $key): void {
+    jsonUpdate($file, function (array &$d) use ($key) { if (isset($d[$key])) unset($d[$key]); });
+}
+
 $gateError = '';
-$authorized = !empty($_SESSION['board_ok']);
+$authorized = !empty($_SESSION['board_ok'])
+    && (time() - (int)($_SESSION['board_ok_at'] ?? 0)) < BOARD_TTL;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password'])) {
     if (!hash_equals($_SESSION['csrf_token'] ?? '', (string) ($_POST['csrf_token'] ?? ''))) {
         $gateError = '会话已失效，请刷新页面重试。';
-    } elseif (password_verify((string) $_POST['password'], BOARD_ARCHIVE_HASH)) {
-        $_SESSION['board_ok'] = true;
-        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        header('Location: ' . $BASE . '/board.php', true, 303);
-        exit;
     } else {
-        usleep(400000);
-        $gateError = '密码不对。';
+        $boardKey = sha1($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+        $boardLocked = boardAttemptsBegin($boardAttemptsFile, $boardKey, 5, 900);
+        if ($boardLocked) {
+            usleep(400000);
+            $gateError = '尝试过于频繁，请 15 分钟后再试。';
+        } elseif (password_verify((string) $_POST['password'], $boardHash)) {
+            boardAttemptsClear($boardAttemptsFile, $boardKey);
+            session_regenerate_id(true);                 // 解锁后换 session id，防固定
+            $_SESSION['board_ok'] = true;
+            $_SESSION['board_ok_at'] = time();           // 24 小时后失效
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+            header('Location: ' . $BASE . '/board.php', true, 303);
+            exit;
+        } else {
+            usleep(400000);
+            $gateError = '密码不对。';
+        }
     }
 }
 
@@ -63,11 +104,17 @@ $kindLabel = ['flag' => 'FLAG', 'note' => 'NOTE', 'ask' => 'ASK', 'status' => 'S
 $fmtDay = fn(int $ts): string => date('Y-m-d', $ts);
 $fmtTime = fn(int $ts): string => date('H:i', $ts);
 
-// 渲染前脱敏: 归档里出现过 WireGuard 私钥与看板口令, 不该再原样落到页面上
+// 渲染前脱敏: 归档里出现过 WireGuard 私钥与看板口令, 不该再原样落到页面上。
+// 2026-12-03 审计: 任何明文口令都不再写进源码 —— 需要脱敏的串由 config-override.php
+// 的 $BOARD_REDACT_SECRETS（数组）提供，未配置则跳过。
 $redact = function (string $t): string {
     $t = preg_replace('/PrivateKey\s*=\s*[A-Za-z0-9+\/=]{16,}/', 'PrivateKey = [已脱敏]', $t);
     $t = preg_replace('/\bpf_[A-Za-z0-9_\-]{16,}/', 'pf_[已脱敏]', $t);
-    return str_replace('L@1n123456', '[口令已脱敏]', $t);
+    foreach ((array)($GLOBALS['BOARD_REDACT_SECRETS'] ?? []) as $secret) {
+        $secret = (string)$secret;
+        if ($secret !== '') $t = str_replace($secret, '[口令已脱敏]', $t);
+    }
+    return $t;
 };
 
 $pageTitle = 'TPCTF 2026 作战归档 · Cola_CaO';

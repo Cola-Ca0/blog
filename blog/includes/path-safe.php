@@ -24,6 +24,9 @@
 function resolveProjectFile(string $root, string $project, string $file): ?string {
     if ($root === '' || $project === '' || $file === '') return null;
 
+    // 2026-12-03 审计: 拒绝空字节（realpath 遇 NUL 会抛 ValueError，认证用户可触发 500）
+    if (strpos($project, "\0") !== false || strpos($file, "\0") !== false) return null;
+
     // 防线 ①: 项目 id 白名单 —— 连 '.' 都不允许, 从根上杜绝 '..'
     if (preg_match('/[^a-zA-Z0-9\-]/', $project)) return null;
 
@@ -32,7 +35,11 @@ function resolveProjectFile(string $root, string $project, string $file): ?strin
     if ($name === '' || $name === '.' || $name === '..') return null;
 
     // 防线 ③: 解析真实路径, 并要求落在固定锚点 $root 之下
-    $path = realpath($root . DIRECTORY_SEPARATOR . $project . DIRECTORY_SEPARATOR . $name);
+    try {
+        $path = realpath($root . DIRECTORY_SEPARATOR . $project . DIRECTORY_SEPARATOR . $name);
+    } catch (\ValueError $e) {
+        return null;
+    }
     if ($path === false || !is_file($path)) return null;
     if (!str_starts_with($path, $root . DIRECTORY_SEPARATOR)) return null;
 

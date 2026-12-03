@@ -8,8 +8,9 @@ require __DIR__ . '/includes/config.php'; // 站点地址唯一来源 (2026-09-1
 require __DIR__ . '/includes/markdown.php';
 
 // Security: validate slug — only a-z, 0-9, hyphens
+// 2026-12-03 审计: slug[] 数组会触发 preg_match TypeError 并泄露堆栈
 $slug = $_GET['slug'] ?? '';
-if (!preg_match('/^[a-zA-Z0-9\-]+$/', $slug)) {
+if (!is_string($slug) || !preg_match('/^[a-zA-Z0-9\-]+$/', $slug)) {
     http_response_code(404);
     echo 'Invalid slug';
     exit;

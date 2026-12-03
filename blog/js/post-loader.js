@@ -30,9 +30,19 @@
   }
 
   // Attribute-context escaping (quotes included) — 2026-08 审计 §1.2
+  // 2026-12-03: 单引号也要转义（CSS url('…') 与 JS 字符串上下文）
   function escAttr(str) {
-    return escapeHtml(str).replace(/"/g, '&quot;');
+    return escapeHtml(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+
+  // 2026-12-03 审计: 标签不再拼进内联 onclick（反斜杠可逃逸 JS 字符串）。
+  // 统一用 data-filter-tag + 事件委托。
+  document.addEventListener('click', function(e) {
+    var chip = e.target.closest('[data-filter-tag]');
+    if (!chip) return;
+    e.preventDefault();
+    if (window.filterByTag) window.filterByTag(chip.getAttribute('data-filter-tag'));
+  });
 
   function loadPosts(page, tag, andScroll) {
     if (typeof tag === 'undefined') tag = activeTag;
@@ -62,8 +72,7 @@
 
         var cards = data.posts.map(function(p) {
           var tagsHtml = (p.tags || []).map(function(t) {
-            var safe = escapeHtml(t);
-            return '<span onclick="event.stopPropagation();filterByTag(\'' + safe.replace(/'/g, "\\'") + '\')" style="cursor:pointer" title="Filter by ' + escAttr(safe) + '">' + safe + '</span>';
+            return '<span class="tag-chip" data-filter-tag="' + escAttr(t) + '" style="cursor:pointer" title="Filter by ' + escAttr(t) + '">' + escapeHtml(t) + '</span>';
           }).join('');
           var coverAttr = p.cover ? ' style="--card-cover:url(' + escAttr(p.cover) + ')"' : '';
 
@@ -262,8 +271,7 @@
       var entries = Object.entries(data.tags);
       if (!entries.length) { cloud.innerHTML = '<span style="font-size:0.7rem;color:var(--text-muted)">No tags yet / 暂无标签</span>'; return; }
       cloud.innerHTML = entries.map(function(e) {
-        var safe = escapeHtml(e[0]);
-        return '<a href="' + BASE + '/?tag=' + encodeURIComponent(e[0]) + '" onclick="event.preventDefault();filterByTag(\'' + safe.replace(/'/g, "\\'") + '\')">' + safe + '</a>';
+        return '<a href="' + BASE + '/?tag=' + encodeURIComponent(e[0]) + '" data-filter-tag="' + escAttr(e[0]) + '">' + escapeHtml(e[0]) + '</a>';
       }).join('');
     })
     .catch(function() {

@@ -1,11 +1,21 @@
 RewriteEngine On
 
-# ===== 直接访问闸 (2026-11-28) =====
+# ===== 直接访问闸 (2026-11-28; 2026-12-03 修复尾随点/空格绕过) =====
 # tests/ 与 includes/ 下的 PHP 只供 CLI / require 使用；HTTP 直连一律 403。
-# includes/editor-shared.css|js 等静态资源不走这条规则，仍可被页面引用。
-# 必须同时匹配 PATH_INFO 形态（tests/run.php/x），只匹配 \.php$ 会被绕过。
-RewriteCond %{REQUEST_URI} \.php(/|$) [NC]
-RewriteRule ^(?:tests|includes)/ - [F,L]
+# includes/ 下的 .css/.js 静态资源仍可被页面引用（只拦可执行扩展名）。
+# 2026-12-03 审计: 原规则只匹配 \.php(/|$)。Windows 映射文件名会忽略尾部点/空格，
+#   tests/run.php. 与 tests/run.php 等价 → 本地实测 HTTP 200 直接执行。
+#   改为「可执行扩展名 + 任意尾部点/空格 + 允许 PATH_INFO」。
+RewriteRule ^(?:tests|includes)/.*\.(php|phtml|phar)[.\s]*(/|$) - [F,L,NC]
+
+# 任何以点/空格结尾的 URL 一律拒绝（users.json. 之类靠尾点绕过扩展名拦截）
+RewriteRule ([.\s]|%20|%2e)$ - [F,L,NC]
+
+# posts-private 整区禁止 Web 访问，统一返回 404
+# （消除 403=目录存在 / 404=不存在的枚举 oracle，宪法 4.7）
+# 无斜杠形态要直接 404 —— 否则 mod_dir 会抢先 301 加斜杠，仍然泄露目录存在
+RewriteRule ^posts-private$ - [R=404,L]
+RewriteRule ^posts-private/ 404.php [L]
 
 # RSS Feed
 RewriteRule ^feed\.xml$ rss.php [L]
@@ -44,6 +54,12 @@ Options -Indexes
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   # 渐进 CSP: 站内大量内联脚本, 暂不锁 script-src; HTTPS(8443) 上线后补 Strict-Transport-Security
   Header always set Content-Security-Policy "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+  # 2026-12-03 审计: 收敛 PHP 版本指纹（mod_php 在 mod_headers 之后追加，Header unset 无效，
+  # 必须关 expose_php；线上/本地均 mod_php，IfModule 保证换 FPM 时不会 500）
+  Header always unset X-Powered-By
+</IfModule>
+<IfModule php_module>
+  php_flag expose_php off
 </IfModule>
 
 # ===== 主题化 404 (2026-11-04) =====

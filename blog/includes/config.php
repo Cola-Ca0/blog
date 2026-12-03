@@ -13,6 +13,12 @@
 // 时区属站点配置, 放这里一处修、全站生效。
 date_default_timezone_set('Asia/Shanghai');
 
+// 2026-12-03 安全审计: 开发环境 php.ini 的 display_errors=On 会把绝对路径 + 调用栈
+// 直接回显给匿名请求（数组型参数触发 TypeError 即可）。站点层强制关闭，错误只进日志；
+// 生产环境本就是 Off，此改动不改变线上行为。
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 $SITE_URL = 'http://localhost:8080/blog';
 $BASE     = '/blog';
 if (is_file(__DIR__ . '/../config-override.php')) {

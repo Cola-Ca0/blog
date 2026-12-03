@@ -8,6 +8,12 @@
 $musicDir = __DIR__ . '/assets/music/';
 header('Content-Type: application/json; charset=utf-8');
 
+// 2026-12-03 审计: 音乐功能已于 2026-10-02 整站下线（备案整改）。
+// 端点保留会在备份/回滚后重新暴露未鉴权的文件读取，这里整体短路成 404。
+http_response_code(404);
+echo json_encode(['error' => 'Not Found']);
+exit;
+
 $action = $_GET['action'] ?? 'list';
 
 if ($action === 'list') {
@@ -28,7 +34,9 @@ if ($action === 'list') {
     echo json_encode($songs);
 
 } elseif ($action === 'lyrics') {
-    $file = basename($_GET['file'] ?? '');
+    $fileParam = $_GET['file'] ?? '';
+    if (!is_string($fileParam)) { http_response_code(400); echo json_encode(['error' => 'Invalid file']); exit; }
+    $file = basename($fileParam);
     $path = $musicDir . $file;
     if (file_exists($path) && pathinfo($path, PATHINFO_EXTENSION) === 'lrc') {
         header('Content-Type: text/plain; charset=utf-8');
@@ -39,7 +47,9 @@ if ($action === 'list') {
     }
 
 } elseif ($action === 'cover') {
-    $file = basename($_GET['file'] ?? '');
+    $fileParam = $_GET['file'] ?? '';
+    if (!is_string($fileParam)) { http_response_code(400); echo json_encode(['error' => 'Invalid file']); exit; }
+    $file = basename($fileParam);
     $path = $musicDir . $file;
     // 2026-08 审计 §4.2: 扩展名白名单 (与 lyrics 分支一致)
     if (!preg_match('/\.mp3$/i', $file) || !file_exists($path)) { http_response_code(404); echo json_encode(['error'=>'File not found']); exit; }

@@ -133,18 +133,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 // 2026-09-28: 改为原子读改写。此前是「锁外读整个 users.json → 改一项 → 整份写回」,
                 // 期间任何并发写(注册/改名/其他会话)都会被这份陈旧快照覆盖 ——
                 // 用户真实遇到过: 改密成功了, 被并发的另一进程写回旧哈希。
+                // 2026-12-03 审计: 改密时递增 auth_epoch，吊销该账号所有既有会话（含其他设备）。
                 $me = $_SESSION['username'] ?? '';
-                $wrote = jsonUpdate($usersFile, function (array &$users) use ($me, $new) {
+                $newEpoch = 1;
+                $wrote = jsonUpdate($usersFile, function (array &$users) use ($me, $new, &$newEpoch) {
                     $i = matchUserIndex($users, $me);
                     if ($i < 0) return false;                       // 账号没了 → 不写盘
                     $users[$i]['password'] = password_hash($new, PASSWORD_BCRYPT);
                     $users[$i]['password_changed_at'] = date('Y-m-d H:i:s');
+                    $users[$i]['auth_epoch'] = ((int)($users[$i]['auth_epoch'] ?? 1)) + 1;
+                    $newEpoch = (int)$users[$i]['auth_epoch'];
                 });
                 if ($wrote === false) {
                     $error = '写入失败：users.json 不可写（检查文件权限）。';
                 } else {
-                    session_regenerate_id(true);   // 防会话固定; 当前会话保持登录(刚验过身份)
-                    $success = '密码已更新。下次登录请用新密码。';
+                    session_regenerate_id(true);   // 防会话固定
+                    $_SESSION['auth_epoch'] = $newEpoch;              // 当前会话升级到新版本
+                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                    $success = '密码已更新，其他设备上的旧会话已失效。下次登录请用新密码。';
                 }
             }
         }
@@ -233,7 +239,7 @@ body { font-family: var(--font-body); background-color: var(--bg-deep); color: v
     </div>
 
     <h2>修改昵称 / Nickname</h2>
-    <form method="post" action="<?= htmlspecialchars($_SERVER['PHP_SELF']) ?>">
+    <form method="post" action="<?= htmlspecialchars($BASE . '/admin/account.php') ?>">
       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
       <input type="hidden" name="action" value="nickname">
       <div class="field">
@@ -251,7 +257,7 @@ body { font-family: var(--font-body); background-color: var(--bg-deep); color: v
 
   <div class="acct-card">
     <h2>修改密码 / Password</h2>
-    <form method="post" action="<?= htmlspecialchars($_SERVER['PHP_SELF']) ?>">
+    <form method="post" action="<?= htmlspecialchars($BASE . '/admin/account.php') ?>">
       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
       <input type="hidden" name="action" value="password">
 
@@ -271,7 +277,7 @@ body { font-family: var(--font-body); background-color: var(--bg-deep); color: v
       <button type="submit" class="btn">更新密码</button>
     </form>
     <div class="acct-note">
-      · 改密后当前会话保持登录，其他设备上的旧会话不会立刻失效。<br>
+      · 改密后当前会话保持登录，其他设备上的旧会话会立即失效。<br>
       · 忘记密码需上服务器直接编辑 <code>users.json</code>（无邮箱找回，见部署手册）。
       <?php if (!empty($me['password_changed_at'])): ?>
       <br>· 上次改密：<b><?= htmlspecialchars($me['password_changed_at']) ?></b>

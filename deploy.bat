@@ -26,7 +26,7 @@ echo ==========================================
 echo.
 
 echo [1/3] Committing local changes...
-git add -A
+git add -A -- blog uploads index.php login.php main.php deploy.bat .gitignore CLAUDE.md DESIGN.md PRODUCT.md README.md README.zh-CN.md package.json package-lock.json mcp-test.json testH.err testH.jsonl
 git status --short
 git diff --cached --quiet
 if not errorlevel 1 goto :nocommit

@@ -4,6 +4,8 @@
  * Interface: after require, $isLoggedIn, $username, $isAdmin are set.
  * Include this ONCE at the top of every page that needs auth state.
  */
+$sessionTtl = 60 * 60 * 24 * 30;
+
 if (session_status() === PHP_SESSION_NONE) {
     // 2026-08 上线加固 (审计 §3.2): HttpOnly + SameSite=Lax + strict_mode, 必须在 session_start 之前
     ini_set('session.cookie_httponly', '1');
@@ -15,17 +17,13 @@ if (session_status() === PHP_SESSION_NONE) {
         ini_set('session.cookie_secure', '1');
     }
 
-    // 2026-09-28 用户需求: 会话保持 30 天, 免去频繁重新登录。
-    // 两处都要设, 缺一不可:
-    //   ① cookie lifetime  —— 决定浏览器关掉后 cookie 还留多久
-    //   ② gc_maxlifetime   —— 决定服务端 session 文件多久被回收
-    // 只设 ① 不够: 服务端默认 24 分钟就回收 session 文件, 回来照样是登出状态。
-    // ⚠️ Apache 环境下 gc_maxlifetime 还受系统 sessionclean 定时任务影响(它读 php.ini 而非运行时 ini_set),
-    //    因此线上需配套写入 php.ini 片段 —— 见 docs/上线手册-国内轻量.md。
-    $sessionTtl = 60 * 60 * 24 * 30;
+    // 2026-09-28 用户需求: 登录后会话保持 30 天。
+    // 2026-12-03 审计修复: 匿名首访不再发 30 天 cookie —— 没有会话 cookie 时只发会话级 cookie，
+    // 登录成功后由 login.php 重新下发 30 天有效期。
+    $hasSessionCookie = isset($_COOKIE[session_name()]);
     ini_set('session.gc_maxlifetime', (string)$sessionTtl);
     session_set_cookie_params([
-        'lifetime' => $sessionTtl,
+        'lifetime' => $hasSessionCookie ? $sessionTtl : 0,
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
@@ -33,7 +31,36 @@ if (session_status() === PHP_SESSION_NONE) {
     ]);
     session_start();
 }
+
 $isLoggedIn = isset($_SESSION['username']) && $_SESSION['username'] !== '';
+
+// 2026-12-03 审计修复: 会话撤销。users.json 的 auth_epoch 变更（改密/降权）后，
+// 既有会话立即失效；账号被删除时同样失效。旧会话没有 auth_epoch 时按当前值补齐。
+if ($isLoggedIn) {
+    $authUsersFile = __DIR__ . '/../users.json';
+    $authUsers = json_decode(@file_get_contents($authUsersFile) ?: '[]', true);
+    $authUserFound = false;
+    if (is_array($authUsers)) {
+        foreach ($authUsers as $authUser) {
+            if (($authUser['username'] ?? '') !== $_SESSION['username']) continue;
+            $authUserFound = true;
+            $authEpoch = (int)($authUser['auth_epoch'] ?? 1);
+            if (!isset($_SESSION['auth_epoch'])) {
+                $_SESSION['auth_epoch'] = $authEpoch;          // 兼容升级前的旧会话
+            } elseif ((int)$_SESSION['auth_epoch'] !== $authEpoch) {
+                $_SESSION = [];                                // 版本已变更 → 立即失效
+                session_regenerate_id(true);
+            }
+            break;
+        }
+    }
+    if (!$authUserFound) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+    }
+    $isLoggedIn = isset($_SESSION['username']) && $_SESSION['username'] !== '';
+}
+
 $username   = $isLoggedIn ? htmlspecialchars($_SESSION['username']) : '';
 $isAdmin    = $isLoggedIn && !empty($_SESSION['is_admin']);
 

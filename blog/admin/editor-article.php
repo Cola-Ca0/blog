@@ -5,9 +5,10 @@
  * /blog/admin/editor-article.php?slug=xxx     → edit article
  */
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/config.php';   // $BASE 单一来源 (宪法 5.4)
 require __DIR__ . '/../includes/markdown.php';
 
-if (!$isLoggedIn || !$isAdmin) { header('Location: /blog/login.php'); exit; }
+if (!$isLoggedIn || !$isAdmin) { header('Location: ' . $BASE . '/login.php'); exit; }
 
 $postsDir = __DIR__ . '/../posts/';
 $saved = false;
@@ -26,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['_delete'])) {
         $commentFile = __DIR__ . '/../data/comments/' . $delSlug . '.json';
         if (file_exists($commentFile)) unlink($commentFile);
     }
-    header('Location: /blog/'); exit;
+    header('Location: ' . $BASE . '/'); exit;
 }
 
 // ========== ARTICLE CRUD ==========
@@ -46,7 +47,7 @@ if ($isEdit) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // CSRF check
     if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
-        header('Location: /blog/'); exit;
+        header('Location: ' . $BASE . '/'); exit;
     }
     $title = trim($_POST['title'] ?? ''); $slug = trim($_POST['slug'] ?? '');
     $date = trim($_POST['date'] ?? date('Y-m-d')); $category = trim($_POST['category'] ?? '');

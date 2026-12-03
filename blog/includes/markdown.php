@@ -305,12 +305,16 @@ function renderMarkdown(string $text): string {
     // Helper: 恒等 —— 入口已整体转义。保留函数形态以最小化改动面(下游调用点无需逐个改)。
     $esc = fn(string $s): string => $s;
 
-    // Helper: sanitize URL — block javascript: and data: schemes
+    // Helper: sanitize URL — block javascript:/data:/vbscript: schemes
     // (入口已转义, 这里只做协议白名单, 不再二次转义)
+    // 2026-12-03 审计: 浏览器解析 scheme 时会忽略控制字符/空白（java\tscript: 仍会执行），
+    // 所以判定前先剥掉所有控制字符与空白，再做协议黑名单。
     $safeUrl = function(string $url): string {
         $url = trim($url);
-        $lower = strtolower($url);
-        if (str_starts_with($lower, 'javascript:') || str_starts_with($lower, 'data:')) return '';
+        $probe = strtolower(preg_replace('/[\x00-\x20\x7f]+/', '', $url));
+        if (str_starts_with($probe, 'javascript:')
+            || str_starts_with($probe, 'data:')
+            || str_starts_with($probe, 'vbscript:')) return '';
         return $url;
     };
 

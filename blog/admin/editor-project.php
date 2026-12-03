@@ -5,9 +5,10 @@
  * /blog/admin/editor-project.php?id=xxx       → edit project
  */
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/config.php';   // $BASE 单一来源 (宪法 5.4)
 require __DIR__ . '/../includes/markdown.php';
 
-if (!$isLoggedIn || !$isAdmin) { header('Location: /blog/login.php'); exit; }
+if (!$isLoggedIn || !$isAdmin) { header('Location: ' . $BASE . '/login.php'); exit; }
 
 $projectsFile = __DIR__ . '/../projects.json';
 $projects = json_decode(file_exists($projectsFile) ? file_get_contents($projectsFile) : '[]', true) ?: [];
@@ -23,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_GET['_delete_project'])) {
     $delId = $_GET['id'] ?? '';
     $projects = array_filter($projects, function($p) use ($delId) { return $p['id'] !== $delId; });
     file_put_contents($projectsFile, json_encode(array_values($projects), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
-    header('Location: /blog/projects/'); exit;
+    header('Location: ' . $BASE . '/projects/'); exit;
 }
 
 // ========== PROJECT CRUD ==========
@@ -39,7 +40,7 @@ if ($isEdit) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // CSRF check
     if (!hash_equals($_SESSION['csrf_token'] ?? '', $_POST['csrf_token'] ?? '')) {
-        header('Location: /blog/'); exit;
+        header('Location: ' . $BASE . '/'); exit;
     }
     $pTitle = trim($_POST['title'] ?? ''); $pId = trim($_POST['id'] ?? '');
     $pDesc = trim($_POST['description'] ?? ''); $pTags = trim($_POST['tags'] ?? '');
