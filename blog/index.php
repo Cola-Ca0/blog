@@ -50,9 +50,9 @@ if ($lainHost === '' || $lainHost === '127.0.0.1' || stripos($lainHost, 'localho
 <head>
 <?php
 $pageTitle = "Cola's security blog";
-$pageDesc = '可乐的水下研究站 — CS/网络安全/CTF。在深海中记录学习轨迹，分享安全探索与代码思考。';
+$pageDesc = "Welcome To Cola's Cyber Security Blog~";
 $extraHead = '<meta property="og:title" content="Cola\'s security blog">
-<meta property="og:description" content="可乐的水下研究站 — CS/网络安全/CTF。在深海中记录学习轨迹。">
+<meta property="og:description" content="Cola\'s Security Blog">
 <meta property="og:type" content="website">
 <meta property="og:url" content="' . $SITE_URL . '/">';
 require __DIR__ . '/includes/head.php';

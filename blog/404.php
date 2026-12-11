@@ -85,7 +85,7 @@ html[data-scene="lain"] .err-code {
   <div class="err-code">404</div>
   <h1 class="err-title">Signal Lost / 信号丢失</h1>
   <p class="err-lain">NO CARRIER · 0x0194</p>
-  <p class="err-sub">这个地址不存在，或者它从来没有存在过。检查一下链接，或者回到有光的地方。</p>
+  <p class="err-sub">这个地址不存在，或者它从来没有存在过。</p>
   <a class="err-back" href="<?= $BASE ?>/">← 返回首页 / Return</a>
 </main>
 

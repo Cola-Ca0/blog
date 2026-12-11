@@ -2,7 +2,7 @@
   {
     "id": "cola-hub",
     "title": "Cola Hub",
-    "description": "个人桌面指挥中心 —— 一块 frameless Electron 竖屏，把分散在各网站和应用里的信息与动作收拢到同一块屏幕：基金、汇率、天气、课程、倒计时、新闻、世界信号、系统状态，顺手完成日常任务。",
+    "description": "一个监测平台， frameless Electron 竖屏，可以看天气、课程、倒计时、新闻、世界信号、系统状态，以及金融的内容",
     "tags": ["Electron", "Dashboard", "AI", "Local-first"],
     "date": "2026-09",
     "status": "completed",
@@ -13,7 +13,7 @@
   {
     "id": "cyber-toolkit",
     "title": "Cyber Toolkit",
-    "description": "SRC 信息收集 + CTF 编码/密码/混淆，纯 Python 标准库零依赖。Web 界面与 CLI 双入口。",
+    "description": "SRC的信息搜集 + CTF的解码集合工具",
     "tags": ["Python", "SRC", "CTF", "Zero-dep"],
     "date": "2026-09",
     "status": "completed",
@@ -24,7 +24,7 @@
   {
     "id": "lighthouse",
     "title": "Lighthouse · 灯塔",
-    "description": "桌面 AI 助手：一个聊天窗口就能处理 Word / Excel / PPT / 图片，原文件永不改动，产物落在工作区的「成品」目录。",
+    "description": "一个桌面 AI 聊天工具，还可以处理 word excel ppt 图片...",
     "tags": ["Desktop", "AI", "Document"],
     "date": "2026-09",
     "status": "completed",
@@ -35,7 +35,7 @@
   {
     "id": "misc-dashouzi",
     "title": "misc 大手子",
-    "description": "单文件 CTF misc 分析工具：图像 / 音频 / PCAP 三类载体深挖——位平面、隐写、ID3、流量重组，可接本地工具桥（zsteg / binwalk / exiftool / steghide / bkcrack）。",
+    "description": "超级misc大整合，把各种你想到的想不到的misc内容基本上都放进去了，还在持续更新...",
     "tags": ["CTF", "misc", "Single-file"],
     "date": "2026-10",
     "status": "completed",
@@ -46,7 +46,7 @@
   {
     "id": "tpctf2026-board",
     "title": "TPCTF 2026 作战归档",
-    "description": "人机协同赛道正式赛的队内看板快照：六百条作战记录，从 php2shell 链标定到最后一小时连下三题的完整推演。密码进入。",
+    "description": "人机协同赛道正式赛的队内看板快照，8小时的高强度比赛对话整合",
     "tags": ["CTF", "Archive", "Log"],
     "date": "2026-11",
     "status": "completed",
