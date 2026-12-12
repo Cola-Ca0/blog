@@ -27,8 +27,26 @@ $afChannels = [
     ['night', 'Lunar Drift', '88.8'],
     ['morning', 'Sea Breeze', '96.0'],
 ];
-$afCovers = $afAsset('assets/images/afterglow-covers.webp');
 $afDusk = $afAsset('assets/images/afterglow-dusk.webp');
+// 图集在网格中只取一次。先保留版面，临近视口时才把 picture 交给浏览器。
+$afThumb = static function (string $tile, bool $qctf = false) use ($afE, $afAsset): void {
+    $name = 'assets/images/afterglow-' . ($qctf ? 'qctf' : 'covers');
+    // 每张文章卡片用图集的一个象限，实际所需宽度是卡片的两倍。
+    $sizes = $qctf ? '(max-width:740px) 90vw, min(42vw,580px)' : '(max-width:740px) 180vw, min(58vw,770px)';
+    $alt = $qctf ? 'Gura at a CRT with a cassette and CTF notes overlooking Hangzhou' : '';
+    $image = '<img width="1774" height="887" decoding="async" fetchpriority="low" alt="' . $alt
+        . '" src="' . $afE($afAsset($name . '.webp')) . '">';
+    ?>
+    <span class="af-thumb <?= $afE($tile) ?>">
+      <template><picture>
+        <source type="image/avif" sizes="<?= $sizes ?>"
+                srcset="<?= $afE($afAsset($name . '-960.avif')) ?> 960w, <?= $afE($afAsset($name . '.avif')) ?> 1774w">
+        <?= $image ?>
+      </picture></template>
+      <noscript><?= $image ?></noscript>
+    </span>
+    <?php
+};
 // 每盘磁带是一条连续音轨。请求参数只用于页面选曲，不参与磁盘路径拼接。
 $afTapes = [];
 if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
@@ -64,8 +82,12 @@ $fonts = 'code';
 require __DIR__ . '/head.php';
 require __DIR__ . '/reading-assets.php';
 ?>
-<link rel="preload" as="image" href="<?= $afE($afDusk) ?>">
 <link rel="stylesheet" href="<?= $cssV('afterglow.css') ?>">
+<style>
+/* 低速连接先印一层小样。每组一份，和正文一起传输。 */
+.af-home .af-thumb { --proof:url("data:image/webp;base64,<?= base64_encode(file_get_contents(__DIR__.'/../assets/images/afterglow-covers-preview.webp')) ?>") }
+.af-home .af-qctf { --proof:url("data:image/webp;base64,<?= base64_encode(file_get_contents(__DIR__.'/../assets/images/afterglow-qctf-preview.webp')) ?>") }
+</style>
 <?php if ($afTapes): ?>
 <link rel="stylesheet" href="<?= $cssV('afterglow-shelf.css') ?>">
 <script defer src="<?= $afE($afAsset('js/afterglow-shelf.js')) ?>"></script>
@@ -74,7 +96,7 @@ require __DIR__ . '/reading-assets.php';
 <script defer src="<?= $afE($afAsset('js/afterglow-sky.js')) ?>"></script>
 <script defer src="<?= $afE($afAsset('js/afterglow.js')) ?>"></script>
 </head>
-<body class="af-home" id="top" data-station="dusk">
+<body class="af-home" id="top">
 <?php require __DIR__ . '/preloader.php'; require __DIR__ . '/background.php'; require __DIR__ . '/afterglow-art.php'; ?>
 <a href="#articles" class="skip-link">Skip to articles</a>
 <header class="af-bar">
@@ -106,7 +128,18 @@ require __DIR__ . '/reading-assets.php';
   <section class="af-hero" aria-labelledby="af-name">
     <div class="af-scenery">
       <div class="af-frame">
-        <img id="af-landscape" width="2172" height="724" fetchpriority="high" src="<?= $afE($afDusk) ?>" alt="A girl in headphones watches the sun set from a rooftop radio station">
+        <img id="af-landscape" width="2172" height="724" fetchpriority="high" alt="A girl in headphones watches the sun set from a rooftop radio station">
+        <noscript><img width="2172" height="724" src="<?= $afE($afDusk) ?>" alt="Sunset at the rooftop radio station"></noscript>
+        <script>
+        // 主脚本未送达时仍保留可阅读的静态首页。
+        document.addEventListener('DOMContentLoaded', () => {
+          if (document.body.dataset.station) return;
+          const image = document.getElementById('af-landscape');
+          image.src = document.querySelector('[data-channel="dusk"]').dataset.cover;
+          document.body.dataset.station = 'dusk';
+          image.decode().finally(() => document.dispatchEvent(new Event('home:ready'))).catch(() => {});
+        }, {once:true});
+        </script>
         <canvas id="af-cord" width="340" height="460" data-src="<?= $afE($afAsset('assets/images/afterglow-cord.webp')) ?>" aria-hidden="true"></canvas>
         <canvas id="af-sky" width="1086" height="362" aria-hidden="true"></canvas>
         <a class="af-rail" href="<?= $BASE ?>/?theme=cloudline" aria-label="Board Cloudline" title="Cloudline · Train 07">
@@ -124,7 +157,7 @@ require __DIR__ . '/reading-assets.php';
         <div class="af-place"><?= $afIcon('location') ?> Hangzhou, CN <i></i><button id="af-late" type="button" title="Tune to Midnight Local" aria-label="Midnight Local radio" aria-pressed="false"><time id="af-time"><?= gmdate('H:i:s', time()+28800) ?></time></button></div>
         <div class="af-title">
           <h1 id="af-name"><span class="af-sr">Cola_CaO</span><?= $afWord('Cola_CaO') ?></h1>
-          <button id="af-flip" title="Flip the tape (B)" aria-label="Flip to side B" aria-pressed="false" data-channel="sideb" data-song="Homecoming" data-fm="Side B" data-cover="<?= $afE($afAsset('assets/images/afterglow-sideb.webp')) ?>"><?= $afIcon('star') . $afIcon('star') ?></button>
+          <button id="af-flip" title="Flip the tape (B)" aria-label="Flip to side B" aria-pressed="false" data-channel="sideb" data-song="Homecoming" data-fm="Side B" data-cover="<?= $afE($afAsset('assets/images/afterglow-sideb.webp')) ?>" data-avif="<?= $afE($afAsset('assets/images/afterglow-sideb.avif')) ?>"><?= $afIcon('star') . $afIcon('star') ?></button>
         </div>
         <p class="af-sub"><span>&gt;</span> Cola's security blog<i aria-hidden="true"></i></p>
       </div>
@@ -180,7 +213,7 @@ require __DIR__ . '/reading-assets.php';
     </div>
     <div class="af-presets" role="group" aria-label="Station presets">
       <?php foreach ($afChannels as $i => [$scene,$song,$frequency]): ?>
-      <button type="button" aria-pressed="<?= $i ? 'false' : 'true' ?>" data-channel="<?= $scene ?>" data-song="<?= $song ?>" data-fm="<?= $frequency ?>" data-cover="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.webp')) ?>" title="<?= $song ?>" aria-label="<?= $song ?>"></button>
+      <button type="button" aria-pressed="<?= $i ? 'false' : 'true' ?>" data-channel="<?= $scene ?>" data-song="<?= $song ?>" data-fm="<?= $frequency ?>" data-cover="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.webp')) ?>" data-avif="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.avif')) ?>" title="<?= $song ?>" aria-label="<?= $song ?>"></button>
       <?php endforeach; ?>
       <button id="af-motion" hidden aria-label="Pause scenery motion" title="Pause scenery motion" aria-pressed="false"><?= $afIcon('pause') . $afIcon('play') ?></button>
       <button id="af-focus" title="View scenery (F)" aria-label="View scenery" aria-pressed="false"><?= $afIcon('scene') ?></button>
@@ -196,8 +229,8 @@ require __DIR__ . '/reading-assets.php';
         <?php foreach (array_slice($afArticles, 0, 3) as $i=>$p):
             $afTile = ['web-file-upload'=>0,'web-php-features-1'=>1,'casual-talk'=>2][$p['slug']] ?? $i;
         ?>
-        <a class="af-card" href="<?= $afE($afPost($p)) ?>" style="--card-cover:url('<?= $afE($afCovers) ?>')">
-          <span class="af-thumb tile-<?= $afTile ?>"><img width="1774" height="887" loading="lazy" alt="" src="<?= $afE($afCovers) ?>"></span>
+        <a class="af-card" href="<?= $afE($afPost($p)) ?>">
+          <?php $afThumb('tile-' . $afTile); ?>
           <div class="af-meta"><span><?= $afE($afTopic($p)) ?></span><time datetime="<?= $afE($p['date']) ?>"><?= $afE(str_replace('-','.',$p['date'])) ?></time></div>
           <h3 lang="zh-CN"><?= $afE($p['title']) ?> <?= $afIcon('up') ?></h3>
           <?php if ($p['summary'] !== ''): ?><p lang="zh-CN"><?= $afE($p['summary']) ?></p><?php endif; ?>
@@ -212,11 +245,7 @@ require __DIR__ . '/reading-assets.php';
         <?php foreach ($afCollections as $id=>$items): ?>
         <div class="af-set">
           <a href="#archive" data-archive="<?= $afE($id) ?>" class="af-collection">
-            <?php if ($id === 'QCTF2026'): ?>
-            <span class="af-thumb af-qctf"><img width="1774" height="887" loading="lazy" alt="Gura at a CRT with a cassette and CTF notes overlooking Hangzhou" src="<?= $afE($afAsset('assets/images/afterglow-qctf.webp')) ?>"></span>
-            <?php else: ?>
-            <span class="af-thumb tile-3"><img width="1774" height="887" loading="lazy" alt="" src="<?= $afE($afCovers) ?>"></span>
-            <?php endif; ?>
+            <?php $afThumb($id === 'QCTF2026' ? 'af-qctf' : 'tile-3', $id === 'QCTF2026'); ?>
             <div><h3><?= $afE($afTitles[$id] ?? $id) ?></h3><span><?= count($items) ?> articles <?= $afIcon('arrow') ?></span></div>
           </a>
           <div class="af-breakdown">

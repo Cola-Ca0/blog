@@ -71,12 +71,32 @@ require __DIR__ . '/reading-assets.php';
 <a href="#journal" class="skip-link">Skip to journal</a>
 <div class="cl-stage">
   <div class="cl-sky" aria-hidden="true">
-    <img src="<?= $clE($clAsset('assets/images/cloudline-sky.webp')) ?>" alt="">
-    <img src="<?= $clE($clAsset('assets/images/cloudline-stars.webp')) ?>" alt="">
-    <img id="cl-city" src="<?= $clE($clAsset('assets/images/cloudline-relay.webp')) ?>" alt="">
+    <?php foreach (['day'=>'sky', 'night-sky'=>'stars', 'city'=>'relay'] as $layer => $art): ?>
+    <img id="cl-<?= $layer ?>" alt="" data-avif="<?= $clE($clAsset('assets/images/cloudline-'.$art.'.avif')) ?>"
+         data-webp="<?= $clE($clAsset('assets/images/cloudline-'.$art.'.webp')) ?>">
+    <?php endforeach; ?>
+    <noscript><img src="<?= $clE($clAsset('assets/images/cloudline-'.($clLab ? 'relay' : 'sky').'.webp')) ?>" alt=""></noscript>
   </div>
-  <div id="cl-print" role="img" aria-label="Cloudline · Sky railway" style="--day-art:url('<?= $clE($clAsset('assets/images/cloudline-station.webp')) ?>');--night-art:url('<?= $clE($clAsset('assets/images/cloudline-station-night.webp')) ?>');--lab-art:url('<?= $clE($clAsset('assets/images/cloudline-lab.webp')) ?>')"></div>
+  <div id="cl-print" role="img" aria-label="Cloudline · Sky railway">
+    <img alt="" data-day="<?= $clE($clAsset('assets/images/cloudline-station.webp')) ?>"
+         data-night="<?= $clE($clAsset('assets/images/cloudline-station-night.webp')) ?>"
+         data-city="<?= $clE($clAsset('assets/images/cloudline-lab.webp')) ?>">
+    <noscript><img src="<?= $clE($clAsset($clLab ? 'assets/images/cloudline-lab.webp' : 'assets/images/cloudline-station.webp')) ?>" alt=""></noscript>
+  </div>
   <canvas id="cl-world" tabindex="0" aria-label="Cloudline station. Drag or use arrow keys to orbit. Plus and minus zoom. Home resets the camera."></canvas>
+  <script>
+  // 模块请求失败时也能看到车站。WebGL 可用时不请求备用插画。
+  document.addEventListener('DOMContentLoaded', () => {
+    const root = document.documentElement;
+    const poster = document.querySelector('#cl-print img');
+    if (root.classList.contains('cl-live') || poster.hasAttribute('src')) return;
+    const key = root.dataset.stop === 'lab' ? 'city' : root.dataset.night === '1' ? 'night' : 'day';
+    const layer = document.getElementById(key === 'night' ? 'cl-night-sky' : 'cl-' + key);
+    layer.src = layer.dataset.webp;
+    poster.src = poster.dataset[key];
+    Promise.allSettled([layer.decode(), poster.decode()]).then(() => document.dispatchEvent(new Event('home:ready')));
+  }, {once:true});
+  </script>
   <header class="cl-bar">
     <a href="#station" class="cl-mark" aria-label="Cola_CaO · Home">
       <svg viewBox="0 0 68 44" aria-hidden="true" fill="currentColor">

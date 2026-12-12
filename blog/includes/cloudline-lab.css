@@ -26,7 +26,6 @@ html[data-scene="cloudline"] {
     --cl-stamp:#65fff1; --cl-rule:#30465e;
     color-scheme:dark; background:#071330;
     & .cl-sky #cl-city { opacity:1 }
-    & #cl-print { background-image:var(--lab-art) }
     & .cl-sky::after { background:linear-gradient(90deg,#070f2d52,transparent 64%) }
     & .cl-title { top:42%; left:6.8% }
     & .cl-loc { font-size:clamp(12px,1.07vw,18px); color:#86f8ef; letter-spacing:.16em }

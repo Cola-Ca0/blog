@@ -39,7 +39,9 @@
     typewrite(el, full, speed);
   }
 
-  document.addEventListener('DOMContentLoaded', function() {
+  function init() {
     document.querySelectorAll('.typewriter').forEach(run);
-  });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

@@ -3,6 +3,7 @@
  * Background Module — Grid + Orbs + Scanlines, single source
  * Interface: just require it. Outputs 3 background div layers.
  */
+if (!empty($standaloneHome)) return;
 ?>
 <div class="bg-layers">
   <div class="bg-grid"></div>

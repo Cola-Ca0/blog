@@ -28,12 +28,15 @@ $lainLatest = '';
 foreach ($publishedAll as $lp) { $ld = $lp['date'] ?? ''; if ($ld > $lainLatest) $lainLatest = $ld; }
 $projectsData = json_decode(file_exists(__DIR__ . '/projects.json') ? file_get_contents(__DIR__ . '/projects.json') : '[]', true) ?: [];
 $projectCount = count($projectsData);
+$homeScene = 'graphite';
 if (($_GET['theme'] ?? '') === 'cloudline') {
+    $homeScene = 'cloudline';
     require __DIR__ . '/includes/cloudline.php';
     return;
 }
 // Afterglow 是可分享的独立电台主题，不改写访客原来的场景偏好。
 if (($_GET['theme'] ?? '') === 'afterglow') {
+    $homeScene = 'afterglow';
     require __DIR__ . '/includes/afterglow.php';
     return;
 }
@@ -739,8 +742,8 @@ html[data-scene="lain"] .panel-avatar::before {
 </style>
 </head>
 <body class="g-page">
-<div class="legacy-home">
 <?php require __DIR__ . '/includes/preloader.php'; ?>
+<div class="legacy-home">
 <?php require __DIR__ . '/includes/background.php'; ?>
 
 <!-- Particle Ocean — Deep Sea Bioluminescent Visualization -->
@@ -872,7 +875,7 @@ html[data-scene="lain"] .panel-avatar::before {
         <div class="viewport-frame" id="viewportSlides">
           <?php foreach ($slides as $i => $sl): $slUrl = $BASE . '/' . htmlspecialchars($sl); ?>
           <?php if ($i === 0): ?>
-          <img class="viewport-slide active" src="<?= $slUrl ?>" alt="深潜影像 1" loading="eager">
+          <img class="viewport-slide active" src="<?= $slUrl ?>" alt="深潜影像 1" loading="lazy">
           <?php else: ?>
           <img class="viewport-slide" data-src="<?= $slUrl ?>" alt="深潜影像 <?= $i + 1 ?>">
           <?php endif; ?>
@@ -948,7 +951,7 @@ html[data-scene="lain"] .panel-avatar::before {
       <div class="panel-avatar-row">
         <div class="panel-avatar">
           <?php if (file_exists(__DIR__ . '/assets/images/my-avatar.jpg')): ?>
-            <img src="<?= $BASE ?>/assets/images/my-avatar.jpg" alt="可乐">
+            <img src="<?= $BASE ?>/assets/images/my-avatar.jpg" alt="可乐" loading="lazy">
           <?php else: ?>
             <span class="avatar-placeholder">C</span>
           <?php endif; ?>
@@ -1120,7 +1123,7 @@ html[data-scene="lain"] .panel-avatar::before {
         <div class="about-avatar-wrap">
           <div class="about-avatar">
             <?php if (file_exists(__DIR__ . '/assets/images/my-avatar.jpg')): ?>
-              <img src="<?= $BASE ?>/assets/images/my-avatar.jpg" alt="可乐">
+              <img src="<?= $BASE ?>/assets/images/my-avatar.jpg" alt="可乐" loading="lazy">
             <?php else: ?>
               <span class="avatar-placeholder-sm">C</span>
             <?php endif; ?>
@@ -1303,8 +1306,8 @@ document.querySelectorAll('a[href^="#"]').forEach(function(link) {
   setInterval(tick, 60000);
 })();
 
-// 一言 — 本地治愈系科技文案池 (2026-08-27 脱离 hitokoto 外部 API; 点击轮换)
-(function() {
+// 只有切回旧版才需要一言、文章接口和深海特效。
+function initLegacyQuote() {
   var textEl = document.getElementById('hitokotoText');
   var fromEl = document.getElementById('hitokotoFrom');
   if (!textEl) return;
@@ -1334,29 +1337,29 @@ document.querySelectorAll('a[href^="#"]').forEach(function(link) {
   textEl.style.cursor = 'pointer';
   textEl.title = '点击换一句 / Click to refresh';
   textEl.addEventListener('click', function() { pick(true); });
-})();
+}
 
-// Crew 舱员台词轮换 — 已移除 (2026-08-27 用户: 角色素材自行挑选后再放)
-
-</script>
-
-<!-- 2026-09-28: 一律绝对 BASE 前缀。本页也被 /page/N 重写命中, 那里相对 "js/x.js" → /page/js/x.js -->
-<script src="<?= $BASE ?>/js/particle-ocean.js"></script>
-<script src="<?= $BASE ?>/js/rain-layer.js"></script>
-<script src="<?= $BASE ?>/js/typewriter.js"></script>
-<script src="<?= $BASE ?>/js/sparkles.js?v=3"></script>
-<script src="<?= $BASE ?>/js/post-loader.js?v=20261108"></script>
-<script>
-// 深海观测窗 (2026-10-02): 8s 交叉淡化 · 悬停暂停 · prefers-reduced-motion 时完全静止
-// 非首帧走 data-src 懒加载: 轮到自己才下载, 避免一次拉完整个图库 (每张 ~1MB)
+// 隐藏的观测窗不预热相片，也不在后台轮播。原地切换时只初始化一次旧版。
 (function () {
+  var root = document.documentElement, initialized = false;
   var frame = document.getElementById('viewportSlides');
-  if (!frame) return;
-  var slides = frame.querySelectorAll('.viewport-slide');
-  if (slides.length < 2) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-  var cur = 0, timer = null;
+  var slides = frame ? frame.querySelectorAll('.viewport-slide') : [];
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  var cur = 0, timer = null, warm = null, hover = false;
+  function initLegacy() {
+    initialized = true;
+    initLegacyQuote();
+    <?php
+    $legacyScripts = array_map(static fn($name) => $name . '?v=' . filemtime(__DIR__ . '/js/' . $name),
+        ['particle-ocean.js','rain-layer.js','typewriter.js','sparkles.js','post-loader.js']);
+    ?>
+    <?= json_encode($legacyScripts) ?>.forEach(function (file) {
+      var script = document.createElement('script');
+      script.src = window.BLOG_BASE + '/js/' + file;
+      script.async = false;
+      document.head.appendChild(script);
+    });
+  }
 
   function load(i, cb) {                   // 下载第 i 帧 (已有 src 直接回调)
     var img = slides[i];
@@ -1371,6 +1374,7 @@ document.querySelectorAll('a[href^="#"]').forEach(function(link) {
   }
 
   function swap(n) {
+    if (!timer) return;
     slides[cur].classList.remove('active');
     slides[n].classList.add('active');
     cur = n;
@@ -1382,13 +1386,26 @@ document.querySelectorAll('a[href^="#"]').forEach(function(link) {
     load(n, function () { swap(n); });     // 下好即切, 不必等下一拍
   }
 
-  function start() { if (!timer) timer = setInterval(advance, 8000); }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
-
-  frame.addEventListener('mouseenter', stop);
-  frame.addEventListener('mouseleave', start);
-  setTimeout(function () { load(1); }, 3000);   // 3s 后预热第二帧, 别抢首屏带宽
-  start();
+  function sync() {
+    var legacy = root.dataset.scene !== 'graphite';
+    if (legacy && !initialized) initLegacy();
+    if (!legacy || slides.length < 2 || hover || document.hidden || reduced.matches) {
+      clearTimeout(warm);
+      clearInterval(timer);
+      timer = null;
+    } else if (!timer) {
+      warm = setTimeout(function () { load((cur + 1) % slides.length); }, 3000);
+      timer = setInterval(advance, 8000);
+    }
+  }
+  if (frame) {
+    frame.addEventListener('mouseenter', function () { hover = true; sync(); });
+    frame.addEventListener('mouseleave', function () { hover = false; sync(); });
+  }
+  new MutationObserver(sync).observe(root, {attributes:true, attributeFilter:['data-scene']});
+  document.addEventListener('visibilitychange', sync);
+  reduced.addEventListener('change', sync);
+  sync();
 })();
 
 // 站长: 观测窗 ⇄ 深海密件 切换 (访客没有这枚按钮, DOM 里也没有密件)

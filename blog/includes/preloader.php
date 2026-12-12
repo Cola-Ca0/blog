@@ -3,6 +3,10 @@
  * Ocean Preloader — CSS 3D rotating sphere + bubbles
  * Fades out after page load. Inspired by moejue.cn + deepseecommerce.com
  */
+if (isset($homeScene) && ($homeScene !== 'graphite' || (empty($_GET['collection']) && ($_GET['archive'] ?? '') !== '1'))) {
+    require __DIR__ . '/home-intro.php';
+    if (!empty($standaloneHome)) return;
+}
 ?>
 <div class="preloader" id="preloader">
   <div class="preloader-bg"></div>

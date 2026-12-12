@@ -62,7 +62,8 @@ window.afterglowShelf = function (deck) {
   var canvas = card.querySelector('canvas'), status = card.querySelector('[role=status]');
   var save = $('#af-save-art'), field = card.querySelector('input');
   $('#af-moment').onclick = function () {
-    var id = deck.current(), seconds = Math.floor(deck.position(id) * 10) / 10;
+    // 切点精确到毫秒，向下取整到十分之一秒会把刚切换的曲目分享成上一首。
+    var id = deck.current(), seconds = Math.round(deck.position(id) * 1000) / 1000;
     var url = new URL(window.BLOG_BASE + '/', location.origin);
     url.searchParams.set('theme', 'afterglow');
     url.searchParams.set('tape', id);

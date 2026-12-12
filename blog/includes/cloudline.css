@@ -8,9 +8,8 @@ html[data-scene="cloudline"] {
   &[data-night="1"] {
     color-scheme:dark; background:#071937;
     --cl-paper:#102b39; --cl-ink:#f9f4df; --cl-sign:#91d1db; --cl-stamp:#ffad87; --cl-rule:#365364;
-    & .cl-sky img+img { opacity:1 }
+    & .cl-sky #cl-night-sky { opacity:1 }
     & .cl-hint { color:var(--cl-cream); text-shadow:0 1px 5px #122347 }
-    & #cl-print { background-image:var(--night-art) }
   }
   & .cl-home {
     margin:0; font:500 16px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,'Microsoft YaHei',sans-serif;
@@ -28,12 +27,14 @@ html[data-scene="cloudline"] {
   & .cl-sky, & .cl-sky img, & #cl-world { position:absolute; inset:0; width:100%; height:100%; user-select:none }
   & .cl-sky { z-index:-3; inset:-2%; width:104%; height:104%; pointer-events:none }
   & .cl-sky img { object-fit:cover; object-position:46% 50% }
-  & .cl-sky img+img { opacity:0; transition:opacity .85s }
+  & .cl-sky #cl-night-sky { opacity:0; transition:opacity .85s }
+  & :is(.cl-sky,#cl-print) img:not([src]) { display:none }
   & .cl-sky::after { content:""; position:absolute; inset:0; background:radial-gradient(ellipse 60% 40% at 8% 43%,#08367357,transparent),linear-gradient(#05294e36,transparent 24%) }
   & #cl-world { cursor:grab; touch-action:none; z-index:-1 }
   & #cl-world:active { cursor:grabbing }
   & #cl-world:focus-visible { outline-offset:-5px }
-  & #cl-print { position:absolute; z-index:-2; pointer-events:none; aspect-ratio:2080/1430; background:var(--day-art) center/contain no-repeat; width:min(72vw,100vh); left:68%; top:54%; transform:translate(-50%,-50%); mask-image:linear-gradient(90deg,transparent,#10364a 12%,#10364a 92%,transparent),linear-gradient(#10364a 89%,transparent); mask-composite:intersect }
+  & #cl-print { position:absolute; z-index:-2; pointer-events:none; aspect-ratio:2080/1430; width:min(72vw,100vh); left:68%; top:54%; transform:translate(-50%,-50%); mask-image:linear-gradient(90deg,transparent,#10364a 12%,#10364a 92%,transparent),linear-gradient(#10364a 89%,transparent); mask-composite:intersect }
+  & #cl-print img { width:100%; height:100%; object-fit:contain }
   &.cl-live #cl-print, &:not(.cl-live) :is(#cl-world,.cl-controls) { display:none }
   & .cl-bar { position:absolute; z-index:4; inset:0 0 auto; padding:clamp(17px,3.9vh,54px) var(--cl-pad); display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
   & .cl-bar>* { pointer-events:auto }

@@ -52,6 +52,22 @@ RewriteRule (^|/)\.|\.(bak|old|orig|save|swp|swo|tmp|temp|copy|dist|example|sql|
 # 禁止目录列表 (草稿/待审评论/歌曲清单不可枚举)
 Options -Indexes
 
+# 仅给公开、带文件时间戳的资源长缓存。无版本号的静态文件仍可协商更新。
+<IfModule mod_mime.c>
+  AddType image/avif .avif
+</IfModule>
+<IfModule mod_headers.c>
+  <FilesMatch "\.(?:css|js|webp|avif|png|jpe?g|svg|ico)$">
+    Header set Cache-Control "public, max-age=3600" "expr=%{REQUEST_URI} =~ m#/(?:includes|js|assets/images)/#"
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#/(?:includes|js|assets/images)/# && %{QUERY_STRING} =~ m#^v=[0-9]{10,}$#"
+  </FilesMatch>
+</IfModule>
+<IfModule mod_filter.c>
+  <IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript image/svg+xml
+  </IfModule>
+</IfModule>
+
 # ===== 安全响应头 (2026-08-27 审计 §7.1; mod_headers 已加载) =====
 <IfModule mod_headers.c>
   Header always set X-Frame-Options "SAMEORIGIN"

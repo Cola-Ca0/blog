@@ -37,10 +37,15 @@ $cssV = fn (string $f): string => $BASE . '/includes/' . $f . '?v=' . filemtime(
 ?>
 <link rel="stylesheet" href="<?= $cssV('tokens.css') ?>">
 <link rel="stylesheet" href="<?= $cssV('shared.css') ?>">
+<?php
+// 两个独立首页通过链接返回石墨。文章页和可原地切换旧场景的首页仍需完整样式。
+$standaloneHome = in_array($homeScene ?? '', ['afterglow', 'cloudline'], true);
+if (!$standaloneHome): ?>
 <!-- 石墨主主题 (2026-11-08; 仅 data-scene=graphite 生效) -->
 <link rel="stylesheet" href="<?= $cssV('graphite.css') ?>">
 <!-- 隐藏场景 Lain (data-scene="lain" 时生效; 其余场景零影响) -->
 <link rel="stylesheet" href="<?= $cssV('lain.css') ?>">
+<?php endif; ?>
 <?php if (!empty($editorCss)): ?>
 <link rel="stylesheet" href="<?= $cssV('editor-shared.css') ?>">
 <?php endif; ?>
@@ -50,4 +55,6 @@ $cssV = fn (string $f): string => $BASE . '/includes/' . $f . '?v=' . filemtime(
 <?php if ($fontSet === 'code'): ?>
 <link rel="stylesheet" href="<?= $BASE ?>/assets/fonts/fira-code/index.css">
 <?php endif; ?>
+<?php if (!$standaloneHome): ?>
 <script src="<?= $BASE ?>/js/graphite.js?v=<?= @filemtime(__DIR__ . '/../js/graphite.js') ?>" defer></script>
+<?php endif; ?>

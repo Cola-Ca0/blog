@@ -122,13 +122,50 @@
     }, failed);
   }
 
+  // 优先显示长卷。它加载得再慢，也让下方的文章插图独立开始下载。
+  var thumbnailTimer = setTimeout(loadThumbnails, 2000);
+  function loadThumbnails() {
+    if (!thumbnailTimer) return;
+    clearTimeout(thumbnailTimer);
+    thumbnailTimer = null;
+    var cards = all('.af-thumb');
+    function show(card) {
+      var template = card.querySelector('template');
+      if (!template) return;
+      var img = template.content.querySelector('img');
+      img.addEventListener('error', function () {
+        card.querySelector('source')?.remove();
+      }, {once:true});
+      template.replaceWith(template.content);
+    }
+    if (!window.IntersectionObserver) return cards.forEach(show);
+    var nearby = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        show(entry.target);
+        nearby.unobserve(entry.target);
+      });
+    }, {rootMargin:'160px 0px'});
+    cards.forEach(function (card) { nearby.observe(card); });
+  }
+
+  // 先恢复磁带/电台，再请求当前长卷。冷启动只下载一张，旧浏览器回退 WebP。
+  var opening = true;
+  function openStation() {
+    if (!opening) return;
+    opening = false;
+    document.dispatchEvent(new Event('home:ready'));
+    loadThumbnails();
+  }
   function showScene(channel) {
     var token = ++tuneId;
-    if (channel.dataset.channel === body.dataset.station) return;
+    if (landscape.hasAttribute('src') && channel.dataset.channel === body.dataset.station) return;
+    if (opening) body.dataset.station = channel.dataset.channel;
     var next = new Image();
+    next.fetchPriority = 'high';
     next.onload = function () {
       if (token !== tuneId) return;
-      if (tape && landscape.animate && !body.classList.contains('af-still') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!opening && tape && landscape.animate && !body.classList.contains('af-still') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         var old = landscape.cloneNode(false);
         old.removeAttribute('id');
         old.alt = '';
@@ -140,11 +177,18 @@
       landscape.alt = descriptions[channel === flip ? channels.length : channels.indexOf(channel)];
       body.dataset.station = channel.dataset.channel;
       portal.hidden = channel !== flip;
+      if (opening) landscape.decode().then(openStation, openStation);
     };
     next.onerror = function () {
-      if (token === tuneId) error.textContent = 'Scene unavailable. Try tuning again.';
+      if (token !== tuneId) return;
+      if (next.getAttribute('src') !== channel.dataset.cover) {
+        next.src = channel.dataset.cover;
+        return;
+      }
+      error.textContent = 'Scene unavailable. Try tuning again.';
+      openStation();
     };
-    next.src = channel.dataset.cover;
+    next.src = channel.dataset.avif;
   }
 
   function tune(n, automatic) {
@@ -341,6 +385,8 @@
       listen:function (id, at) { tapes.value = id; cueTape(true, at); }
     });
   }
+
+  if (!tuneId) showScene(channels[0]);
 
   var readingPosition = 0;
   function setFocus(on) {

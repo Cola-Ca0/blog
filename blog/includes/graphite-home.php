@@ -112,7 +112,10 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
       <figure class="f-figure">
         <div class="f-plate">
           <button type="button" class="f-art f-print" data-plate="<?= $plate ?>" aria-pressed="false" aria-label="<?= $gE($alt) ?>. Toggle ASCII art" title="Show ASCII art (A)" disabled>
-            <img src="<?= $gE($artUrl($plate . '.webp')) ?>" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
+            <img src="<?= $gE($artUrl($plate . '.webp')) ?>"
+                 srcset="<?= $gE($artUrl($plate . '-768.webp')) ?> 768w, <?= $gE($artUrl($plate . '.webp')) ?> 1536w"
+                 sizes="(max-width:700px) min(91vw,425px), min(46.41vw,604px)"
+                 width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
             <canvas aria-hidden="true" width="1200" height="800"></canvas>
           </button>
           <?php if ($plate === 'wired'): ?>
@@ -177,9 +180,8 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
             ?></small>
             <?= $icon('arrow') ?>
           </span>
-          <span class="f-print" data-plate="books" style="--paper-art:url('<?= $gE($artUrl('plates-paper.webp')) ?>')">
-            <img width="1536" height="1024" src="<?= $gE($artUrl('plates.webp')) ?>" alt="" loading="lazy">
-          </span>
+          <span class="f-print" data-plate="books" aria-hidden="true"
+                style="--ink-art:url('<?= $gE($artUrl('plates-768.webp')) ?>');--paper-art:url('<?= $gE($artUrl('plates-paper-768.webp')) ?>')"></span>
         </a>
         <?php endforeach; endif; ?>
         <?php if ($gMonths): ?>

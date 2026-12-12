@@ -7,6 +7,8 @@
   // 独立静态图层，暂停动效时仍保留接线。插头的金属尖端藏在插孔内。
   var cable = document.getElementById('af-cord'), plug = new Image();
   function connect() {
+    if (!body.dataset.station || body.dataset.station === 'sideb') return;
+    if (!plug.hasAttribute('src')) plug.src = cable.dataset.src;
     if (!plug.naturalWidth) return;
     var morning = body.dataset.station === 'morning';
     var x = morning ? 1705 : 1702, socket = morning ? 1855 : 1852;
@@ -23,7 +25,7 @@
     c.restore();
   }
   plug.onload = connect;
-  plug.src = cable.dataset.src;
+  connect();
   var reduced = matchMedia('(prefers-reduced-motion: reduce)');
   var key = window.BLOG_BASE + ':afterglow:still', paused = false;
   var visible = true, timer = 0, time = 0, oldStation = '';

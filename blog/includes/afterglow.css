@@ -54,6 +54,7 @@ html[data-scene="afterglow"] .af-home {
   /* 画面和 B 面的 CRT 热区一起裁切，旋转设备时仍与原画重合。 */
   & .af-frame { position:absolute; width:max(100cqw,300cqh); aspect-ratio:3; left:var(--focus); top:50%; transform:translate(calc(-1 * var(--focus)), -50%) }
   & .af-scenery img { display:block; height:100%; width:100% }
+  & #af-landscape:not([src]) { display:none }
   /* 线与插头沿用原画坐标，与右侧窗台一起裁切。 */
   & #af-cord { position:absolute; left:calc(1696 / 2172 * 100%); top:calc(480 / 724 * 100%); width:calc(170 / 2172 * 100%); height:calc(230 / 724 * 100%); pointer-events:none }
   &[data-station=sideb] #af-cord { display:none }
@@ -172,7 +173,11 @@ html[data-scene="afterglow"] .af-home {
   & .af-heading a svg { width:19px }
   & .af-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(18px,2vw,32px) }
   & .af-card { min-width:0; display:block }
-  & .af-thumb { display:block; aspect-ratio:2/1; position:relative; overflow:hidden; border-radius:8px; background:var(--panel) }
+  & .af-thumb { display:block; aspect-ratio:2/1; position:relative; overflow:hidden; border-radius:8px; background:var(--panel) var(--proof) left top / 201% no-repeat }
+  & .tile-1 { background-position:right top }
+  & .tile-2 { background-position:left bottom }
+  & .tile-3 { background-position:right bottom }
+  & .af-qctf { background-size:cover }
   & .af-thumb img { display:block; width:201%; max-width:none; height:201%; position:absolute; inset:0 auto auto 0 }
   & .af-qctf img { width:100%; height:100%; object-fit:cover }
   & :is(.tile-1,.tile-3) img { inset-inline:auto 0 }

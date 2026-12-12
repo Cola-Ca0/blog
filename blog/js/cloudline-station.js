@@ -8,6 +8,27 @@
   var dark=root.dataset.night==='1', playing=false, panel=false, lastFocus, filter='', notifyTimer;
   var reduced=matchMedia('(prefers-reduced-motion: reduce)');
   var lab=root.dataset.stop==='lab',city=$('#cl-city'),tripLink=$('[data-trip]'),journey=$('.cl-journey');
+  var skyLayer=$('.cl-sky'),poster=$('#cl-print img'),printed=false,opening=true;
+  var layers={day:$('#cl-day'), night:$('#cl-night-sky'), city:city};
+  var lowPower=navigator.connection?.saveData || navigator.deviceMemory<=4 || navigator.hardwareConcurrency<=4;
+  // Only fetch the current sky. Give the next station a head start on departure.
+  function scenery(inside) {
+    var key=inside?'city':dark?'night':'day', image=layers[key];
+    if(!image.hasAttribute('src')){
+      image.fetchPriority='high';
+      image.onerror=function(){image.onerror=null;image.src=image.dataset.webp;};
+      image.src=image.dataset.avif;
+    }
+    if(printed && poster.getAttribute('src')!==poster.dataset[key])poster.src=poster.dataset[key];
+    return image;
+  }
+  function firstView(){
+    if(!opening)return;
+    opening=false;
+    var first=scenery(lab);
+    Promise.allSettled((printed?[first,poster]:[first]).map(function(img){return img.decode();}))
+      .then(function(){document.dispatchEvent(new Event('home:ready'));});
+  }
   var hasher=$('#cl-hash'), dispatch=$('#cl-dispatch'), atlas=$('#cl-atlas');
   var board=$('#cl-board');
   function clock(){
@@ -88,6 +109,7 @@
   pressed(moon,dark);
   function setNight(on){
     dark=on;root.dataset.night=on?'1':'0';pressed(moon,dark);
+    scenery(lab);
     if(!on&&!lab&&state.weather===3)setWeather(0);
     if(audio)audio.night(on).catch(localFail);
     wake();
@@ -232,8 +254,10 @@
   function size(){
     if(!render || !canvas.clientWidth || !canvas.clientHeight)return;
     width=canvas.clientWidth;height=canvas.clientHeight;portrait=width/height<=1.1;
-    var dpi=Math.min(devicePixelRatio||1,2,Math.sqrt(3200000/(width*height)));
-    canvas.width=Math.round(width*dpi);canvas.height=Math.round(height*dpi);
+    var dpi=Math.min(devicePixelRatio||1,lowPower?1.35:2,Math.sqrt((lowPower?1250000:3200000)/(width*height)));
+    var w=Math.round(width*dpi),h=Math.round(height*dpi);
+    if(canvas.width!==w)canvas.width=w;
+    if(canvas.height!==h)canvas.height=h;
     wake();
   }
   function loseHit(){
@@ -262,6 +286,7 @@
   function selectStop(inside){
     lab=inside;root.dataset.stop=lab?'lab':'station';
     if(!lab&&state.weather===3&&!dark)setNight(true);
+    scenery(lab);
     state.lab=lab;state.shift=0;state.night=Number(lab||dark);
     cameras=lab?labCameras:stationCameras;
     document.title="Cola's security blog · Cloudline"+(lab?' · Relay 08':'');
@@ -285,6 +310,7 @@
     if(trip!==null||panel)return;
     if(audio)audio.depart(lab);
     if(reduced.matches||!render){tripEnd(true);return;}
+    scenery(!lab);
     journey.querySelector('span').textContent=lab?'Relay 08':'Station';
     journey.querySelector('strong').textContent=lab?'Station':'Relay 08';
     journey.style.setProperty('--route-progress','0%');
@@ -325,7 +351,7 @@
     // Freeze the actual crossfade when the shutter fires mid-journey.
     var skies=all('.cl-sky img').map(function(image){
       return {image:image,alpha:Number(getComputedStyle(image).opacity)};
-    }).filter(function(layer){return layer.alpha>0;});
+    }).filter(function(layer){return layer.alpha>0 && layer.image.hasAttribute('src');});
     if(skies.some(function(layer){return !layer.image.naturalWidth;})){notify('Waiting for the sky…');return;}
     var w=width, h=height, scale=Math.min(1900/Math.max(w,h),3);
     var border=22, cardWidth=1400, photoW=cardWidth-2*border, photoH=Math.round(h/w*photoW);
@@ -386,7 +412,8 @@
     frame=0;
     if(!render||document.hidden)return;
     var dt=prev?Math.min(.09,(now-prev)/1000):0;
-    if(dt>0 && dt<.021 && !drag && !hover && trip===null && !reduced.matches){wake();return;}
+    var interval=lowPower ? (trip===null ? .04 : .031) : .021;
+    if(dt>0 && dt<interval && !drag && !hover && (lowPower||trip===null) && !reduced.matches){wake();return;}
     prev=now;
     var still=reduced.matches,phase=0;
     if(!still)state.time+=dt;
@@ -434,8 +461,12 @@
     var night=dark||(trip===null?lab:lab?phase<.51:phase>.38);
     state.night=still?Number(night):clamp(state.night+dt*(night?1:-1)/.85,0,1);
     state.moving=trip!==null;
-    $('.cl-sky').style.transform='translate('+(1.8*Math.sin(state.yaw+.795))+'%,'+(1.1*Math.sin(state.pitch-.32))+'%)';
-    render(state,hover);
+    skyLayer.style.transform='translate('+(1.8*Math.sin(state.yaw+.795))+'%,'+(1.1*Math.sin(state.pitch-.32))+'%)';
+    if(opening){
+      try {render(state,hover);}
+      catch(e){console.warn('Using the illustrated station.',e);staticView();return;}
+      firstView();
+    }else render(state,hover);
     if(hover){showTip(hover);hover=null;}
     if(!still&&!$('dialog[open]')&&(!panel||trip!==null))wake();
   }
@@ -560,15 +591,16 @@
     }
   });
   function staticView(){
-    render=null;root.classList.remove('cl-live','cl-focus','cl-detail');
+    render=null;printed=true;root.classList.remove('cl-live','cl-focus','cl-detail');
     focus=false;tripEnd();go(0);tip.hidden=true;
+    firstView();
   }
   function init(){
     try {
       gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:false,antialias:true,powerPreference:'low-power'});
       if(!gl)return staticView();
       render=window.CloudlineGL(canvas,gl);
-      root.classList.add('cl-live');
+      printed=false;root.classList.add('cl-live');
       size();prev=0;
     }catch(e){console.warn('Using the illustrated station.',e);staticView();}
   }
