@@ -243,7 +243,7 @@ html[data-scene="graphite"] .g-home .g-work-illustrated{
 html[data-scene="graphite"] .g-home .g-work-illustrated .g-work-copy{ grid-area:copy; }
 html[data-scene="graphite"] .g-home .g-work-illustrated .g-meta{ grid-area:meta; }
 html[data-scene="graphite"] .g-home .g-work-drawing{
-  grid-area:drawing; display:block; border:1px solid var(--g-rule); background:var(--g-raised);
+  grid-area:drawing; display:block;
 }
 html[data-scene="graphite"][data-g="light"] .g-home .g-work-drawing img{ filter:brightness(.57); }
 html[data-scene="graphite"] .g-home :is(.g-work-drawing,.g-about-portrait) img{

@@ -128,12 +128,9 @@ html[data-scene="graphite"][data-g="light"] .g-home {
   --folio-paper:var(--g-ink);
   --folio-sage:var(--g-accent);
   --folio-ink:multiply;
-  --folio-filter:invert(1) grayscale(1) contrast(1.26) sepia(.28) hue-rotate(52deg) brightness(1.07);
-  & .f-art[data-plate="wired"][aria-pressed="false"] {
-    background:var(--paper-art) center/cover no-repeat;
-    filter:contrast(1.04);
-    & img { visibility:hidden }
-  }
+  --folio-filter:contrast(1.04);
+  /* 两版共用 img 的裁切位置，ASCII 仍取样原图。 */
+  & .f-print img { content:var(--paper-art) }
   & .f-mode svg:first-child { display:none }
 }
 html[data-scene="graphite"][data-g="dark"] .g-home .f-mode svg + svg { display:none }

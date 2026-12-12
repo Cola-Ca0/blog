@@ -23,10 +23,10 @@ $issueNo = sprintf('%02X', $pos + 1);
 $issueUrl = static fn(int $i) => $BASE . '/?issue=' . $months[($i + count($months)) % count($months)];
 $issueDate = date('M Y', strtotime($edition . '-01'));
 $plates = [
-    ['cipher', 'The Cipher', 'A brass cipher wheel among wildflowers'],
-    ['chest', 'Capture the Flag', 'A key and a treasure chest spilling floppy disks'],
-    ['press', 'Keystrokes', 'A vintage typewriter framed by maple leaves'],
-    ['wired', 'Into the Wired', 'Gura resting on a CRT monitor framed by ginkgo branches and power lines'],
+    ['cipher', 'The Cipher', 'A brass cipher cylinder beside wildflowers'],
+    ['chest', 'Capture the Flag', 'An open chest holding two floppy disks'],
+    ['press', 'Keystrokes', 'A vintage typewriter beside a maple sprig'],
+    ['wired', 'Into the Wired', 'Gura resting on a CRT monitor between a ginkgo sprig and a utility pole'],
 ];
 // 首页保持 Gura 封面。往期按月份装订，即使补录更早的文章也不会串图。
 [$plate, $caption, $alt] = $plates[match ($edition) {
@@ -78,7 +78,9 @@ foreach ($gBioLines as $gBioLine) {
     $gBioHtml[] = str_contains($gBioLine, 'SUSCTF2026') ? '<strong>' . $gBioText . '</strong>' : $gBioText;
 }
 $gBioHtml = implode('<br>', $gBioHtml);
-$art = $BASE . '/assets/images/graphite/';
+$artUrl = static fn(string $name): string => $BASE . '/assets/images/graphite/' . $name
+    . '?v=' . filemtime(__DIR__ . '/../assets/images/graphite/' . $name);
+$cover = $plate === 'wired' ? 'wired' : 'plates';
 $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' articles');
 ?>
 <div class="g-home" lang="en">
@@ -108,9 +110,9 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
         </div>
       </div>
       <figure class="f-figure">
-        <div class="f-plate" style="--paper-art:url('<?= $art ?>wired-paper.webp')">
+        <div class="f-plate" style="--paper-art:url('<?= $gE($artUrl($cover . '-paper.webp')) ?>')">
           <button type="button" class="f-art f-print" data-plate="<?= $plate ?>" aria-pressed="false" aria-label="<?= $gE($alt) ?>. Toggle ASCII art" title="Show ASCII art (A)" disabled>
-            <img src="<?= $art . ($plate === 'wired' ? 'wired' : 'plates') ?>.webp?v=2" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
+            <img src="<?= $gE($artUrl($cover . '.webp')) ?>" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
             <canvas aria-hidden="true" width="1200" height="800"></canvas>
           </button>
           <?php if ($plate === 'wired'): ?>
@@ -173,7 +175,9 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
             ?></small>
             <?= $icon('arrow') ?>
           </span>
-          <span class="f-print" data-plate="books"><img width="1536" height="1024" src="<?= $art ?>plates.webp?v=2" alt="" loading="lazy"></span>
+          <span class="f-print" data-plate="books" style="--paper-art:url('<?= $gE($artUrl('plates-paper.webp')) ?>')">
+            <img width="1536" height="1024" src="<?= $gE($artUrl('plates.webp')) ?>" alt="" loading="lazy">
+          </span>
         </a>
         <?php endforeach; endif; ?>
         <div class="f-heading f-past"><h2 id="f-issues-h">Issue Index</h2></div>
@@ -221,7 +225,7 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
         <<?= $gTag ?> class="g-work<?= $gDrawing !== null ? ' g-work-illustrated' : '' ?>"<?= $gTag === 'a' ? ' href="' . $gE($gHref) . '"' . ($gInternal ? '' : ' target="_blank" rel="noopener"') : '' ?>>
           <?php if ($gDrawing !== null): ?>
           <span class="g-work-drawing" aria-hidden="true">
-            <img src="<?= $gE($BASE . '/assets/images/graphite/' . $gDrawing) ?>" width="128" height="92" alt="" loading="lazy">
+            <img src="<?= $gE($artUrl($gDrawing)) ?>" width="128" height="92" alt="" loading="lazy">
           </span>
           <?php endif; ?>
           <div class="g-work-copy" lang="zh-CN">
@@ -247,7 +251,7 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
             <dt>Bilibili</dt><dd><a href="https://space.bilibili.com/629007860" target="_blank" rel="noopener">629007860 ↗</a></dd>
           </dl>
           <figure class="g-about-portrait">
-            <img src="<?= $gE($BASE . '/assets/images/graphite/gura-sketch.webp') ?>" width="640" height="640" alt="A sketch of Gawr Gura in her shark hoodie" loading="lazy">
+            <img src="<?= $gE($artUrl('gura-portrait.webp')) ?>" width="1254" height="1254" alt="Gawr Gura in her shark hoodie" loading="lazy">
             <figcaption><a href="https://hololive.hololivepro.com/en/talents/gawr-gura/" target="_blank" rel="noopener">Gawr Gura</a></figcaption>
           </figure>
         </div>
