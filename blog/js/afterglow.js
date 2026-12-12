@@ -52,6 +52,7 @@
   var error = $('#af-error'), volume = $('#af-volume'), mute = $('#af-mute');
   var audio = window.AfterglowAudio;
   var mix = $('#af-mixtape'), recording = $('#af-recording'), chapters = $('#af-chapters');
+  var tapes = $('#af-tapes'), activeTape = '', positions = {};
   var seek = $('#af-seek'), timeline = $('.af-timeline'), tape = false, chapter = -1, pendingCue = null;
   var index = 0, savedVolume = 40, playing = false, tuneId = 0, soundId = 0;
   var key = window.BLOG_BASE + ':afterglow-channel';
@@ -77,7 +78,7 @@
         link.removeAttribute('title');
       }
     });
-    play.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + (tape ? 'Memory Tape' : 'radio'));
+    play.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + (tape ? tapes.selectedOptions[0].textContent : 'radio'));
     play.title = play.getAttribute('aria-label') + ' (K)';
     deck.dataset.state = on ? 'loading' : 'paused';
     error.textContent = '';
@@ -145,7 +146,7 @@
   function tapeMode(on) {
     tape = on;
     chapter = -1;
-    chapters.hidden = timeline.hidden = !on;
+    chapters.hidden = timeline.hidden = tapes.parentNode.hidden = !on;
     mix.setAttribute('aria-pressed', String(on));
     mix.title = on ? 'Return to radio' : 'Play Memory Tape';
     mix.setAttribute('aria-label', mix.title);
@@ -155,11 +156,35 @@
     prev.title = 'Previous ' + noun + ' (←)';
     next.title = 'Next ' + noun + ' (→)';
   }
+  // 换盘时各自记住播放位置。直到真正装入磁带，浏览器都不请求音频。
+  function loadTape() {
+    if (activeTape === tapes.value) return;
+    if (activeTape) {
+      positions[activeTape] = pendingCue !== null ? pendingCue : (recording.ended ? 0 : recording.currentTime);
+      recording.pause();
+    }
+    var selected = tapes.selectedOptions[0];
+    activeTape = selected.value;
+    pendingCue = positions[activeTape] || 0;
+    $('#af-tape-name').textContent = 'Tape ' + activeTape.padStart(2, '0');
+    chapters.setAttribute('aria-label', selected.textContent + ' chapters');
+    chapters.replaceChildren();
+    JSON.parse(selected.dataset.cues).forEach(function (cue) {
+      var option = new Option(cue.title, String(cue.at));
+      option.dataset.scene = cue.scene;
+      chapters.add(option);
+    });
+    seek.disabled = true;
+    $('#af-duration').textContent = '–:––';
+    all('.af-timeline i').forEach(function (tick) { tick.remove(); });
+    recording.preload = 'metadata';
+    recording.src = selected.dataset.audio;
+  }
   function cueTape(on) {
     if (audio) audio.pause();
+    loadTape();
     tapeMode(true);
     channels.concat(flip).forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); });
-    recording.preload = 'metadata';
     updateTape();
     setPlayback(on);
   }
@@ -172,7 +197,7 @@
     while (i + 1 < options.length && pos + .001 >= Number(options[i + 1].value)) i++;
     if (chapter !== i) {
       chapter = chapters.selectedIndex = i;
-      $('#af-track').textContent = options[i].textContent;
+      $('#af-track').textContent = chapters.title = options[i].textContent;
       $('#af-frequency').textContent = String(i + 1).padStart(2, '0') + '/' + String(options.length).padStart(2, '0');
       showScene($('[data-channel="' + options[i].dataset.scene + '"]'));
     }
@@ -183,7 +208,7 @@
   }
   function jump(i) {
     var options = chapters.options, at = Number(options[(i + options.length) % options.length].value);
-    if (recording.readyState) recording.currentTime = at;
+    if (!seek.disabled) recording.currentTime = at;
     else pendingCue = at;
     updateTape();
   }
@@ -214,19 +239,19 @@
       if (tape) tune(index === channels.length ? 'b' : index);
       else cueTape(true);
     };
+    tapes.onchange = function () { cueTape(playing); };
     chapters.onchange = function () { jump(chapters.selectedIndex); };
     seek.oninput = function () { recording.currentTime = Number(seek.value); updateTape(); };
     recording.ontimeupdate = updateTape;
     recording.onloadedmetadata = function () {
       if (!Number.isFinite(recording.duration) || !recording.duration) return;
       if (pendingCue !== null) {
-        recording.currentTime = pendingCue;
+        if (pendingCue > 0) recording.currentTime = pendingCue;
         pendingCue = null;
       }
       seek.max = recording.duration;
       seek.disabled = false;
       $('#af-duration').textContent = stamp(recording.duration);
-      all('.af-timeline i').forEach(function (tick) { tick.remove(); });
       all('#af-chapters option').slice(1).forEach(function (cue) {
         if (Number(cue.value) >= recording.duration) return;
         var tick = document.createElement('i');
@@ -236,8 +261,9 @@
       updateTape();
     };
     recording.onended = function () { if (tape) setPlayback(false); };
-    var query = new URLSearchParams(location.search), cue = Number(query.get('cue'));
-    if (query.get('tape') === '1') {
+    var query = new URLSearchParams(location.search), cue = Number(query.get('cue')), requested = query.get('tape');
+    if (all('#af-tapes option').some(function (opt) { return opt.value === requested; })) {
+      tapes.value = requested;
       cueTape(false);
       if (Number.isInteger(cue) && cue > 0 && cue <= chapters.length) jump(cue - 1);
     }
