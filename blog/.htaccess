@@ -1,5 +1,9 @@
 RewriteEngine On
 
+# Afterglow 的私人试听只供本机，直接请求文件也遵守同一范围。
+RewriteCond %{REMOTE_ADDR} !^(127\.0\.0\.1|::1)$
+RewriteRule ^assets/music/afterglow-mixtape\.mp3$ - [F,L,NC]
+
 # ===== 直接访问闸 (2026-11-28; 2026-12-03 修复尾随点/空格绕过) =====
 # tests/ 与 includes/ 下的 PHP 只供 CLI / require 使用；HTTP 直连一律 403。
 # includes/ 下的 .css/.js 静态资源仍可被页面引用（只拦可执行扩展名）。

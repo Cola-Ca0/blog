@@ -7,6 +7,7 @@ data/comments/*.json
 # 版权音乐 (40+ mp3, 不入公开仓库) 与个人图片
 assets/music/*.mp3
 assets/music/*.lrc
+assets/music/afterglow-mixtape.json
 assets/images/wallpaper.jpg
 assets/images/my-avatar.jpg
 assets/images/gura-avatar.jpg

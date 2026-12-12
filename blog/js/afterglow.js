@@ -1,4 +1,4 @@
-/* Afterglow · 音乐只在用户主动播放后合成。 */
+/* Afterglow · 电台与本地磁带共用一套播放控制，等用户主动播放。 */
 (function () {
   'use strict';
   var $ = function (s) { return document.querySelector(s); };
@@ -51,6 +51,8 @@
   var landscape = $('#af-landscape'), focus = $('#af-focus');
   var error = $('#af-error'), volume = $('#af-volume'), mute = $('#af-mute');
   var audio = window.AfterglowAudio;
+  var mix = $('#af-mixtape'), recording = $('#af-recording'), chapters = $('#af-chapters');
+  var seek = $('#af-seek'), timeline = $('.af-timeline'), tape = false, chapter = -1, pendingCue = null;
   var index = 0, savedVolume = 40, playing = false, tuneId = 0, soundId = 0;
   var key = window.BLOG_BASE + ':afterglow-channel';
   var descriptions = [
@@ -75,47 +77,115 @@
         link.removeAttribute('title');
       }
     });
-    play.setAttribute('aria-label', on ? 'Pause radio' : 'Play radio');
+    play.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + (tape ? 'Memory Tape' : 'radio'));
     play.title = play.getAttribute('aria-label') + ' (K)';
     deck.dataset.state = on ? 'loading' : 'paused';
     error.textContent = '';
-    if (!on) { if (audio) audio.pause(); return; }
+    if (!on) {
+      if (tape) recording.pause();
+      else if (audio) audio.pause();
+      return;
+    }
     function failed() {
       if (action !== soundId) return;
       setPlayback(false);
       error.textContent = 'Audio unavailable. Press play to try again.';
     }
-    if (!audio) { failed(); return; }
-    audio.play(index).then(function () {
+    if (!tape && !audio) { failed(); return; }
+    var playback = tape ? recording.play() : audio.play(index);
+    playback.then(function () {
       if (action === soundId) deck.dataset.state = 'playing';
     }, failed);
   }
 
-  function tune(n) {
+  function showScene(channel) {
     var token = ++tuneId;
-    var sideB = n === 'b';
-    index = sideB ? channels.length : (n + channels.length) % channels.length;
-    if (!sideB) lastStation = index;
-    var channel = sideB ? flip : channels[index];
-    flip.setAttribute('aria-pressed', String(sideB));
-    channels.forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn === channel)); });
-    $('#af-track').textContent = channel.dataset.song;
-    $('#af-frequency').textContent = sideB ? channel.dataset.fm : 'FM ' + channel.dataset.fm;
-    error.textContent = '';
-    if (playing) setPlayback(true);
-    try { sessionStorage.setItem(key, sideB ? 'b' : String(index)); } catch (e) {}
+    if (channel.dataset.channel === body.dataset.station) return;
     var next = new Image();
     next.onload = function () {
       if (token !== tuneId) return;
+      if (tape && landscape.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var old = landscape.cloneNode(false);
+        old.removeAttribute('id');
+        old.alt = '';
+        old.className = 'af-dissolve';
+        landscape.after(old);
+        old.animate([{ opacity:1 }, { opacity:0 }], { duration:1150, fill:'forwards' }).onfinish = function () { old.remove(); };
+      }
       landscape.src = next.src;
-      landscape.alt = descriptions[index];
+      landscape.alt = descriptions[channel === flip ? channels.length : channels.indexOf(channel)];
       body.dataset.station = channel.dataset.channel;
-      portal.hidden = !sideB;
+      portal.hidden = channel !== flip;
     };
     next.onerror = function () {
       if (token === tuneId) error.textContent = 'Scene unavailable. Try tuning again.';
     };
     next.src = channel.dataset.cover;
+  }
+
+  function tune(n) {
+    var sideB = n === 'b';
+    index = sideB ? channels.length : (n + channels.length) % channels.length;
+    if (!sideB) lastStation = index;
+    var channel = sideB ? flip : channels[index];
+    if (tape) {
+      recording.pause();
+      tapeMode(false);
+    }
+    flip.setAttribute('aria-pressed', String(sideB));
+    channels.forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn === channel)); });
+    $('#af-track').textContent = channel.dataset.song;
+    $('#af-frequency').textContent = sideB ? channel.dataset.fm : 'FM ' + channel.dataset.fm;
+    setPlayback(playing);
+    try { sessionStorage.setItem(key, sideB ? 'b' : String(index)); } catch (e) {}
+    showScene(channel);
+  }
+
+  // 各段共享同一音轨。读当前播放位置来换景，不靠定时器预测切点。
+  function tapeMode(on) {
+    tape = on;
+    chapter = -1;
+    chapters.hidden = timeline.hidden = !on;
+    mix.setAttribute('aria-pressed', String(on));
+    mix.title = on ? 'Return to radio' : 'Play Memory Tape';
+    mix.setAttribute('aria-label', mix.title);
+    var prev = $('#af-prev'), next = $('#af-next'), noun = on ? 'chapter' : 'station';
+    prev.setAttribute('aria-label', 'Previous ' + noun);
+    next.setAttribute('aria-label', 'Next ' + noun);
+    prev.title = 'Previous ' + noun + ' (←)';
+    next.title = 'Next ' + noun + ' (→)';
+  }
+  function cueTape(on) {
+    if (audio) audio.pause();
+    tapeMode(true);
+    channels.concat(flip).forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); });
+    recording.preload = 'metadata';
+    updateTape();
+    setPlayback(on);
+  }
+  function stamp(seconds) {
+    return Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  }
+  function updateTape() {
+    if (!tape) return;
+    var pos = pendingCue === null ? recording.currentTime : pendingCue, options = chapters.options, i = 0;
+    while (i + 1 < options.length && pos + .001 >= Number(options[i + 1].value)) i++;
+    if (chapter !== i) {
+      chapter = chapters.selectedIndex = i;
+      $('#af-track').textContent = options[i].textContent;
+      $('#af-frequency').textContent = String(i + 1).padStart(2, '0') + '/' + String(options.length).padStart(2, '0');
+      showScene($('[data-channel="' + options[i].dataset.scene + '"]'));
+    }
+    seek.value = pos;
+    seek.style.setProperty('--played', (seek.disabled ? 0 : 100 * pos / seek.max) + '%');
+    seek.setAttribute('aria-valuetext', stamp(pos));
+    $('#af-elapsed').textContent = stamp(pos);
+  }
+  function jump(i) {
+    var options = chapters.options, at = Number(options[(i + options.length) % options.length].value);
+    if (recording.readyState) recording.currentTime = at;
+    else pendingCue = at;
+    updateTape();
   }
 
   function setVolume(value) {
@@ -124,19 +194,54 @@
     mute.setAttribute('aria-pressed', String(!value));
     mute.title = value ? 'Mute' : 'Unmute';
     if (audio) audio.setVolume(value / 100);
+    if (recording) recording.volume = value / 100;
   }
   volume.oninput = function () { setVolume(Number(volume.value)); };
   mute.onclick = function () { setVolume(Number(volume.value) ? 0 : savedVolume); };
   play.onclick = function () { setPlayback(!playing); };
-  $('#af-prev').onclick = function () { tune(index - 1); };
-  $('#af-next').onclick = function () { tune(index === channels.length ? 0 : index + 1); };
-  flip.onclick = function () { tune(index === channels.length ? lastStation : 'b'); };
+  $('#af-prev').onclick = function () { if (tape) jump(chapter - 1); else tune(index - 1); };
+  $('#af-next').onclick = function () { if (tape) jump(chapter + 1); else tune(index === channels.length ? 0 : index + 1); };
+  flip.onclick = function () { tune(!tape && index === channels.length ? lastStation : 'b'); };
   channels.forEach(function (btn, i) { btn.onclick = function () { tune(i); }; });
   try {
     var previous = sessionStorage.getItem(key);
     if (previous === 'b') tune('b');
     else if (Number(previous) && channels[Number(previous)]) tune(Number(previous));
   } catch (e) {}
+  if (mix) {
+    recording.volume = Number(volume.value) / 100;
+    mix.onclick = function () {
+      if (tape) tune(index === channels.length ? 'b' : index);
+      else cueTape(true);
+    };
+    chapters.onchange = function () { jump(chapters.selectedIndex); };
+    seek.oninput = function () { recording.currentTime = Number(seek.value); updateTape(); };
+    recording.ontimeupdate = updateTape;
+    recording.onloadedmetadata = function () {
+      if (!Number.isFinite(recording.duration) || !recording.duration) return;
+      if (pendingCue !== null) {
+        recording.currentTime = pendingCue;
+        pendingCue = null;
+      }
+      seek.max = recording.duration;
+      seek.disabled = false;
+      $('#af-duration').textContent = stamp(recording.duration);
+      all('.af-timeline i').forEach(function (tick) { tick.remove(); });
+      all('#af-chapters option').slice(1).forEach(function (cue) {
+        if (Number(cue.value) >= recording.duration) return;
+        var tick = document.createElement('i');
+        tick.style.left = (100 * cue.value / recording.duration) + '%';
+        seek.parentNode.appendChild(tick);
+      });
+      updateTape();
+    };
+    recording.onended = function () { if (tape) setPlayback(false); };
+    var query = new URLSearchParams(location.search), cue = Number(query.get('cue'));
+    if (query.get('tape') === '1') {
+      cueTape(false);
+      if (Number.isInteger(cue) && cue > 0 && cue <= chapters.length) jump(cue - 1);
+    }
+  }
 
   var readingPosition = 0;
   function setFocus(on) {

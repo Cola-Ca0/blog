@@ -29,6 +29,29 @@ $afChannels = [
 ];
 $afCovers = $afAsset('assets/images/afterglow-covers.webp');
 $afDusk = $afAsset('assets/images/afterglow-dusk.webp');
+// 本地试听使用一条连续音轨。普通站点和没有音源的副本保留原电台。
+$afTape = null;
+$afAudioPath = 'assets/music/afterglow-mixtape.mp3';
+$afCuePath = __DIR__ . '/../assets/music/afterglow-mixtape.json';
+if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+    && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')
+    && is_file(__DIR__ . '/../' . $afAudioPath) && is_file($afCuePath)) {
+    $afCues = jsonFileRead($afCuePath);
+    if (is_array($afCues['chapters'] ?? null) && !empty($afCues['chapters'])) {
+        $afTape = $afCues['chapters'];
+        $afLast = -1;
+        foreach ($afTape as $cue) {
+            if (!is_numeric($cue['at'] ?? null) || !is_finite((float) $cue['at'])
+                || $cue['at'] <= $afLast || ($afLast < 0 && $cue['at'] != 0)
+                || !is_string($cue['title'] ?? null)
+                || !in_array($cue['scene'] ?? null, ['dusk','night','morning','sideb'], true)) {
+                $afTape = null;
+                break;
+            }
+            $afLast = $cue['at'];
+        }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en" data-scene="afterglow">
@@ -85,11 +108,25 @@ require __DIR__ . '/head.php';
         </div>
         <p class="af-sub"><span>&gt;</span> Cola's security blog<i aria-hidden="true"></i></p>
       </div>
-      <div class="af-deck" role="group" aria-label="Afterglow radio" data-state="paused">
+      <div class="af-deck<?= $afTape ? ' af-local' : '' ?>" role="group" aria-label="Afterglow radio" data-state="paused">
+        <?php if ($afTape): ?>
+        <button type="button" id="af-mixtape" aria-label="Play Memory Tape" title="Play Memory Tape" aria-pressed="false">
+          <span><?= $afIcon('tape') ?>Mixtape</span>
+          <span><?= $afIcon('radio') ?>Radio</span>
+        </button>
+        <?php else: ?>
         <div class="af-cassette"><?= $afIcon('tape') ?></div>
+        <?php endif; ?>
         <div class="af-track" aria-live="polite">
           <strong id="af-track">Sunset Drive</strong>
           <small><span id="af-frequency">FM 102.4</span> <span class="af-levels" aria-hidden="true"><?php foreach ([4,7,10,6,4,8,12,9,5,8,4,6] as $i=>$height): ?><i style="height:<?= $height ?>px;animation-delay:-<?= $i * 147 ?>ms"></i><?php endforeach; ?></span></small>
+          <?php if ($afTape): ?>
+          <select id="af-chapters" aria-label="Memory Tape chapters" hidden>
+            <?php foreach ($afTape as $cue): ?>
+            <option value="<?= $afE($cue['at']) ?>" data-scene="<?= $afE($cue['scene']) ?>"><?= $afE($cue['title']) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <?php endif; ?>
         </div>
         <button id="af-prev" aria-label="Previous station" title="Previous station (←)"><?= $afIcon('next') ?></button>
         <button id="af-play" aria-label="Play radio" title="Play radio (K)"><?= $afIcon('play') . $afIcon('pause') ?></button>
@@ -98,6 +135,14 @@ require __DIR__ . '/head.php';
           <button id="af-mute" aria-label="Mute" title="Mute"><?= $afIcon('volume') . $afIcon('muted') ?></button>
           <label><span class="af-sr">Volume</span><input id="af-volume" type="range" min="0" max="100" value="40"></label>
         </div>
+        <?php if ($afTape): ?>
+        <div class="af-timeline" hidden>
+          <span id="af-elapsed">0:00</span>
+          <div><input type="range" id="af-seek" aria-label="Seek Memory Tape" min="0" max="1" step="0.1" value="0" disabled></div>
+          <span id="af-duration">–:––</span>
+        </div>
+        <audio id="af-recording" preload="none" src="<?= $afE($afAsset($afAudioPath)) ?>"></audio>
+        <?php endif; ?>
         <p id="af-error" role="status"></p>
       </div>
     </div>

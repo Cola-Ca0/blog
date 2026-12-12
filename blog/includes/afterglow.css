@@ -51,6 +51,7 @@ html[data-scene="afterglow"] .af-home {
   /* 画面和 B 面的 CRT 热区一起裁切，旋转设备时仍与原画重合。 */
   & .af-frame { position:absolute; width:max(100cqw,300cqh); aspect-ratio:3; left:var(--focus); top:50%; transform:translate(calc(-1 * var(--focus)), -50%) }
   & .af-scenery img { display:block; height:100%; width:100% }
+  & .af-dissolve { position:absolute; inset:0; pointer-events:none }
   & .af-stage, & .af-scenery::after { pointer-events:none }
   & .af-stage > * { pointer-events:auto }
   & .af-scenery::after {
@@ -102,6 +103,35 @@ html[data-scene="afterglow"] .af-home {
   & .af-speaker:is(:hover,:focus-within) label { display:flex }
   & #af-volume { width:108px; accent-color:var(--sun); cursor:pointer }
   & #af-error { position:absolute; top:calc(100% + 8px); left:0; font:12px var(--mono) }
+  /* 本地录音仍用原来的播放、换台、音量键。进度轴只在装入磁带后出现。 */
+  & .af-local {
+    width:clamp(385px,36vw,454px); flex-wrap:wrap; row-gap:0;
+    & .af-track { min-width:0; position:relative }
+    & #af-frequency { white-space:nowrap }
+    & .af-track strong { overflow-wrap:anywhere; text-wrap:balance }
+    & .af-track:has(#af-chapters:focus-visible) { outline:2px solid var(--sun); outline-offset:3px }
+    & .af-track:has(#af-chapters:not([hidden])) { min-height:60px; display:flex; flex-direction:column; justify-content:center }
+    & .af-track:has(#af-chapters:not([hidden])) #af-frequency::before { content:"Memory Tape  "; color:var(--sun) }
+    & .af-track:has(#af-chapters:not([hidden])) strong::after {
+      content:""; display:inline-block; border:4px solid transparent; border-top-color:var(--sun); margin-left:7px; vertical-align:middle;
+    }
+    & .af-track:has(#af-chapters:not([hidden])):hover strong { color:var(--sun) }
+    & #af-chapters { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font:14px var(--mono) }
+    & #af-mixtape { color:var(--sun); width:50px; height:45px; margin-right:8px; font:600 10px/1 var(--mono); text-transform:uppercase; letter-spacing:.035em }
+    & #af-mixtape:hover { color:var(--star); background:#57426970; border-radius:4px }
+    & #af-mixtape span { display:grid; justify-items:center; gap:3px }
+    & #af-mixtape .af-icon { width:32px; height:26px }
+    & #af-mixtape[aria-pressed=false] span:last-child, & #af-mixtape[aria-pressed=true] span:first-child { display:none }
+    & .af-timeline { display:flex; align-items:center; gap:11px; width:100%; margin:5px 0 -6px; color:#cfbfdf; font:11px/1.4 var(--mono) }
+    & .af-timeline div { flex:1; position:relative }
+    & .af-timeline i { position:absolute; top:calc(50% - 3px); width:2px; height:6px; pointer-events:none; background:var(--ink) }
+    & #af-seek {
+      --played:0%; display:block; width:100%; height:26px; appearance:none; cursor:pointer; border:none; border-radius:0;
+      background:linear-gradient(to right,var(--sun) var(--played),#685880 var(--played)) center/100% 4px no-repeat;
+    }
+    & #af-seek::-webkit-slider-thumb { appearance:none; width:8px; height:12px; background:var(--star); box-shadow:0 2px var(--shade) }
+    & #af-seek::-moz-range-thumb { width:8px; height:12px; border:none; border-radius:0; background:var(--star); box-shadow:0 2px var(--shade) }
+  }
   & .af-presets { display:flex; align-items:center; position:absolute; right:3.5%; bottom:5%; padding:1px 7px; background:#100c25a8; border:1px solid #e1d2f033; border-radius:6px }
   & .af-presets button { width:29px; height:34px; color:#f8eafa }
   & .af-presets [data-channel]::before { content:""; width:9px; height:9px; background:#cbb9d8b5; transform:rotate(45deg) }
@@ -210,6 +240,9 @@ html.af-focus .af-home {
 html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-query,.af-topics,#af-close,#af-menu,#af-flip) { display:none }
 @media (prefers-reduced-motion:reduce) { html[data-scene="afterglow"] { scroll-behavior:auto } }
 
+@media (max-width:1240px) {
+  html[data-scene="afterglow"] .af-home .af-local .af-track:has(#af-chapters:not([hidden])) #af-frequency::before { content:"Tape " }
+}
 @media (max-width:1120px) {
   html[data-scene="afterglow"] .af-home {
     --wide:90%; --bar:65px;
@@ -219,6 +252,7 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
     & .af-scenery::after { background:linear-gradient(90deg,#110b28c9 5%,transparent 59%) }
     & .af-track { min-width:132px }
     & .af-deck { padding:12px; gap:3px }
+    & .af-local { width:375px; row-gap:0 }
     & .af-speaker { padding-left:4px }
     & .af-i-tape { width:37px }
   }
@@ -238,6 +272,10 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
     & .af-place { font-size:11px }
     & .af-cassette { display:none }
     & .af-deck { padding:8px 10px 8px 14px }
+    & .af-local { width:358px }
+    & .af-local #af-mixtape { margin-right:4px }
+    & .af-local .af-track small { gap:5px }
+    & .af-local .af-levels { gap:1px }
     & .af-scenery { --focus:63% }
     & .af-card h3 { font-size:18px }
     & .af-columns { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px }
@@ -264,6 +302,8 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
     & .af-title { width:min(72vw,370px); margin-block:17px 21px }
     & .af-sub { font-size:16px }
     & .af-deck { width:100%; padding:12px; gap:5px }
+    & .af-local { row-gap:0 }
+    & .af-local .af-track:has(#af-chapters:not([hidden])) { min-height:55px }
     & .af-cassette { display:block; padding-right:5px }
     & .af-track { min-width:0 }
     & .af-track strong { font-size:14px }
@@ -303,6 +343,8 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
   html[data-scene="afterglow"] .af-home {
     & .af-tools { gap:7px }
     & .af-deck { padding:11px 8px; gap:2px }
+    & .af-local { row-gap:0 }
+    & .af-local #af-mixtape { width:45px; font-size:9px }
     & .af-i-tape { width:32px }
     & .af-track strong { font-size:13px }
     & .af-track small { gap:4px }
@@ -316,4 +358,9 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
 }
 @media (max-width:355px) {
   html[data-scene="afterglow"] .af-home .af-cassette { display:none }
+  html[data-scene="afterglow"] .af-home .af-local {
+    & .af-speaker { padding:0; margin:0 }
+    & .af-speaker::before, & .af-levels { display:none }
+    & .af-track strong { font-size:12px }
+  }
 }
