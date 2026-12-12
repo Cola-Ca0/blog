@@ -55,6 +55,32 @@ html[data-scene="graphite"][data-g="light"]{
   --g-tk-fn:#7a5c26;
 }
 
+/* 仅调整刊物首页的纸、墨和分隔线，长文继续使用原阅读配色。 */
+html[data-scene="graphite"] body.g-page:has(> .g-home){
+  --g-bg:#151a18;
+  --g-raised:#1d2521;
+  --g-ink:#e1e5dc;
+  --g-ink-2:#b3bfb7;
+  --g-ink-3:#929f96;
+  --g-accent:#a5cfb5;
+  --g-meta:#d1b580;
+  --g-rule:#44524a;
+  --g-rule-soft:#2d3731;
+  --g-control-rule:#748379;
+}
+html[data-scene="graphite"][data-g="light"] body.g-page:has(> .g-home){
+  --g-bg:#f4f0e6;
+  --g-raised:#fbf8f0;
+  --g-ink:#262f2a;
+  --g-ink-2:#495950;
+  --g-ink-3:#5d695f;
+  --g-accent:#32614d;
+  --g-meta:#805a2e;
+  --g-rule:#c3c9bb;
+  --g-rule-soft:#dedfd3;
+  --g-control-rule:#768276;
+}
+
 /* ---------- 旧场景 chrome 在石墨页面上全部让位 ---------- */
 html[data-scene="graphite"] body.g-page .preloader,
 html[data-scene="graphite"] body.g-page .bg-layers,

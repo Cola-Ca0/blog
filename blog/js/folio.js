@@ -118,7 +118,7 @@
     if (!art || art.disabled) return;
     if (ascii) drawPlate();
     art.setAttribute('aria-pressed', String(ascii));
-    art.title = ascii ? '还原版画 (A)' : '切换 ASCII 字符画 (A)';
+    art.title = ascii ? 'Show illustration (A)' : 'Show ASCII art (A)';
   }
   function flipArt() { printMode(art.getAttribute('aria-pressed') !== 'true'); }
   if (art) {
@@ -184,14 +184,14 @@
       var heading = row.querySelector('h3');
       line(heading ? heading.textContent : row.innerText.replace(/\s+/g, ' '), '', row.href);
     });
-    if (!rows.length) line('当前目录没有条目。');
+    if (!rows.length) line('No entries here yet.');
   }
   function goTo(id) {
     terminal.close();
     location.hash = id;
   }
   var commands = {
-    help: ['显示命令', function () {
+    help: ['List commands', function () {
       Object.keys(commands).forEach(function (name) {
         var item = document.createElement('button');
         var label = document.createElement('b');
@@ -203,20 +203,20 @@
         output.appendChild(item);
       });
     }],
-    ls: ['列出当前文章', function () { list('.f-entry:not([hidden])'); }],
-    issues: ['列出往期', function () { list('.f-month'); }],
-    find: ['全文检索', function () { terminal.close(); openPanel(search); }],
-    whoami: ['关于可乐', function () { goTo('g-about'); }],
-    projects: ['查看项目', function () { goTo('g-works'); }],
-    ascii: ['切换封面字符画', function () {
+    ls: ['List visible articles', function () { list('.f-entry:not([hidden])'); }],
+    issues: ['Browse issues', function () { list('.f-month'); }],
+    find: ['Search articles', function () { terminal.close(); openPanel(search); }],
+    whoami: ['About Cola_CaO', function () { goTo('g-about'); }],
+    projects: ['View projects', function () { goTo('g-works'); }],
+    ascii: ['Toggle ASCII art', function () {
       if (!art) { location.href = window.BLOG_BASE + '/#ascii'; return; }
       terminal.close();
       flipArt();
       art.scrollIntoView({block:'center'});
     }],
-    theme: ['切换深浅主题', changeMode],
-    clear: ['清空输出', function () { output.textContent = ''; }],
-    exit: ['退出终端', function () { terminal.close(); }]
+    theme: ['Toggle color mode', changeMode],
+    clear: ['Clear terminal', function () { output.textContent = ''; }],
+    exit: ['Close terminal', function () { terminal.close(); }]
   };
   var history = [];
   var index = 0;
@@ -228,7 +228,7 @@
     index = history.length;
     line('$ ' + key, 'echo');
     if (Object.prototype.hasOwnProperty.call(commands, key)) commands[key][1]();
-    else line('没有这个命令。输入 help 查看可用命令。');
+    else line('Unknown command. Type help to see available commands.');
     output.scrollTop = output.scrollHeight;
     if (terminal.open) input.focus();
   }

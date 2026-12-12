@@ -24,42 +24,42 @@ $icon = static fn(string $name): string => '<svg class="f-icon" aria-hidden="tru
 ?>
 <header class="f-bar">
   <div class="f-bar-in">
-    <a class="f-logo" href="<?= $BASE ?>/" aria-label="Cola_CaO · 首页"><?= $icon('fin') ?>Cola_CaO</a>
-    <nav class="f-nav" id="f-nav" aria-label="主导航">
-      <a href="<?= $BASE ?>/" <?= !$isArchive ? 'aria-current="page"' : '' ?>>首页</a>
-      <a href="#g-notes" <?= $isArchive && $gCollection === '' ? 'aria-current="page"' : '' ?>>文章</a>
-      <a href="#g-topics" <?= $gCollection !== '' ? 'aria-current="page"' : '' ?>>合集</a>
-      <a href="#g-works">项目</a>
-      <?php if ($gHonors): ?><a href="#g-honors">荣誉</a><?php endif; ?>
-      <a href="#g-about">关于</a>
+    <a class="f-logo" href="<?= $BASE ?>/" aria-label="Cola_CaO · Home"><?= $icon('fin') ?>Cola_CaO</a>
+    <nav class="f-nav" id="f-nav" aria-label="Main navigation">
+      <a href="<?= $BASE ?>/" <?= !$isArchive ? 'aria-current="page"' : '' ?>>Home</a>
+      <a href="#g-notes" <?= $isArchive && $gCollection === '' ? 'aria-current="page"' : '' ?>>Articles</a>
+      <a href="#g-topics" <?= $gCollection !== '' ? 'aria-current="page"' : '' ?>>Collections</a>
+      <a href="#g-works">Projects</a>
+      <?php if ($gHonors): ?><a href="#g-honors">Honors</a><?php endif; ?>
+      <a href="#g-about">About</a>
     </nav>
     <div class="f-tools">
-      <button type="button" data-open="f-find" aria-label="搜索文章" title="搜索文章 (/)"><?= $icon('search') ?><kbd>/</kbd></button>
-      <button type="button" data-open="f-terminal" aria-label="打开终端" title="打开终端 (Ctrl + K)"><?= $icon('term') ?></button>
-      <button type="button" class="f-mode" aria-label="切换深浅主题" title="切换深浅主题"><?= $icon('sun') . $icon('moon') ?></button>
-      <button type="button" class="f-menu" aria-expanded="false" aria-label="导航菜单" aria-controls="f-nav"><?= $icon('menu') . $icon('close') ?></button>
+      <button type="button" data-open="f-find" aria-label="Search articles" title="Search articles (/)"><?= $icon('search') ?><kbd>/</kbd></button>
+      <button type="button" data-open="f-terminal" aria-label="Open terminal" title="Open terminal (Ctrl + K)"><?= $icon('term') ?></button>
+      <button type="button" class="f-mode" aria-label="Toggle light and dark mode" title="Toggle light and dark mode"><?= $icon('sun') . $icon('moon') ?></button>
+      <button type="button" class="f-menu" aria-expanded="false" aria-label="Navigation menu" aria-controls="f-nav"><?= $icon('menu') . $icon('close') ?></button>
     </div>
   </div>
 </header>
 <dialog class="f-dialog" id="f-find" aria-labelledby="f-find-title">
   <div class="f-dialog-head">
-    <strong id="f-find-title">搜索文章</strong><button type="button" data-close aria-label="关闭搜索"><?= $icon('close') ?></button>
+    <strong id="f-find-title">Search articles</strong><button type="button" data-close aria-label="Close search"><?= $icon('close') ?></button>
   </div>
   <form class="g-search" role="search" method="dialog" onsubmit="return false;">
-    <label><?= $icon('search') ?><input type="search" id="gSearchInput" aria-label="全文搜索" placeholder="搜索标题、摘要和正文…" autocomplete="off" autofocus></label>
+    <label><?= $icon('search') ?><input type="search" id="gSearchInput" aria-label="Full-text search" placeholder="Search all articles…" autocomplete="off" autofocus></label>
     <div class="g-search-results" id="gSearchResults" aria-live="polite"></div>
   </form>
-  <p class="f-dialog-help">↑ ↓ 选择　 Enter 阅读　 Esc 关闭</p>
+  <p class="f-dialog-help"><span>↑ ↓ Select</span><span>Enter Open</span><span>Esc Close</span></p>
 </dialog>
 <dialog class="f-dialog" id="f-terminal" aria-labelledby="f-terminal-title">
   <div class="f-dialog-head">
     <strong id="f-terminal-title"><?= $icon('term') ?> cola@graphite ~</strong>
-    <button type="button" data-close aria-label="关闭终端"><?= $icon('close') ?></button>
+    <button type="button" data-close aria-label="Close terminal"><?= $icon('close') ?></button>
   </div>
-  <div class="f-history" role="log" aria-label="终端输出" tabindex="0"></div>
+  <div class="f-history" role="log" aria-label="Terminal output" tabindex="0"></div>
   <form class="f-prompt" method="dialog">
     <label for="f-command">guest@cola:~$</label>
-    <input id="f-command" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="博客命令" autofocus>
-    <button type="submit" aria-label="执行"><?= $icon('arrow') ?></button>
+    <input id="f-command" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Blog command" autofocus>
+    <button type="submit" aria-label="Run command"><?= $icon('arrow') ?></button>
   </form>
 </dialog>

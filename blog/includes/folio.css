@@ -3,8 +3,8 @@ html[data-scene="graphite"] .g-home {
   --folio-serif: Georgia, 'Times New Roman', var(--g-font-display);
   --folio-page: min(calc(100% - 9vw), 1184px);
   --folio-bar: 76px;
-  --folio-paper: #eae8da;
-  --folio-sage: #abc9af;
+  --folio-paper: #eeeada;
+  --folio-sage: var(--g-accent);
   --folio-hair: color-mix(in srgb, var(--g-rule) 78%, var(--g-bg));
   --folio-ink: lighten;
   --folio-filter: saturate(.66) hue-rotate(17deg);
@@ -22,7 +22,7 @@ html[data-scene="graphite"] .g-home {
   & .f-logo { display:inline-flex; align-items:center; gap:11px; justify-self:start; color:var(--folio-paper); font:600 19px/1 var(--g-font-mono); letter-spacing:-.065em }
   & .f-logo svg { width:44px; height:34px; stroke:none; color:var(--folio-sage) }
   & .f-nav { display:flex; align-items:stretch; gap:clamp(22px,2.55vw,40px); height:100%; color:var(--g-ink-2) }
-  & .f-nav a { position:relative; display:flex; align-items:center; font-size:14px; letter-spacing:.05em; font-weight:500 }
+  & .f-nav a { position:relative; display:flex; align-items:center; font:500 14px/1.4 var(--g-font-body); letter-spacing:.025em }
   & .f-nav a[aria-current] { color:var(--g-accent) }
   & .f-nav a::after { content:""; position:absolute; height:2px; background:var(--g-accent); bottom:-1px; inset-inline:0; transform:scaleX(0); transition:transform var(--g-dur) var(--g-ease) }
   & .f-nav a:is([aria-current],:hover,:focus-visible)::after { transform:scaleX(1) }
@@ -47,8 +47,12 @@ html[data-scene="graphite"] .g-home {
   & .f-issue i { width:45px; height:1px; background:var(--g-control-rule) }
   & .f-cover h1 { margin:clamp(17px,1.6vw,26px) 0 0 -.044em; color:var(--folio-paper); font:400 clamp(58px,8vw,105px)/.95 var(--folio-serif); letter-spacing:-.047em; word-spacing:.072em; white-space:nowrap }
   & .f-cover h1 em { font-family:'Times New Roman',serif; line-height:1.5; padding-bottom:4px; display:inline-block; margin:-.275em 0 calc(-.275em - 4px); vertical-align:baseline; letter-spacing:-.04em; color:var(--folio-sage) }
-  & .f-deck { color:var(--g-ink-2); margin-top:clamp(21px,2.15vw,32px); font-size:clamp(15px,1.26vw,17px); letter-spacing:.065em }
-  & .f-social { margin-top:clamp(15px,1.6vw,24px); display:flex; flex-wrap:wrap; gap:26px }
+  & .f-lyric { max-width:min(95%,29em); margin:clamp(24px,2.3vw,34px) 0 0; color:var(--g-ink-2); font:400 clamp(17px,1.5vw,20px)/1.55 var(--folio-serif); overflow-wrap:anywhere }
+  & .f-lyric blockquote { margin:0; text-wrap:balance }
+  & .f-lyric figcaption { display:flex; align-items:center; gap:10px; margin-top:8px; color:var(--g-meta); font:400 12px/1.6 var(--g-font-mono); letter-spacing:.03em }
+  & .f-lyric svg { width:22px; height:14px; stroke:currentColor; stroke-width:1.65; stroke-linecap:round }
+  & .f-lyric cite { font-style:normal }
+  & .f-social { margin-top:clamp(12px,1.3vw,20px); display:flex; flex-wrap:wrap; gap:26px }
   & .f-social a { display:inline-flex; gap:9px; align-items:center; min-height:32px; font:400 13px/1.4 var(--g-font-mono) }
   & .f-social svg { width:17px; height:17px; color:var(--g-ink-2) }
   & .f-social a:hover svg { color:inherit }
@@ -80,10 +84,9 @@ html[data-scene="graphite"] .g-home {
 
   /* 目录 */
   & .f-index { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(0,1fr); gap:clamp(40px,5vw,80px); padding-top:36px }
-  & .f-heading { display:flex; gap:14px; align-items:center; justify-content:space-between; margin-bottom:18px }
-  & .f-heading h2 { display:flex; flex-wrap:wrap; align-items:baseline; min-width:0; gap:6px 14px; font:600 23px/1.45 var(--g-font-display); letter-spacing:.035em; color:var(--folio-paper); overflow-wrap:anywhere }
-  & .f-heading h2::before { content:"//"; color:var(--g-accent); font:500 17px/1 var(--g-font-mono); letter-spacing:-.1em }
-  & .f-heading h2 small { font:500 10.5px/1.4 var(--g-font-mono); letter-spacing:.15em; color:var(--g-ink-3) }
+  & .f-heading { display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between; margin-bottom:18px }
+  & .f-heading h2 { display:flex; align-items:baseline; min-width:0; gap:12px; font:500 27px/1.3 var(--folio-serif); letter-spacing:-.035em; color:var(--folio-paper); overflow-wrap:anywhere }
+  & .f-heading h2::before { content:"//"; flex:none; color:var(--g-accent); font:500 17px/1 var(--g-font-mono); letter-spacing:-.1em }
   & .f-heading a, & .f-heading > span { display:inline-flex; align-items:center; gap:9px; font-size:13px; color:var(--g-ink-2); white-space:nowrap }
   & .f-heading a:hover { color:var(--g-accent) }
   & .f-list, & .f-past + a { border-top:1px solid var(--g-rule) }
@@ -145,14 +148,16 @@ html[data-scene="graphite"] .g-home {
   & .g-search label, & .f-prompt { display:flex; align-items:center; padding:10px 22px; gap:14px; color:var(--g-accent) }
   & .g-search input, & .f-prompt input { flex:1; min-width:0; padding:0; height:42px; width:auto; border:0; background:none; color:var(--g-ink); font:400 16px/1.6 var(--g-font-body); caret-color:var(--g-accent) }
   & .g-search input:focus, & .f-prompt input:focus { outline:0 }
+  & .g-search input::placeholder { font-size:15px }
   & .g-search-results { position:static; width:100%; max-height:42dvh; border:0; background:var(--g-bg); padding:6px 12px; border-top:1px solid var(--g-rule) }
   & .g-sr-item { display:flex; gap:6px 16px; justify-content:space-between; align-items:baseline; flex-wrap:wrap }
   & .g-sr-item:is(:hover,.selected,:focus-visible) { background:var(--g-hover) }
   & .g-sr-item:is(:hover,.selected,:focus-visible) .g-sr-title { color:var(--g-accent) }
-  & .f-dialog-help { padding:12px 22px; font:400 12px/1.55 var(--g-font-mono); color:var(--g-ink-2); border-top:1px solid var(--g-rule) }
+  & .f-dialog-help { display:flex; flex-wrap:wrap; gap:6px 20px; padding:12px 22px; font:400 12px/1.55 var(--g-font-mono); color:var(--g-ink-2); border-top:1px solid var(--g-rule) }
   & #f-terminal { background:var(--g-code-bg) }
   & .f-history { padding:18px 22px 4px; max-height:45dvh; overflow:auto; scrollbar-width:thin; font:400 13px/1.9 var(--g-font-mono); overflow-wrap:anywhere }
   & .f-history a, & .f-history button { display:block; font:inherit; padding:0; text-align:left; min-height:0 }
+  & .f-history button { display:grid; grid-template-columns:8em 1fr; max-width:100% }
   & .f-history a::before { content:"→ "; color:var(--g-accent) }
   & .f-history button b { display:inline-block; width:8em; font-weight:500; color:var(--g-accent) }
   & .f-history .echo { color:var(--g-ink-3); margin-top:10px }
@@ -160,6 +165,9 @@ html[data-scene="graphite"] .g-home {
   & .f-prompt input { font-family:inherit; font-size:inherit }
 }
 html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
+html[data-scene="graphite"] .g-home:has(.f-mode:is(:hover,:active,:focus-visible), #f-terminal[open]) * {
+  transition:none !important;
+}
 
 @keyframes folio-print { from { clip-path:inset(0 0 100% 0) } to { clip-path:inset(0) } }
 @media (prefers-reduced-motion:reduce) {
@@ -182,6 +190,7 @@ html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
     & .f-collection strong { font-size:18px }
     & .f-entry { grid-template-columns:84px minmax(0,1fr) auto 16px; gap:10px }
     & .f-logo { gap:6px; font-size:17px }
+    & .f-nav { gap:clamp(14px,2vw,20px) }
     & .f-logo svg { width:36px }
     & .f-tools { gap:2px }
     & .f-figure figcaption { gap:10px }
@@ -200,7 +209,7 @@ html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
     & .f-collection { grid-template-columns:1fr 44%; padding:12px 20px }
     & .f-collection .f-print { max-width:230px; justify-self:end }
     & .f-collection strong { font-size:21px }
-    & .f-deck { font-size:14px; letter-spacing:.01em }
+    & .f-lyric { font-size:16px }
     & .f-cover h1 { font-size:7.7vw }
   }
 }
@@ -213,7 +222,8 @@ html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
     & .f-cover h1 { font-size:clamp(46px,15.25vw,84px); margin-top:16px }
     & .f-issue { font-size:11px }
     & .f-issue i { width:32px }
-    & .f-deck { margin-top:20px }
+    & .f-lyric { max-width:100%; margin-top:20px; font-size:17px }
+    & .f-lyric figcaption { margin-top:5px; font-size:11px }
     & .f-social { margin-top:8px; gap:22px }
     & .f-social a { min-height:38px; font-size:12px }
     & .f-figure { max-width:425px }
@@ -228,8 +238,7 @@ html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
     & .f-entry h3 { font-size:18px }
     & .f-entry p { font-size:13px; margin-top:5px }
     & .f-heading { margin-bottom:14px; gap:8px }
-    & .f-heading h2 { font-size:20px; column-gap:10px }
-    & .f-heading h2 small { font-size:9px; letter-spacing:.09em }
+    & .f-heading h2 { font-size:22px; column-gap:9px }
     & .f-heading a { gap:5px; font-size:12px }
     & .f-heading h2::before { font-size:14px }
     & .f-tools [data-open="f-find"]::after, & .f-tools kbd { display:none }
@@ -240,7 +249,8 @@ html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
     & .g-sec { padding-top:44px }
     & .f-dialog { inset-block-start:8dvh; max-height:84dvh }
     & .f-dialog-head, & .f-prompt, & .f-history { padding-inline:14px }
-    & .f-history button { min-height:32px; font-size:12px }
+    & .f-history button { min-height:32px; font-size:12px; grid-template-columns:6.5em 1fr }
+    & .f-dialog-help { gap:6px 12px; padding-inline:14px; font-size:11px }
     & .f-prompt { font-size:12px }
     & .f-prompt input { font-size:16px }
   }
@@ -250,7 +260,8 @@ html[data-scene="graphite"]:has(.g-home dialog[open]) { overflow:hidden }
     --folio-page:calc(100% - 32px);
     & .f-logo { font-size:15px }
     & .f-logo svg { width:31px }
-    & .f-heading h2 small { display:none }
+    & .f-nav { gap:4px 10px; padding-inline:12px }
+    & .f-nav a { font-size:13px }
     & .f-tools button { min-width:36px; padding:0 6px }
     & .f-figure figcaption { gap:2px }
   }
