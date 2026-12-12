@@ -12,6 +12,10 @@
 ?><script>
 (function() {
   var html = document.documentElement;
+  if (html.getAttribute('data-scene') === 'cloudline') {
+    try { if (localStorage.getItem('cloudline-night') === '1') html.dataset.night = '1'; } catch (err) {}
+    return;
+  }
   if (html.getAttribute('data-scene') === 'afterglow') return;
   // 同源的多层本地预览单独保存主题，正式域名、根路径及原单层站点沿用旧键。
   var base = <?= json_encode($BASE, JSON_HEX_TAG | JSON_HEX_AMP) ?>;

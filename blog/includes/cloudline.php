@@ -1,0 +1,188 @@
+<?php
+// Public station, independent of the reader's saved Graphite / legacy scene.
+$clE = static fn($s): string => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+$clAsset = static fn(string $s): string => $BASE . '/' . $s . '?v=' . filemtime(__DIR__ . '/../' . $s);
+$clIcon = static function(string $name): string {
+    $paths = [
+        'sound' => 'M4 10v4m4-9v14m4-17v20m4-15v10m4-8v6',
+        'mute' => 'M3 10v4m4-8v12m4-15v18m4-12 6 6m0-6-6 6',
+        'moon' => 'M21 14a9.35 9.35 0 1 1-11-11 9.2 9.2 0 0 0 11 11Z',
+        'sun' => 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
+        'layers' => 'm2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
+        'pin' => 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z',
+        'ticket' => 'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v2m0 4v2m0 4v2',
+        'train' => 'M5 6q0-3 7-3t7 3v10q0 2-2 2H7q-2 0-2-2ZM5 11h14M12 4v6M8 14.5h.2m7.6 0h.2M8 18l-3 4m11-4 3 4M7 21h10',
+        'left' => 'm14.5 6-6 6 6 6','right'=>'m9.5 6 6 6-6 6',
+        'arrow'=>'M3 12h17m-7-7 7 7-7 7','out'=>'M5 19 19 5H7m12 0v12',
+        'close'=>'m5 5 14 14M5 19 19 5','menu'=>'M2 7h20M2 16h20',
+        'full'=>'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+        'exit'=>'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',
+        'camera'=>'M2 7h5l1.5-3h7L17 7h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z',
+        'search'=>'M17 10a7 7 0 1 0-14 0 7 7 0 0 0 14 0Zm-2 5 6 6',
+        'orbit'=>'M9 8a4 4 0 1 0 6 0M5 10c-2 1-3 2-3 3 0 3 5 5 10 5s10-2 10-5c0-1-1-2-3-3m-9 5 3 3-3 3',
+    ];
+    return '<svg class="cl-i i-'.$name.'" aria-hidden="true" viewBox="0 0 24 24"><path d="'.$paths[$name].'"/></svg>';
+};
+$clGroups = [];
+foreach ($publishedAll as $item) {
+    $group = ($item['collection'] ?? '') ?: ($item['category'] ?: 'Notes');
+    $clGroups[$group] = ($clGroups[$group] ?? 0) + 1;
+}
+?>
+<!DOCTYPE html>
+<html lang="en" data-scene="cloudline">
+<head>
+<?php
+$pageTitle = "Cola's security blog · Cloudline";
+$pageDesc = 'Ride the Cloudline. CTF, web security and personal notes by Cola_CaO.';
+$fonts = 'code';
+require __DIR__ . '/head.php';
+?>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='26' rx='6' fill='%23dc4936'/%3E%3Cpath fill='%23fcf9ee' d='M6 6h9v9H6zm11 0h9v9h-9zM7 20h4v4H7zm14 0h4v4h-4z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="<?= $cssV('cloudline.css') ?>">
+<?php foreach (['mesh','train','world','gl','audio','station'] as $module): ?>
+<script defer src="<?= $clE($clAsset('js/cloudline-'.$module.'.js')) ?>"></script>
+<?php endforeach; ?>
+</head>
+<body class="cl-home" id="station">
+<?php require __DIR__.'/preloader.php'; require __DIR__.'/background.php'; ?>
+<a href="#journal" class="skip-link">Skip to journal</a>
+<div class="cl-stage">
+  <div class="cl-sky" aria-hidden="true">
+    <img src="<?= $clE($clAsset('assets/images/cloudline-sky.webp')) ?>" alt="">
+    <img src="<?= $clE($clAsset('assets/images/cloudline-stars.webp')) ?>" alt="">
+  </div>
+  <div id="cl-print" role="img" aria-label="Red train at a hilltop station above the clouds" style="--day-art:url('<?= $clE($clAsset('assets/images/cloudline-station.webp')) ?>');--night-art:url('<?= $clE($clAsset('assets/images/cloudline-station-night.webp')) ?>')"></div>
+  <canvas id="cl-world" tabindex="0" aria-label="Cloudline station. Drag or use arrow keys to orbit. Plus and minus zoom. Home resets the camera."></canvas>
+  <header class="cl-bar">
+    <a href="#station" class="cl-mark" aria-label="Cola_CaO · Home">
+      <svg viewBox="0 0 68 44" aria-hidden="true" fill="currentColor">
+        <path d="M17 14H0l4 5h13zm0 7H6l4 5h7zm0 7h-5l5 5zm34-14h17l-4 5H51zm0 7h11l-4 5h-7zm0 7h5l-5 5z"/>
+        <path d="m26 7 8-5 8 5-8 4zM29 34l-6 8m16-8 6 8m-20-3h18" stroke="currentColor" stroke-width="2.7" fill="none"/>
+        <path fill-rule="evenodd" d="M19 16q0-7 7-7h16q7 0 7 7v12q0 6-6 6H25q-6 0-6-6zm4 5h10v-8h-6q-4 0-4 4zm12 0h10v-4q0-4-4-4h-6zM21 24h26v1.8H21zm6 5.5a2 2 0 1 0-4 0 2 2 0 1 0 4 0zm18 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0z"/>
+      </svg>Cola_CaO
+    </a>
+    <nav aria-label="Main navigation" id="cl-nav">
+      <a href="#station" aria-current="page">Station</a>
+      <a href="#journal">Journal</a>
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="cl-tools">
+      <button id="cl-sound" aria-pressed="false" title="Toggle music (M)" aria-label="Station music"><?= $clIcon('mute').$clIcon('sound') ?><span>Sound off</span></button>
+      <button id="cl-night" aria-pressed="false" title="Day / night (N)" aria-label="Night sky"><?= $clIcon('moon').$clIcon('sun') ?></button>
+      <details class="cl-themes">
+        <summary title="Switch theme" aria-label="Switch theme"><?= $clIcon('layers') ?></summary>
+        <div class="cl-pop">
+          <b>Cloudline <?= $clIcon('train') ?></b>
+          <a href="<?= $BASE ?>/?theme=afterglow">Afterglow <?= $clIcon('out') ?></a>
+          <a href="<?= $BASE ?>/">Graphite <?= $clIcon('out') ?></a>
+        </div>
+      </details>
+      <button id="cl-menu" aria-controls="cl-nav" aria-expanded="false" aria-label="Menu"><?= $clIcon('menu').$clIcon('close') ?></button>
+    </div>
+  </header>
+  <main class="cl-title">
+    <div class="cl-loc"><?= $clIcon('pin') ?>Hangzhou, CN <i></i> <time id="cl-time"><?= gmdate('H:i',time()+8*3600) ?></time></div>
+    <h1>Cloudline<svg class="cl-trail" aria-hidden="true" viewBox="0 0 180 90" fill="none">
+      <path d="M1 88C38 56 103 73 91 48S47 72 96 51Q120 40 135 23" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 6"/>
+      <path d="m124 12 52-10-27 42-6-18 23-18-28 15zm18 17 3 10-6 4z" fill="currentColor"/>
+    </svg></h1>
+    <p>Cola’s security blog</p>
+    <div class="cl-actions">
+      <a href="#journal"><?= $clIcon('ticket') ?>Open journal</a>
+      <button data-trip title="Dispatch train 07 (T)"><?= $clIcon('train') ?><span>Depart</span></button>
+    </div>
+  </main>
+  <div class="cl-controls">
+    <div class="cl-hint"><?= $clIcon('orbit') ?><span>Drag to orbit</span><i></i><span>Scroll to zoom</span></div>
+    <div class="cl-views">
+      <div class="cl-switch">
+        <button id="cl-back" aria-label="Previous camera"><?= $clIcon('left') ?></button>
+        <button id="cl-reset" title="Reset camera (Home)"><span>Platform</span></button>
+        <button id="cl-next" aria-label="Next camera"><?= $clIcon('right') ?></button>
+      </div>
+      <button id="cl-shot" aria-label="Make a postcard" title="Make a postcard (P)"><?= $clIcon('camera') ?></button>
+      <button id="cl-focus" aria-label="Scenic view" aria-pressed="false" title="Scenic view (F)"><?= $clIcon('full').$clIcon('exit') ?></button>
+    </div>
+  </div>
+  <div id="cl-tip" hidden></div>
+  <output id="cl-status" aria-live="polite"></output>
+</div>
+<dialog id="cl-postcard" aria-label="Your postcard">
+  <canvas aria-label="A souvenir from Cloudline"></canvas>
+  <form method="dialog"><button>Back to station</button><a download="Cloudline.png">Save postcard <?= $clIcon('arrow') ?></a></form>
+</dialog>
+<div class="cl-overlay" id="cl-overlay">
+  <a href="#station" tabindex="-1" class="cl-shade" aria-label="Return to station"></a>
+  <div class="cl-drawer" role="region" aria-label="Station desk">
+    <div class="cl-dhead">
+      <a href="#station" id="cl-close"><?= $clIcon('left') ?>Station</a>
+      <nav aria-label="Explore"><a href="#journal">Journal</a><a href="#projects">Projects</a><a href="#about">About</a></nav>
+    </div>
+    <section id="journal" class="cl-sheet">
+      <h2>Journal</h2>
+      <label class="cl-search"><?= $clIcon('search') ?><input id="cl-search" type="search" placeholder="Search title, summary or tag…" aria-label="Search journal" autocomplete="off"></label>
+      <div class="cl-groups" aria-label="Filter articles">
+        <button aria-pressed="true" data-group="">All</button>
+        <?php foreach ($clGroups as $name=>$count): ?>
+        <button aria-pressed="false" data-group="<?= $clE($name) ?>"><?= $clE($name) ?></button>
+        <?php endforeach; ?>
+      </div>
+      <p class="cl-count" aria-live="polite"><span><?= count($publishedAll) ?></span> entries</p>
+      <div class="cl-list">
+        <?php foreach ($publishedAll as $p):
+          $group=($p['collection'] ?? '') ?: ($p['category'] ?: 'Notes');
+        ?>
+        <a href="<?= $BASE ?>/post/<?= rawurlencode($p['slug']) ?>?theme=cloudline" data-section="<?= $clE($group) ?>" data-key="<?= $clE(implode(' ', $p['tags'] ?? []).' '.$p['summary']) ?>">
+          <small><?= $clE($group) ?> <time><?= $clE(substr($p['date'],0,10)) ?></time></small>
+          <h3 lang="zh-CN"><?= $clE($p['title']) ?></h3>
+          <?= $clIcon('arrow') ?>
+        </a>
+        <?php endforeach; ?>
+      </div>
+      <button id="cl-empty" hidden>Clear filters and show all entries</button>
+    </section>
+    <section id="projects" class="cl-sheet">
+      <h2>Projects</h2>
+      <div class="cl-list">
+        <?php foreach ($projectsData as $project):
+          $url=trim((string)($project['url'] ?? ''));
+          $internal = str_starts_with($url,'/') && !str_starts_with($url,'//');
+          $href = $internal ? $BASE . $url : (preg_match('~^https?://~i',$url) ? $url : '');
+          $tag=$href ? 'a' : 'div'; ?>
+        <<?= $tag ?><?= $href?' href="'.$clE($href).'"'.($internal?'':' target="_blank" rel="noopener"'):'' ?>>
+          <small><?= $clE(implode(' · ', $project['tags'] ?? [])) ?></small>
+          <h3><?= $clE($project['title']) ?></h3>
+          <p lang="zh-CN"><?= $clE($project['description']) ?></p>
+          <?= $href ? $clIcon('out') : '' ?>
+        </<?= $tag ?>>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <section id="about" class="cl-sheet">
+      <h2>Cola_CaO</h2>
+      <p lang="zh-CN"><?= nl2br($clE(trim($aboutJson['bio'] ?? ''))) ?></p>
+      <div class="cl-links">
+        <a href="https://github.com/Cola-Ca0" rel="noopener" target="_blank">GitHub</a>
+        <a href="mailto:cola_ca0@qq.com">Email</a>
+        <a href="https://space.bilibili.com/629007860" rel="noopener" target="_blank">Bilibili</a>
+        <a href="<?= $BASE ?>/feed.xml">RSS</a>
+      </div>
+      <?php if ($friendsData): ?>
+      <h3>Friends</h3>
+      <div class="cl-links">
+        <?php foreach ($friendsData as $friend): ?>
+        <a href="<?= $clE($friend['url']) ?>" rel="noopener" target="_blank"><?= $clE($friend['name']) ?> ↗</a>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+      <footer>© <?= date('Y') ?> Cola_CaO · Cola's security blog<br>
+        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">浙ICP备2026084546号-1</a> ·
+        <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33010502013684" target="_blank" rel="noreferrer">浙公网安备33010502013684号</a>
+      </footer>
+    </section>
+  </div>
+</div>
+</body>
+</html>

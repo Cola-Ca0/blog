@@ -61,7 +61,7 @@ require __DIR__ . '/head.php';
       <a href="#archive" data-archive aria-label="Search articles" title="Search articles (/)"><?= $afIcon('search') ?><kbd>/</kbd></a>
       <details class="af-themes">
         <summary aria-label="Choose theme"><?= $afIcon('themes') ?><span>Theme</span><?= $afIcon('down') ?></summary>
-        <div><b aria-current="true"><?= $afIcon('radio') ?> Afterglow</b><a href="<?= $BASE ?>/">Graphite <?= $afIcon('up') ?></a></div>
+        <div><b aria-current="true"><?= $afIcon('radio') ?> Afterglow</b><a href="<?= $BASE ?>/">Graphite <?= $afIcon('up') ?></a><a href="<?= $BASE ?>/?theme=cloudline">Cloudline <?= $afIcon('up') ?></a></div>
       </details>
       <button id="af-menu" type="button" aria-controls="af-nav" aria-expanded="false" aria-label="Menu"><?= $afIcon('menu') . $afIcon('cross') ?></button>
     </div>

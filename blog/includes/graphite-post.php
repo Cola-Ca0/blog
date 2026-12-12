@@ -45,8 +45,12 @@ $gReadMin = max(1, (int) ceil($gChars / 500));
 $gD = fn(string $s): string => str_replace('-', '.', substr($s, 0, 10));
 $gE = fn(?string $s): string => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $gUpdated = !empty($post['updated']) ? (string) $post['updated'] : (string) $post['date'];
-if (!empty($afterglowReader)) {
+if ($readerScene === 'afterglow') {
     require __DIR__ . '/afterglow-reader.php';
+    return;
+}
+if ($readerScene === 'cloudline') {
+    require __DIR__ . '/cloudline-reader.php';
     return;
 }
 ?>

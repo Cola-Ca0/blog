@@ -66,14 +66,18 @@ if ($post === null || $post['draft']) {
     exit;
 }
 
-// 仅公开文章提供电台阅读版。链接独立指定样式，不改变读者原有的主题偏好。
-$afterglowReader = !$isPrivatePost && ($_GET['theme'] ?? '') === 'afterglow';
-if ($afterglowReader) $fonts = 'code';
+// 仅公开文章可由链接指定独立阅读版，不改变读者原有的主题偏好。
+$readerScene = match ($isPrivatePost ? '' : ($_GET['theme'] ?? '')) {
+    'afterglow' => 'afterglow',
+    'cloudline' => 'cloudline',
+    default => 'graphite',
+};
+if ($readerScene !== 'graphite') $fonts = 'code';
 
 // $pageTitle 在 head 块内由 head.php 统一转义 (2026-08-17 提取)
 ?>
 <!DOCTYPE html>
-<html lang="zh-CN" data-scene="<?= $afterglowReader ? 'afterglow' : 'graphite' ?>" data-g="dark">
+<html lang="zh-CN" data-scene="<?= $readerScene ?>" data-g="dark">
 <head>
 <?php
 $pageTitle = $post['title'] . ' · Cola_CaO';
@@ -97,8 +101,8 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>';
 }
 require __DIR__ . '/includes/head.php';
-if ($afterglowReader) {
-    // 两种阅读版共用正文、章节锚点、目录和前后篇的生成逻辑。
+if ($readerScene !== 'graphite') {
+    // 各阅读版共用正文、章节锚点、目录和前后篇的生成逻辑。
     require __DIR__ . '/includes/graphite-post.php';
     return;
 }
