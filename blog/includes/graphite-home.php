@@ -106,7 +106,7 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
         </div>
       </div>
       <figure class="f-figure">
-        <div class="f-plate"<?php if ($plate === 'wired'): ?> style="--paper-art:url('<?= $gE($artUrl('wired-paper.webp')) ?>')"<?php endif; ?>>
+        <div class="f-plate">
           <button type="button" class="f-art f-print" data-plate="<?= $plate ?>" aria-pressed="false" aria-label="<?= $gE($alt) ?>. Toggle ASCII art" title="Show ASCII art (A)" disabled>
             <img src="<?= $gE($artUrl($plate . '.webp')) ?>" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
             <canvas aria-hidden="true" width="1200" height="800"></canvas>

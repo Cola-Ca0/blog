@@ -63,12 +63,11 @@ html[data-scene="graphite"] .g-home {
   & .f-art[aria-pressed=true] + .f-screen { display:none }
   & .f-print { display:block; position:relative; width:100%; aspect-ratio:3/2; overflow:hidden }
   & .f-print img { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
-  /* 透明人物稿保留原色。只有主封面与合集插图需要随纸色换版。 */
-  & :is([data-plate="wired"],[data-plate="books"]) {
+  /* 人物封面保留原色，只有合集书堆随纸色换版。 */
+  & [data-plate="books"] {
     mix-blend-mode:var(--folio-ink);
-    & img { filter:var(--folio-filter) }
+    & img { inset:-100% auto auto -100%; width:200%; height:200%; filter:var(--folio-filter) }
   }
-  & [data-plate="books"] img { inset:-100% auto auto -100%; width:200%; height:200% }
   & .f-art { cursor:crosshair; isolation:isolate; outline-offset:0 }
   & .f-art canvas { display:none; position:absolute; inset:0; width:100%; height:100% }
   & .f-art[aria-pressed="true"] canvas { display:block }
@@ -129,7 +128,7 @@ html[data-scene="graphite"][data-g="light"] .g-home {
   --folio-sage:var(--g-accent);
   --folio-ink:multiply;
   --folio-filter:contrast(1.04);
-  & .f-print img { content:var(--paper-art,normal) }
+  & [data-plate="books"] img { content:var(--paper-art) }
   & .f-mode svg:first-child { display:none }
 }
 html[data-scene="graphite"][data-g="dark"] .g-home .f-mode svg + svg { display:none }
