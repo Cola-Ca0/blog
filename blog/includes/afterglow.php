@@ -49,7 +49,8 @@ if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
             }
             $afLast = $cue['at'];
         }
-        $afTapes[$afNo] = ['audio' => $afAsset($afStem . '.mp3'), 'chapters' => $afCues];
+        $afTapes[$afNo] = ['audio' => $afAsset($afStem . '.mp3'), 'chapters' => $afCues,
+            'date' => gmdate('Y.m.d', filemtime(__DIR__ . '/../' . $afStem . '.mp3') + 28800)];
     }
 }
 ?>
@@ -61,10 +62,16 @@ $pageTitle = "Cola's security blog · Afterglow";
 $pageDesc = 'CTF write-ups, web security and notes from Cola_CaO.';
 $fonts = 'code';
 require __DIR__ . '/head.php';
+require __DIR__ . '/reading-assets.php';
 ?>
 <link rel="preload" as="image" href="<?= $afE($afDusk) ?>">
 <link rel="stylesheet" href="<?= $cssV('afterglow.css') ?>">
+<?php if ($afTapes): ?>
+<link rel="stylesheet" href="<?= $cssV('afterglow-shelf.css') ?>">
+<script defer src="<?= $afE($afAsset('js/afterglow-shelf.js')) ?>"></script>
+<?php endif; ?>
 <script defer src="<?= $afE($afAsset('js/afterglow-audio.js')) ?>"></script>
+<script defer src="<?= $afE($afAsset('js/afterglow-sky.js')) ?>"></script>
 <script defer src="<?= $afE($afAsset('js/afterglow.js')) ?>"></script>
 </head>
 <body class="af-home" id="top" data-station="dusk">
@@ -81,10 +88,15 @@ require __DIR__ . '/head.php';
       <a href="#about">About</a>
     </nav>
     <div class="af-tools">
+      <?php if ($afTapes): ?>
+      <button type="button" id="af-cabinet" aria-label="Tape shelf" aria-haspopup="dialog" title="Tape shelf"><?= $afIcon('tape') ?><span>Tapes</span></button>
+      <?php endif; ?>
       <a href="#archive" data-archive aria-label="Search articles" title="Search articles (/)"><?= $afIcon('search') ?><kbd>/</kbd></a>
       <details class="af-themes">
         <summary aria-label="Choose theme"><?= $afIcon('themes') ?><span>Theme</span><?= $afIcon('down') ?></summary>
-        <div><b aria-current="true"><?= $afIcon('radio') ?> Afterglow</b><a href="<?= $BASE ?>/">Graphite <?= $afIcon('up') ?></a><a href="<?= $BASE ?>/?theme=cloudline">Cloudline <?= $afIcon('up') ?></a></div>
+        <div><b aria-current="true"><?= $afIcon('radio') ?> Afterglow</b><a href="<?= $BASE ?>/">Graphite <?= $afIcon('up') ?></a><a href="<?= $BASE ?>/?theme=cloudline">Cloudline <?= $afIcon('up') ?></a>
+          <button type="button" data-reading-open aria-haspopup="dialog">Reading list</button>
+        </div>
       </details>
       <button id="af-menu" type="button" aria-controls="af-nav" aria-expanded="false" aria-label="Menu"><?= $afIcon('menu') . $afIcon('cross') ?></button>
     </div>
@@ -95,13 +107,21 @@ require __DIR__ . '/head.php';
     <div class="af-scenery">
       <div class="af-frame">
         <img id="af-landscape" width="2172" height="724" fetchpriority="high" src="<?= $afE($afDusk) ?>" alt="A girl in headphones watches the sun set from a rooftop radio station">
-        <div class="af-lights" aria-hidden="true"></div>
+        <canvas id="af-cord" width="340" height="460" data-src="<?= $afE($afAsset('assets/images/afterglow-cord.webp')) ?>" aria-hidden="true"></canvas>
+        <canvas id="af-sky" width="1086" height="362" aria-hidden="true"></canvas>
+        <a class="af-rail" href="<?= $BASE ?>/?theme=cloudline" aria-label="Board Cloudline" title="Cloudline · Train 07">
+          <svg viewBox="0 0 58 8" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="#211832" d="M0 1h56v2h2v5H0z"/>
+            <path fill="#c05d51" d="M0 2h17v5H0zm19 0h17v5H19zm19 0h17v1h1v4H38z"/>
+            <path fill="#ffe8a3" d="M1 3h3v2H1zm5 0h3v2H6zm5 0h4v2h-4zm9 0h3v2h-3zm5 0h3v2h-3zm5 0h4v2h-4zm9 0h3v2h-3zm5 0h3v2h-3zm6 0h5v2h-5zm6 2h2v1h-2z"/>
+          </svg>
+        </a>
         <a id="af-portal" href="<?= $BASE ?>/" aria-label="Return to Graphite" title="Into the Wired ↗" hidden></a>
       </div>
     </div>
     <div class="af-wrap af-stage">
       <div class="af-intro">
-        <div class="af-place"><?= $afIcon('location') ?> Hangzhou, CN <i></i><time id="af-time"><?= gmdate('H:i:s', time()+28800) ?></time></div>
+        <div class="af-place"><?= $afIcon('location') ?> Hangzhou, CN <i></i><button id="af-late" type="button" title="Tune to Midnight Local" aria-label="Midnight Local radio" aria-pressed="false"><time id="af-time"><?= gmdate('H:i:s', time()+28800) ?></time></button></div>
         <div class="af-title">
           <h1 id="af-name"><span class="af-sr">Cola_CaO</span><?= $afWord('Cola_CaO') ?></h1>
           <button id="af-flip" title="Flip the tape (B)" aria-label="Flip to side B" aria-pressed="false" data-channel="sideb" data-song="Homecoming" data-fm="Side B" data-cover="<?= $afE($afAsset('assets/images/afterglow-sideb.webp')) ?>"><?= $afIcon('star') . $afIcon('star') ?></button>
@@ -151,6 +171,7 @@ require __DIR__ . '/head.php';
           <span id="af-elapsed">0:00</span>
           <div><input type="range" id="af-seek" aria-label="Seek Memory Tape" min="0" max="1" step="0.1" value="0" disabled></div>
           <span id="af-duration">–:––</span>
+          <button type="button" id="af-moment" title="Save this moment" aria-haspopup="dialog" aria-label="Save this moment"><svg class="af-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v14H3zM7 6l2-3h6l2 3"/><circle cx="12" cy="13" r="4"/></svg></button>
         </div>
         <audio id="af-recording" preload="none"></audio>
         <?php endif; ?>
@@ -161,6 +182,7 @@ require __DIR__ . '/head.php';
       <?php foreach ($afChannels as $i => [$scene,$song,$frequency]): ?>
       <button type="button" aria-pressed="<?= $i ? 'false' : 'true' ?>" data-channel="<?= $scene ?>" data-song="<?= $song ?>" data-fm="<?= $frequency ?>" data-cover="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.webp')) ?>" title="<?= $song ?>" aria-label="<?= $song ?>"></button>
       <?php endforeach; ?>
+      <button id="af-motion" hidden aria-label="Pause scenery motion" title="Pause scenery motion" aria-pressed="false"><?= $afIcon('pause') . $afIcon('play') ?></button>
       <button id="af-focus" title="View scenery (F)" aria-label="View scenery" aria-pressed="false"><?= $afIcon('scene') ?></button>
     </div>
   </section>
@@ -190,7 +212,11 @@ require __DIR__ . '/head.php';
         <?php foreach ($afCollections as $id=>$items): ?>
         <div class="af-set">
           <a href="#archive" data-archive="<?= $afE($id) ?>" class="af-collection">
+            <?php if ($id === 'QCTF2026'): ?>
+            <span class="af-thumb af-qctf"><img width="1774" height="887" loading="lazy" alt="Gura at a CRT with a cassette and CTF notes overlooking Hangzhou" src="<?= $afE($afAsset('assets/images/afterglow-qctf.webp')) ?>"></span>
+            <?php else: ?>
             <span class="af-thumb tile-3"><img width="1774" height="887" loading="lazy" alt="" src="<?= $afE($afCovers) ?>"></span>
+            <?php endif; ?>
             <div><h3><?= $afE($afTitles[$id] ?? $id) ?></h3><span><?= count($items) ?> articles <?= $afIcon('arrow') ?></span></div>
           </a>
           <div class="af-breakdown">
@@ -269,6 +295,7 @@ require __DIR__ . '/head.php';
   </div>
 </main>
 <dialog id="af-library" aria-labelledby="af-archive-title"></dialog>
+<?php if ($afTapes) require __DIR__ . '/afterglow-shelf.php'; ?>
 <footer class="af-wrap af-footer">
   <span>© <?= date('Y') ?> Cola_CaO · Cola's security blog</span>
   <nav aria-label="More"><a href="<?= $BASE ?>/">Graphite</a>

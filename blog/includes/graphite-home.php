@@ -23,12 +23,13 @@ $issueNo = sprintf('%02X', $pos + 1);
 $issueUrl = static fn(int $i) => $BASE . '/?issue=' . $months[($i + count($months)) % count($months)];
 $issueDate = date('M Y', strtotime($edition . '-01'));
 // 首页保持 Gura 封面。往期按月份装订，即使补录更早的文章也不会串图。
-[$plate, $caption, $alt] = match ($edition) {
+$coverFor = static fn(string $month): array => match ($month) {
     '2026-09' => ['atri', 'ATRI', 'Atri from ATRI -My Dear Moments- reaching out above the waves'],
     '2026-10' => ['philia', 'Philia', 'Philia from Stella of the End gazing at a star above her hands'],
     '2026-11' => ['kotomi', 'Kotomi Ichinose', 'Kotomi Ichinose from CLANNAD looking up from an open book'],
     default => ['wired', 'Into the Wired', 'Gura resting on a CRT monitor between a ginkgo sprig and a utility pole'],
 };
+[$plate, $caption, $alt] = $coverFor($edition);
 $isArchive = $gCollection !== '' || ($_GET['archive'] ?? '') === '1';
 if ($gCollection !== '') {
     $entries = $gCollections[$gCollection] ?? [];
@@ -81,15 +82,18 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
 ?>
 <div class="g-home" lang="en">
   <?php $gNavContext = 'home'; require __DIR__ . '/graphite-nav.php'; ?>
+  <?php if ($gMonths && !$isArchive) require __DIR__ . '/folio-issues.php'; ?>
   <main class="g-main">
     <?php if (!$isArchive): ?>
     <section class="f-cover" id="g-top" aria-label="Issue cover">
       <div class="f-copy">
         <div class="f-issue">
-          <a href="<?= $issueUrl($pos) ?>#g-notes" title="Read this issue">
-            <span class="f-star" aria-hidden="true">✳</span> ISSUE 0x<?= $issueNo ?>
+          <?php if ($gMonths): ?>
+          <a href="<?= $issueUrl($pos) ?>#g-notes" title="Browse monthly issues" aria-haspopup="dialog" aria-controls="f-issues" data-open="f-issues">
+            <span class="f-star" aria-hidden="true">✳</span> ISSUE 0x<?= $issueNo ?> <?= $icon('down') ?>
           </a>
           <i></i><time datetime="<?= $edition ?>"><?= $issueDate ?></time>
+          <?php else: ?><span class="f-star" aria-hidden="true">✳</span> Graphite<?php endif; ?>
         </div>
         <h1 aria-label="Cola's security blog">Cola’s<br><em>security</em> blog</h1>
         <figure class="f-lyric">
@@ -112,7 +116,9 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
             <canvas aria-hidden="true" width="1200" height="800"></canvas>
           </button>
           <?php if ($plate === 'wired'): ?>
-            <button type="button" data-open="f-terminal" class="f-screen" aria-label="Open terminal from the monitor" title="Open terminal (Ctrl + K)"></button>
+            <a class="f-screen" href="<?= $BASE ?>/?theme=afterglow&amp;station=sideb" aria-label="Tune in to Afterglow · Side B" title="Afterglow · Side B">
+              <?= $icon('signal') ?><span>Side B ↗</span>
+            </a>
           <?php endif; ?>
         </div>
         <figcaption>
@@ -176,6 +182,7 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
           </span>
         </a>
         <?php endforeach; endif; ?>
+        <?php if ($gMonths): ?>
         <div class="f-heading f-past"><h2 id="f-issues-h">Issue Index</h2></div>
         <?php foreach (array_reverse($months, true) as $i => $month): ?>
         <a class="f-month" href="<?= $issueUrl($i) ?>" <?= $issue === $month ? 'aria-current="page"' : '' ?>>
@@ -183,7 +190,7 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
           <time datetime="<?= $month ?>"><?= str_replace('-', ' / ', $month) ?></time>
           <small><?= $articleCount(count($gMonths[$month] ?? [])) ?></small>
         </a>
-        <?php endforeach; ?>
+        <?php endforeach; endif; ?>
       </aside>
     </div>
     <?php if (count($gHonors) > 0): ?>

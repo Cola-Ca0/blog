@@ -80,6 +80,7 @@ if ($readerScene === 'cloudline') {
             <?php foreach ($post['tags'] as $tag): ?><li><?= $gE($tag) ?></li><?php endforeach; ?>
           </ul>
           <?php endif; ?>
+          <?php if (!$isPrivatePost) require __DIR__ . '/reading-tools.php'; ?>
         </header>
 
         <article class="g-article">

@@ -39,7 +39,7 @@ if ($gNavContext === 'home') {
     <div class="g-actions">
       <button type="button" class="g-menu-btn" aria-expanded="false" aria-controls="gNav">MENU</button>
       <form class="g-search" role="search" onsubmit="return false;">
-        <input id="gSearchInput" type="search" placeholder="Search posts…" autocomplete="off" aria-label="Search posts">
+        <input id="gSearchInput" type="search" placeholder="Search" autocomplete="off" aria-label="Search posts">
         <div class="g-search-results" id="gSearchResults"></div>
       </form>
       <div class="g-mode" role="group" aria-label="Color mode">

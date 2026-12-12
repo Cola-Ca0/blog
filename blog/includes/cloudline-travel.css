@@ -1,0 +1,56 @@
+html[data-scene="cloudline"] {
+  & .cl-honors { list-style:none; margin:0; padding:0 }
+  & .cl-honors li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:13px 0; border-top:1px solid var(--cl-rule); font-size:15px }
+  & .cl-honors time, & .cl-honors b { font:500 13px/1.5 var(--cl-mono); color:var(--cl-sign) }
+  & .cl-honors b { color:var(--cl-stamp) }
+  & .cl-honors small { display:block; opacity:.8; margin-top:4px }
+  @media(max-width:560px){
+    & .cl-honors li { grid-template-columns:1fr auto; gap:5px }
+    & .cl-honors span { grid-row:2; grid-column:1 / -1 }
+  }
+  &[data-weather="1"] .cl-sky { filter:saturate(.52) brightness(.72) }
+  &[data-weather="2"] .cl-sky { filter:saturate(.52) brightness(1.08) }
+  & .cl-loc button { display:flex; align-items:center; gap:3px; pointer-events:auto; letter-spacing:inherit; padding-block:8px; margin-block:-8px }
+  & .cl-loc button svg { transform:rotate(90deg); width:14px; height:14px }
+  & .cl-pop { width:188px; max-height:calc(100dvh - 94px); overflow:auto }
+  & .cl-tools .cl-pop [data-board] { border-top:0 }
+  &:not(.js) .cl-pop [data-board], &:not(.js) .cl-loc button svg, &:not(.cl-live) .cl-climate { display:none }
+  & #cl-board {
+    position:fixed; inset:0; padding:clamp(16px,4vw,24px); margin:auto; border:0; border-radius:19px;
+    max-height:90dvh; width:min(408px,92vw); background:var(--cl-paper); color:var(--cl-ink);
+    box-shadow:0 15px 70px #0713306b;
+    &::backdrop { background:#07133066; backdrop-filter:blur(4px) }
+    & :is(form,p,.cl-times,[role=group]) { display:flex; align-items:center; justify-content:space-between; gap:5px }
+    & strong { font:italic 600 25px var(--cl-type); letter-spacing:-.05em }
+    & form button { width:38px; height:38px; display:grid; place-items:center }
+    & p { font:500 12px/2 var(--cl-mono); color:var(--cl-sign); text-transform:uppercase; letter-spacing:.06em }
+    & section { margin-top:16px; background:#0c233b; color:#edfaff; padding:16px; border-radius:10px }
+    & h2 { color:#ffdf9b; font:600 15px/1.4 'Segoe UI',sans-serif; margin:0 }
+    & .cl-times { font:500 clamp(18px,5.3vw,25px)/2 var(--cl-mono) }
+    & .cl-times time:first-child { color:#ffdf9b }
+    & small { display:block; font-size:12px; opacity:.83 }
+    & .cl-climate { padding-top:16px }
+    & [role=group] { margin:6px 0 10px }
+    & [data-sky] { min-height:42px; flex:1; font-size:14px; border-radius:6px; border:1px solid var(--cl-rule) }
+    & [data-sky][aria-pressed=true] { color:var(--cl-paper); background:var(--cl-ink) }
+    & [data-sky]:hover { border-color:var(--cl-sign) }
+  }
+  & #cl-postcard {
+    max-height:96dvh; color:#fffae9; width:min(93vw,870px); overflow:auto;
+    & :is(canvas,img) { display:block; margin:auto; max-height:calc(96dvh - 176px); max-width:91vw; box-shadow:0 16px 36px #0713304a }
+    & nav { display:flex; justify-content:center; flex-wrap:wrap; margin:11px auto 0; gap:3px }
+    & nav button { min-width:min(8.6vw,40px); height:37px; border-radius:8px; font:500 13px var(--cl-mono) }
+    & nav button:first-child { padding:0 6px }
+    & nav button[aria-pressed=true] { color:#10364a; background:#fffae9 }
+    & nav button:hover { box-shadow:inset 0 0 0 1px #fffae9 }
+    & form { margin-top:10px; flex-wrap:wrap }
+    & form :is(button,a) { padding:9px 13px; min-height:40px; border-color:#fffae9 }
+    & :disabled { opacity:.6; cursor:default }
+    & output { display:block; text-align:center; font-size:13px; margin:9px auto; min-height:21px }
+    @media(max-width:460px) {
+      & form { gap:5px; font-size:12px }
+      & form :is(button,a) { padding-inline:9px }
+      & form svg { display:none }
+    }
+  }
+}

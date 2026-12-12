@@ -99,11 +99,34 @@
   var sparksVS=`#version 300 es
     uniform mat4 view;
     uniform float t,trainX,pixels,lab,shift;
+    uniform float sizePx;
+    uniform int weather;
     out float strength;
     flat out int dust;
     float hash(float x){return fract(sin(x)*1153.19);}
     void main(){
       float id=float(gl_VertexID);
+      // Use the sky pass and its depth test. No particle allocation per frame.
+      if(id>=74.){
+        dust=weather+1;
+        float seed=hash(id*1.619), x=hash(id*3.331), y=hash(id*2.17);
+        if(weather==3){
+          float phase=fract(.39+(id-74.)*.206+t*.092);
+          float u=phase*2.;
+          gl_Position=vec4(fract(x+.21)*1.34-.26-u*.68,.935-y*.36-u*.42,.9999,1.);
+          gl_PointSize=clamp(sizePx*(.14+seed*.14),42.,230.);
+          strength=smoothstep(.0,.13,u)*(1.-smoothstep(.61,1.,u));
+        }else{
+          bool rain=weather==1;
+          float speed=(rain?.72:.066)*(.7+.66*seed);
+          float height=fract(y+t*speed);
+          x=fract(x+(rain?-height*.114:.035*sin(id+.74*t))+.013*t*float(!rain));
+          gl_Position=vec4(x*2.-1.,1.-2.*height,.9999,1.);
+          gl_PointSize=clamp(sizePx*(rain?.042:.009)*(1.-seed*.74),2.,46.);
+          strength=(rain?.46:.83)*(1.-.46*seed);
+        }
+        return;
+      }
       vec3 p;
       dust=0;
       strength=1.;
@@ -130,6 +153,21 @@
     uniform float night,lab;
     out vec4 color;
     void main(){
+      if(dust>=2){
+        vec2 p=gl_PointCoord-.5;
+        if(dust==2){
+          float line=1.-smoothstep(.0,.052,abs(p.x+.16*p.y));
+          color=vec4(.77,.91,1.,line*(.48+p.y)*strength);
+        }else if(dust==3){
+          color=vec4(.96,.98,1.,(1.-smoothstep(.16,.5,length(p)))*strength);
+        }else{
+          float halo=1.-smoothstep(.0,.068,length(p-vec2(-.426,.213)));
+          float tail=(1.-smoothstep(.0,.019,abs(p.y+.5*p.x)))*max(0.,.46-p.x)*step(-.43,p.x);
+          color=vec4(.77,.92,1.,strength*min(1.,tail+halo));
+        }
+        if(color.a<.025)discard;
+        return;
+      }
       float r=length(gl_PointCoord-.5)*2.;
       float bloom=pow(max(0.,1.-r),3.);
       float shine=dust==1?bloom+.73*(1.-smoothstep(.0,.21,r)):bloom*.59;
@@ -204,7 +242,15 @@
     g.useProgram(depth.program);
     g.uniformMatrix4fv(depth.lightVP,false,shadow);
     g.useProgram(lit.program);g.uniformMatrix4fv(lit.lightVP,false,shadow);g.uniform3fv(lit.sun,sun);
-    var last=-1, minute=Math.floor(Date.now()/60000),lastScene,lastMoving;
+    var last=-1, minute=Math.floor(Date.now()/60000),lastScene,lastMoving,dial;
+    // Only refresh a static mesh when its dial changes. Vertex counts stay fixed.
+    function refresh(obj,value){
+      var mesh=M.Mesh();
+      obj.build(mesh,value);
+      g.bindBuffer(g.ARRAY_BUFFER,obj.buffer);
+      g.bufferSubData(g.ARRAY_BUFFER,0,mesh.finish());
+      last=-1;
+    }
     function draw(p,selected,idPass){
       g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
       batches.forEach(function(obj,i){
@@ -229,9 +275,12 @@
       }
       if(now!==minute){
         // Refresh clock hands even if this tab slept overnight.
-        var m=M.Mesh(),clock=byName.journal;
-        clock.build(m);g.bindBuffer(g.ARRAY_BUFFER,clock.buffer);
-        g.bufferSubData(g.ARRAY_BUFFER,0,m.finish());minute=now;last=-1;
+        refresh(byName.journal);
+        minute=now;
+      }
+      if(!lab&&state.dial!==dial){
+        dial=state.dial;
+        refresh(byName.fm,dial);
       }
       byName.rotor.rz=.66+state.time*.33;
       byName.train.x=state.train;
@@ -265,16 +314,23 @@
         state.over=hit?hit.action:'';
       }
       draw(lit,state.over);
-      if(state.night>0){
+      if(state.night>0||state.weather){
         g.bindVertexArray(null);
         g.useProgram(sparks.program);
         g.uniformMatrix4fv(sparks.view,false,view);
         g.uniform1f(sparks.t,state.time);g.uniform1f(sparks.night,state.night);
         g.uniform1f(sparks.lab,Number(lab));g.uniform1f(sparks.shift,shift);
         g.uniform1f(sparks.trainX,state.train);g.uniform1f(sparks.pixels,state.lens*h*.5);
-        g.depthMask(false);g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE,g.ONE,g.ONE_MINUS_SRC_ALPHA);
-        g.drawArrays(g.POINTS,0,74);
-        g.disable(g.BLEND);g.depthMask(true);
+        g.uniform1i(sparks.weather,state.weather||0);g.uniform1f(sparks.sizePx,Math.min(w,h));
+        g.depthMask(false);
+        // Sky sprites use straight alpha on the transparent canvas behind the model.
+        if(state.weather)g.drawArrays(g.POINTS,74,[0,510,350,5][state.weather]);
+        if(state.night>0){
+          g.enable(g.BLEND);g.blendFuncSeparate(g.SRC_ALPHA,g.ONE,g.ONE,g.ONE_MINUS_SRC_ALPHA);
+          g.drawArrays(g.POINTS,0,74);
+          g.disable(g.BLEND);
+        }
+        g.depthMask(true);
       }
     }
     return render;

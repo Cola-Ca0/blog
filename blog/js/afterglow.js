@@ -6,6 +6,7 @@
   var root = document.documentElement, body = document.body;
   var menu = $('#af-menu'), nav = $('#af-nav'), themes = $('.af-themes');
   var clock = $('#af-time');
+  var query = new URLSearchParams(location.search);
   function tick() {
     clock.textContent = new Date(Date.now() + 8 * 3600000).toISOString().slice(11, 19);
   }
@@ -18,7 +19,7 @@
   }
   menu.onclick = function () { toggleMenu(!nav.classList.contains('af-open')); };
   document.addEventListener('click', function (ev) {
-    if (!themes.contains(ev.target)) themes.open = false;
+    if (!themes.contains(ev.target) || ev.target.closest('[data-reading-open]')) themes.open = false;
     if (!menu.contains(ev.target)) toggleMenu(false);
   });
   var links = all('#af-nav a');
@@ -48,6 +49,7 @@
 
   var channels = all('.af-presets [data-channel]'), deck = $('.af-deck'), play = $('#af-play');
   var flip = $('#af-flip'), portal = $('#af-portal'), lastStation = 0;
+  var late = $('#af-late'), isLate = false;
   var landscape = $('#af-landscape'), focus = $('#af-focus');
   var error = $('#af-error'), volume = $('#af-volume'), mute = $('#af-mute');
   var audio = window.AfterglowAudio;
@@ -55,7 +57,28 @@
   var tapes = $('#af-tapes'), activeTape = '', positions = {};
   var seek = $('#af-seek'), timeline = $('.af-timeline'), tape = false, chapter = -1, pendingCue = null;
   var index = 0, savedVolume = 40, playing = false, tuneId = 0, soundId = 0;
-  var key = window.BLOG_BASE + ':afterglow-channel';
+  var memoryKey = window.BLOG_BASE + ':afterglow:';
+  // 分开记录每盘的音轨版本，替换母带后不能用旧的切点。
+  function remember(k, value) {
+    try { localStorage.setItem(memoryKey + k, JSON.stringify(value)); } catch (e) {}
+  }
+  function recall(k) {
+    try { return JSON.parse(localStorage.getItem(memoryKey + k)); } catch (e) { return null; }
+  }
+  function position() {
+    return pendingCue !== null ? pendingCue : (recording.ended ? 0 : recording.currentTime);
+  }
+  function savePosition() {
+    if (!activeTape || !tape) return;
+    positions[activeTape] = position();
+    var source = Array.from(tapes.options).find(function (o) { return o.value === activeTape; });
+    remember('tape-' + activeTape, {src:source.dataset.audio, pos:positions[activeTape]});
+  }
+  function saveMode() {
+    var state = tape ? {tape:activeTape} : {station:isLate ? 'late' : (index === channels.length ? 'sideb' : channels[index].dataset.channel)};
+    remember('mode', state);
+    try { history.replaceState({afMode:state}, ''); } catch (e) {}
+  }
   var descriptions = [
     landscape.alt,
     'A crescent moon above the rooftop, with the Milky Way over the city',
@@ -83,7 +106,7 @@
     deck.dataset.state = on ? 'loading' : 'paused';
     error.textContent = '';
     if (!on) {
-      if (tape) recording.pause();
+      if (tape) { recording.pause(); savePosition(); }
       else if (audio) audio.pause();
       return;
     }
@@ -93,7 +116,7 @@
       error.textContent = 'Audio unavailable. Press play to try again.';
     }
     if (!tape && !audio) { failed(); return; }
-    var playback = tape ? recording.play() : audio.play(index);
+    var playback = tape ? recording.play() : audio.play(isLate ? 4 : index);
     playback.then(function () {
       if (action === soundId) deck.dataset.state = 'playing';
     }, failed);
@@ -105,7 +128,7 @@
     var next = new Image();
     next.onload = function () {
       if (token !== tuneId) return;
-      if (tape && landscape.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (tape && landscape.animate && !body.classList.contains('af-still') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         var old = landscape.cloneNode(false);
         old.removeAttribute('id');
         old.alt = '';
@@ -124,21 +147,27 @@
     next.src = channel.dataset.cover;
   }
 
-  function tune(n) {
+  function tune(n, automatic) {
+    isLate = n === 'late';
+    if (isLate) n = 1;
     var sideB = n === 'b';
     index = sideB ? channels.length : (n + channels.length) % channels.length;
     if (!sideB) lastStation = index;
     var channel = sideB ? flip : channels[index];
     if (tape) {
+      savePosition();
       recording.pause();
       tapeMode(false);
     }
+    late.setAttribute('aria-pressed', String(isLate));
+    late.title = isLate ? 'Return to Lunar Drift' : 'Tune to Midnight Local';
+    body.classList.toggle('af-after-hours', isLate);
     flip.setAttribute('aria-pressed', String(sideB));
     channels.forEach(function (btn) { btn.setAttribute('aria-pressed', String(btn === channel)); });
-    $('#af-track').textContent = channel.dataset.song;
-    $('#af-frequency').textContent = sideB ? channel.dataset.fm : 'FM ' + channel.dataset.fm;
+    $('#af-track').textContent = isLate ? 'Midnight Local' : channel.dataset.song;
+    $('#af-frequency').textContent = isLate ? 'AM 00:07' : sideB ? channel.dataset.fm : 'FM ' + channel.dataset.fm;
     setPlayback(playing);
-    try { sessionStorage.setItem(key, sideB ? 'b' : String(index)); } catch (e) {}
+    if (!automatic) saveMode();
     showScene(channel);
   }
 
@@ -161,13 +190,13 @@
     return label.replace(/ · Sketch$/, '').replace(' · Pt.', ' Pt.');
   }
   // 跨盘时保留各自进度。同一盘对比新旧编曲时，从同一首的开头听。
-  function loadTape() {
+  function loadTape(matchSong) {
     if (activeTape === tapes.value) return;
     var compare = (activeTape === '2' && tapes.value === 'demo') ||
       (activeTape === 'demo' && tapes.value === '2');
-    var song = compare && chapters.options[chapter] ? songName(chapters.options[chapter].textContent) : '';
+    var song = matchSong && compare && chapters.options[chapter] ? songName(chapters.options[chapter].textContent) : '';
     if (activeTape) {
-      positions[activeTape] = pendingCue !== null ? pendingCue : (recording.ended ? 0 : recording.currentTime);
+      savePosition();
       recording.pause();
     }
     var selected = tapes.selectedOptions[0];
@@ -188,10 +217,19 @@
     recording.preload = 'metadata';
     recording.src = selected.dataset.audio;
   }
-  function cueTape(on) {
+  function cueTape(on, at, matchSong) {
     if (audio) audio.pause();
-    loadTape();
+    loadTape(matchSong);
     tapeMode(true);
+    isLate = false;
+    body.classList.remove('af-after-hours');
+    late.setAttribute('aria-pressed', 'false');
+    late.title = 'Tune to Midnight Local';
+    if (Number.isFinite(at)) {
+      if (seek.disabled) pendingCue = at;
+      else recording.currentTime = at;
+    }
+    saveMode();
     channels.concat(flip).forEach(function (btn) { btn.setAttribute('aria-pressed', 'false'); });
     updateTape();
     setPlayback(on);
@@ -207,7 +245,10 @@
       chapter = chapters.selectedIndex = i;
       $('#af-track').textContent = chapters.title = options[i].textContent;
       $('#af-frequency').textContent = String(i + 1).padStart(2, '0') + '/' + String(options.length).padStart(2, '0');
-      showScene($('[data-channel="' + options[i].dataset.scene + '"]'));
+      var scene = options[i].dataset.scene;
+      var song = songName(options[i].textContent);
+      if (song === '潮鳴り' || song === '鳥の詩') scene = 'morning';
+      showScene($('[data-channel="' + scene + '"]'));
     }
     seek.value = pos;
     seek.style.setProperty('--played', (seek.disabled ? 0 : 100 * pos / seek.max) + '%');
@@ -219,6 +260,7 @@
     if (!seek.disabled) recording.currentTime = at;
     else pendingCue = at;
     updateTape();
+    savePosition();
   }
 
   function setVolume(value) {
@@ -228,6 +270,7 @@
     mute.title = value ? 'Mute' : 'Unmute';
     if (audio) audio.setVolume(value / 100);
     if (recording) recording.volume = value / 100;
+    remember('volume', value);
   }
   volume.oninput = function () { setVolume(Number(volume.value)); };
   mute.onclick = function () { setVolume(Number(volume.value) ? 0 : savedVolume); };
@@ -236,25 +279,41 @@
   $('#af-next').onclick = function () { if (tape) jump(chapter + 1); else tune(index === channels.length ? 0 : index + 1); };
   flip.onclick = function () { tune(!tape && index === channels.length ? lastStation : 'b'); };
   channels.forEach(function (btn, i) { btn.onclick = function () { tune(i); }; });
-  try {
-    var previous = sessionStorage.getItem(key);
-    if (previous === 'b') tune('b');
-    else if (Number(previous) && channels[Number(previous)]) tune(Number(previous));
-  } catch (e) {}
+  late.onclick = function () { tune(isLate ? 1 : 'late'); };
+  var initialVolume = recall('volume');
+  if (Number.isFinite(initialVolume) && initialVolume >= 0 && initialVolume <= 100) setVolume(initialVolume);
+  var reload = performance.getEntriesByType('navigation')[0];
+  var resume = reload && reload.type === 'reload' && history.state && history.state.afMode;
+  var mode = resume || (query.has('station') || query.has('tape')
+    ? {station:query.get('station'), tape:query.get('tape')} : recall('mode')) || {};
+  var stations = {dusk:0,night:1,morning:2,sideb:'b',late:'late'};
+  if (Object.prototype.hasOwnProperty.call(stations,mode.station)) tune(stations[mode.station]);
+  else if (!mode.tape && Number(clock.textContent.slice(0,2)) < 5) tune('late',true);
   if (mix) {
+    Array.from(tapes.options).forEach(function (o) {
+      var value = recall('tape-' + o.value);
+      if (value && value.src === o.dataset.audio && Number.isFinite(value.pos) && value.pos >= 0) {
+        positions[o.value] = value.pos;
+      }
+    });
     recording.volume = Number(volume.value) / 100;
     mix.onclick = function () {
       if (tape) tune(index === channels.length ? 'b' : index);
       else cueTape(true);
     };
-    tapes.onchange = function () { cueTape(playing); };
+    tapes.onchange = function () { cueTape(playing, null, true); };
     chapters.onchange = function () { jump(chapters.selectedIndex); };
-    seek.oninput = function () { recording.currentTime = Number(seek.value); updateTape(); };
-    recording.ontimeupdate = updateTape;
+    seek.oninput = function () { recording.currentTime = Number(seek.value); updateTape(); savePosition(); };
+    recording.ontimeupdate = function () {
+      updateTape();
+      if (tape && Math.abs(position() - (positions[activeTape] || 0)) >= 3) savePosition();
+    };
+    window.addEventListener('pagehide', savePosition);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) savePosition(); });
     recording.onloadedmetadata = function () {
       if (!Number.isFinite(recording.duration) || !recording.duration) return;
       if (pendingCue !== null) {
-        if (pendingCue > 0) recording.currentTime = pendingCue;
+        if (pendingCue > 0 && pendingCue < recording.duration) recording.currentTime = pendingCue;
         pendingCue = null;
       }
       seek.max = recording.duration;
@@ -269,12 +328,18 @@
       updateTape();
     };
     recording.onended = function () { if (tape) setPlayback(false); };
-    var query = new URLSearchParams(location.search), cue = Number(query.get('cue')), requested = query.get('tape');
-    if (all('#af-tapes option').some(function (opt) { return opt.value === requested; })) {
-      tapes.value = requested;
-      cueTape(false);
-      if (Number.isInteger(cue) && cue > 0 && cue <= chapters.length) jump(cue - 1);
+    if (all('#af-tapes option').some(function (opt) { return opt.value === mode.tape; })) {
+      tapes.value = mode.tape;
+      var at = !resume && query.has('at') ? Number(query.get('at')) : null;
+      var cue = !resume && Number(query.get('cue'));
+      cueTape(false, Number.isFinite(at) && at >= 0 ? at : null);
+      if (at === null && Number.isInteger(cue) && cue > 0 && cue <= chapters.length) jump(cue - 1);
     }
+    if (window.afterglowShelf) window.afterglowShelf({
+      current:function () { return tape ? activeTape : ''; },
+      position:function (id) { return id === activeTape ? position() : positions[id] || 0; },
+      listen:function (id, at) { tapes.value = id; cueTape(true, at); }
+    });
   }
 
   var readingPosition = 0;
@@ -288,16 +353,6 @@
     if (!on) window.scrollTo({top:readingPosition, behavior:'instant'});
   }
   focus.onclick = function () { setFocus(!root.classList.contains('af-focus')); };
-
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var lights = $('.af-lights');
-    // 只点亮天空与塔尖，不挪动原画。
-    [[8,12],[24,9],[32,15],[42,7],[40,29],[13,32],[3,42],[65,45],[49,72]].forEach(function (xy,i) {
-      var light = document.createElement('i');
-      light.style.cssText = 'left:'+xy[0]+'%;top:'+xy[1]+'%;animation-delay:-'+(i * .76)+'s';
-      lights.appendChild(light);
-    });
-  }
 
   // 复用服务端文章索引。无脚本时在页面末尾提供普通链接。
   var library = $('#af-library'), search = $('#af-search'), group = $('#af-group');
@@ -324,8 +379,8 @@
     results.scrollTop = 0;
     $('#af-found').textContent = matches ? matches + (matches === 1 ? ' article' : ' articles') : 'No matches. Try another keyword or topic.';
   }
-  function openLibrary(collection, filterTopic) {
-    search.value = '';
+  function openLibrary(collection, filterTopic, term) {
+    search.value = term || '';
     group.value = collection || '';
     topic = filterTopic || '';
     filter();
@@ -334,6 +389,30 @@
   }
   if (library.showModal) {
     library.appendChild($('#archive'));
+    var returnKey = memoryKey + 'archive';
+    results.addEventListener('click', function (e) {
+      var link = e.target.closest('a');
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey || playing) return;
+      var url = new URL(link.href);
+      url.searchParams.set('from','archive');
+      link.href = url.href;
+      try {
+        sessionStorage.setItem(returnKey, JSON.stringify({
+          group:group.value, topic:topic, term:search.value,
+          top:results.scrollTop, row:rows.indexOf(link)
+        }));
+      } catch (err) {}
+    });
+    if (location.hash === '#archive') {
+      var back;
+      try { back = JSON.parse(sessionStorage.getItem(returnKey)); sessionStorage.removeItem(returnKey); } catch (err) {}
+      if (back && typeof back.term === 'string') {
+        openLibrary(back.group, back.topic, back.term);
+        if (rows[back.row] && !rows[back.row].hidden) rows[back.row].focus({preventScroll:true});
+        results.scrollTop = back.top;
+      } else openLibrary();
+      history.replaceState(history.state, '', location.pathname + location.search + '#articles');
+    }
     all('[data-archive]').forEach(function (btn) {
       btn.onclick = function (ev) {
         ev.preventDefault();
@@ -367,7 +446,7 @@
     else if (visible[next]) visible[next].focus();
   };
   document.addEventListener('keydown', function (e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || library.open) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || $('dialog[open]')) return;
     if (e.key === 'Escape') {
       themes.open = false;
       toggleMenu(false);

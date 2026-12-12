@@ -44,6 +44,9 @@ html[data-scene="afterglow"] .af-home {
   & .af-themes :is(a,b) { padding-inline:12px; justify-content:space-between; font-weight:500 }
   & .af-themes b { color:var(--sun); flex-direction:row-reverse }
   & .af-themes div svg { width:19px }
+  & .af-themes [data-reading-open] { border-top:1px solid var(--line); width:100%; padding:11px 12px; justify-content:start }
+  & #af-late { display:inline-flex; letter-spacing:inherit; color:inherit; padding:5px 0; margin:-5px 0 }
+  & #af-late:is(:hover,[aria-pressed=true]) { color:var(--ink); text-decoration:underline dotted; text-underline-offset:4px }
   & #af-menu { display:none }
   /* 长卷与前景 */
   & .af-hero { position:relative; isolation:isolate; background:#170f32; border-bottom:1px solid var(--line) }
@@ -51,6 +54,19 @@ html[data-scene="afterglow"] .af-home {
   /* 画面和 B 面的 CRT 热区一起裁切，旋转设备时仍与原画重合。 */
   & .af-frame { position:absolute; width:max(100cqw,300cqh); aspect-ratio:3; left:var(--focus); top:50%; transform:translate(calc(-1 * var(--focus)), -50%) }
   & .af-scenery img { display:block; height:100%; width:100% }
+  /* 线与插头沿用原画坐标，与右侧窗台一起裁切。 */
+  & #af-cord { position:absolute; left:calc(1696 / 2172 * 100%); top:calc(480 / 724 * 100%); width:calc(170 / 2172 * 100%); height:calc(230 / 724 * 100%); pointer-events:none }
+  &[data-station=sideb] #af-cord { display:none }
+  & #af-sky { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; image-rendering:pixelated }
+  &.af-after-hours .af-scenery img { filter:brightness(.77) saturate(.84) }
+  & .af-rail { position:absolute; top:60.6%; left:47%; width:5.3%; padding:1.1% 0; opacity:0; pointer-events:none }
+  & .af-rail svg { display:block; width:100%; filter:drop-shadow(0 0 2px #ffaf6980) }
+  & .af-rail:is(:hover,:focus-visible) { animation-play-state:paused; filter:brightness(1.45) }
+  & .af-rail:focus-visible { animation:none; opacity:1; left:56% }
+  &:is([data-station="sideb"],[data-station="morning"]) .af-rail { display:none }
+  &.af-still .af-rail { display:none }
+  & #af-motion .af-icon { width:13px; height:13px }
+  & #af-motion[aria-pressed="true"] .af-i-pause, & #af-motion[aria-pressed="false"] .af-i-play { display:none }
   & .af-dissolve { position:absolute; inset:0; pointer-events:none }
   & .af-stage, & .af-scenery::after { pointer-events:none }
   & .af-stage > * { pointer-events:auto }
@@ -158,6 +174,7 @@ html[data-scene="afterglow"] .af-home {
   & .af-card { min-width:0; display:block }
   & .af-thumb { display:block; aspect-ratio:2/1; position:relative; overflow:hidden; border-radius:8px; background:var(--panel) }
   & .af-thumb img { display:block; width:201%; max-width:none; height:201%; position:absolute; inset:0 auto auto 0 }
+  & .af-qctf img { width:100%; height:100%; object-fit:cover }
   & :is(.tile-1,.tile-3) img { inset-inline:auto 0 }
   & :is(.tile-2,.tile-3) img { inset-block:auto 0 }
   & .af-thumb::after { content:""; position:absolute; inset:0; border-radius:inherit; border:1px solid #f0d5fa42 }
@@ -226,6 +243,12 @@ html.af-focus .af-home {
 @keyframes af-equalizer { 0%,100% { transform:scaleY(.3) } 50% { transform:scaleY(1.25) } }
 @keyframes af-blink { 0%,62% { opacity:1 } 68%,95% { opacity:.1 } }
 @keyframes af-star { 0%,100% { opacity:.18 } 45% { opacity:1; transform:scale(1.3) } }
+@keyframes af-crossing {
+  0% { transform:translateX(-80%); opacity:0; pointer-events:auto }
+  2%,20% { opacity:.84; pointer-events:auto }
+  23% { transform:translateX(264%); opacity:0; pointer-events:none }
+  100% { transform:translateX(264%); opacity:0; pointer-events:none }
+}
 @keyframes af-arrive { from { opacity:.15; transform:translateY(7px) } }
 @media (prefers-reduced-motion:no-preference) {
   .af-home {
@@ -234,7 +257,10 @@ html.af-focus .af-home {
     & [data-state="loading"] .af-i-tape { animation:af-blink .5s steps(2) infinite }
     & .af-intro, & .af-deck { animation:af-arrive .48s ease-out backwards }
     & .af-deck { animation-delay:.10s }
-    & .af-lights i { position:absolute; width:3px; height:3px; background:var(--star); animation:af-star 4s infinite; box-shadow:0 0 6px var(--sun) }
+    &:not(.af-still) .af-rail { animation:af-crossing 82s linear infinite }
+    &:not(.af-still) .af-rail:hover { animation-play-state:paused }
+    &:not(.af-still) .af-rail:focus-visible { animation:none; opacity:1; left:56% }
+    &.af-still #af-flip .af-icon { animation:none }
     & #af-flip .af-icon { animation:af-star 4s ease-in-out infinite }
     & #af-flip .af-icon:last-child { animation-delay:-1.2s }
     & .af-thumb img { transition:scale .4s ease }
@@ -376,10 +402,14 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
     & .af-award time { display:none }
   }
 }
-@media (max-width:370px) {
-  html[data-scene="afterglow"] .af-home .af-place :is(i,time) { display:none }
+@media (max-width:450px) {
+  html[data-scene="afterglow"] .af-home {
+    & .af-presets { top:10px; background:#100c258c; border:1px solid #e1d2f033 }
+    & .af-presets button { width:30px; height:32px }
+  }
 }
 @media (max-width:355px) {
+  html[data-scene="afterglow"] .af-home .af-logo .af-word { width:85px }
   html[data-scene="afterglow"] .af-home .af-cassette { display:none }
   html[data-scene="afterglow"] .af-home .af-local {
     & #af-mixtape { width:36px; margin-right:0; font-size:8px }

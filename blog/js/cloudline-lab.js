@@ -253,12 +253,36 @@
     });
     for(i=-40;i<=40;i++)b(i*.4,.065,1.393,.18,.137,1.59,i%3?slate:edge);
   }
+  // A printed copy of Graphite on the side of the console.
+  function graphite(m){
+    var b=m.box, t=m.tube, paper='#fff0c8', binding='#17213b', light='#65fff1';
+    b(.14,-.032,-.018,.91,.065,.392,binding);
+    b(.11,-.081,.013,.72,.025,.262,'#536e89');
+    b(0,.354,-.064,.49,.664,.025,binding);
+    b(0,.353,-.022,.478,.65,.067,paper);
+    b(0,.354,.021,.49,.664,.02,'#215655');
+    b(-.234,.354,-.014,.031,.664,.097,binding);
+    b(-.198,.354,.036,.008,.664,.009,'#afdbd2');
+    b(.152,.64,.04,.046,.104,.019,'#ffb553');
+    b(0,.032,.032,.542,.059,.065,binding);
+    b(0,.031,.067,.475,.013,.008,light);
+    // A broken orbital ring forms the G on the front.
+    for(var i=0;i<25;i++){
+      var a=.685+.224*i,c=a+.224;
+      t(.018+.122*Math.cos(a),.412+.142*Math.sin(a),.043,.018+.122*Math.cos(c),.412+.142*Math.sin(c),.043,.019,paper,6);
+    }
+    b(.094,.407,.043,.122,.035,.03,paper);
+    b(.139,.361,.043,.035,.103,.03,paper);
+    b(.016,.177,.037,.298,.014,.007,light);
+    b(.016,.134,.037,.191,.01,.007,paper);
+  }
   window.CloudlineLab=function(add){
     add('hull',frame);
     add('dish',receiver,-3.12,6.74,-5.08,-.756,-1.138);
     add('base',projector,1.453,1.23,-1.814);
     add('atlas',atlas,1.453,3.83,-1.814);
     add('hash',window.CloudlineDesk,-1.775,1.23,-3.35);
+    if(document.querySelector('#cl-discover a'))add('issue',graphite,-4.08,2.211,-2.84,0,.115);
     add('racks',cabinets);
     add('span',span);
   };

@@ -6,6 +6,8 @@
   if (!home) return;
   var nav = home.querySelector('.f-nav');
   var menu = home.querySelector('.f-menu');
+  var themes = home.querySelector('.f-themes');
+  var issues = home.querySelector('#f-issues');
   var art = home.querySelector('.f-art');
   var search = home.querySelector('#f-find');
   var terminal = home.querySelector('#f-terminal');
@@ -37,16 +39,29 @@
   markSection();
   document.addEventListener('click', function (event) {
     if (!menu.contains(event.target)) showMenu(false);
+    if (!themes.contains(event.target)) themes.open = false;
+  });
+  themes.addEventListener('focusout', function (event) {
+    if (event.relatedTarget && !themes.contains(event.relatedTarget)) themes.open = false;
   });
   function openPanel(panel) {
     showMenu(false);
+    themes.open = false;
     panel.showModal();
-    panel.querySelector('input').focus();
+    var target = panel.querySelector('[autofocus], [role="tab"][aria-selected="true"]');
+    target.focus();
+    if (panel === issues) centerCover(target);
   }
   home.querySelectorAll('[data-open]').forEach(function (button) {
-    button.addEventListener('click', function () { openPanel(document.getElementById(button.dataset.open)); });
+    button.addEventListener('click', function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      var panel = document.getElementById(button.dataset.open);
+      if (!panel.showModal) return;
+      event.preventDefault();
+      openPanel(panel);
+    });
   });
-  [search, terminal].forEach(function (panel) {
+  home.querySelectorAll('dialog.f-dialog').forEach(function (panel) {
     panel.querySelector('[data-close]').addEventListener('click', function () { panel.close(); });
     panel.addEventListener('click', function (event) {
       if (event.target !== panel) return;
@@ -54,6 +69,65 @@
       if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) panel.close();
     });
   });
+  function centerCover(cover) {
+    cover.scrollIntoView({ block:'nearest', inline:'center', behavior:'instant' });
+  }
+  if (issues) {
+    var shelf = issues.querySelector('.f-shelf');
+    var covers = shelf.querySelectorAll('[role="tab"]');
+    function chooseIssue(index, focusTab) {
+      var chosen = covers[(index + covers.length) % covers.length];
+      covers.forEach(function (cover) {
+        var selected = cover === chosen;
+        cover.tabIndex = selected ? 0 : -1;
+        cover.setAttribute('aria-selected', String(selected));
+        document.getElementById(cover.getAttribute('aria-controls')).hidden = !selected;
+      });
+      if (focusTab) chosen.focus({ preventScroll:true });
+      centerCover(chosen);
+    }
+    issues.querySelectorAll('[data-step]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var current = shelf.querySelector('[aria-selected="true"]');
+        chooseIssue(Array.prototype.indexOf.call(covers, current) + Number(button.dataset.step), false);
+      });
+    });
+    covers.forEach(function (cover, i) {
+      cover.addEventListener('click', function () { chooseIssue(i, true); });
+      cover.addEventListener('keydown', function (event) {
+        var next = { ArrowLeft:i - 1, ArrowRight:i + 1, Home:0, End:covers.length - 1 }[event.key];
+        if (typeof next !== 'number') return;
+        event.preventDefault();
+        chooseIssue(next, true);
+      });
+    });
+    issues.querySelectorAll('.f-issue-actions a').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        if (!event.metaKey && !event.ctrlKey && !event.shiftKey) issues.close();
+      });
+    });
+    issues.querySelectorAll('[data-copy-issue]').forEach(function (button) {
+      var reset;
+      button.addEventListener('click', function () {
+        var url = button.parentNode.querySelector('a').href.split('#')[0];
+        function manual() {
+          var field = document.createElement('input');
+          field.readOnly = true;
+          field.value = url;
+          field.setAttribute('aria-label', 'Issue link');
+          button.parentNode.after(field);
+          field.select();
+          field.addEventListener('blur', function () { field.remove(); });
+        }
+        if (!navigator.clipboard || !navigator.clipboard.writeText) return manual();
+        navigator.clipboard.writeText(url).then(function () {
+          button.textContent = 'Copied!';
+          clearTimeout(reset);
+          reset = setTimeout(function () { button.textContent = 'Copy link'; }, 1600);
+        }, manual);
+      });
+    });
+  }
   search.addEventListener('close', function () {
     field.value = '';
     field.dispatchEvent(new Event('input'));
@@ -150,7 +224,14 @@
       showMenu(false);
       menu.focus();
     }
-    if (search.open || terminal.open || event.target.closest('input, textarea, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]') || event.target.closest('input, textarea, [contenteditable]')) return;
+    if (themes.open) {
+      if (event.key === 'Escape') {
+        themes.open = false;
+        themes.querySelector('summary').focus();
+      }
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       event.stopPropagation();

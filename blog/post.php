@@ -101,6 +101,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </script>';
 }
 require __DIR__ . '/includes/head.php';
+if (!$isPrivatePost) require_once __DIR__ . '/includes/reading-assets.php';
 if ($readerScene !== 'graphite') {
     // 各阅读版共用正文、章节锚点、目录和前后篇的生成逻辑。
     require __DIR__ . '/includes/graphite-post.php';

@@ -1,4 +1,4 @@
-/* Afterglow · 屋顶三台与磁带 B 面。首次收听时才在本机合成，之后由音频时钟循环。 */
+/* Afterglow · 屋顶三台、磁带 B 面和午夜台。首次收听时才在本机合成。 */
 (function () {
   'use strict';
 
@@ -43,12 +43,22 @@
       [30, [54,57,62,66], [81,0,78,0,76,0,74,0]],
       [28, [52,55,59,62], [71,0,0,0,69,0,0,67]],
       [33, [52,57,61,64], [69,0,0,0,0,0,73,76]]
+    ],
+    [
+      [39, [55,58,62,65], [77,0,0,74,0,0,70,0]],
+      [38, [53,57,60,65], [0,0,69,0,72,0,0,0]],
+      [36, [51,55,58,62], [67,0,0,0,0,70,74,0]],
+      [34, [50,55,57,62], [0,0,0,0,69,0,0,0]],
+      [32, [51,55,58,60], [72,0,0,0,79,0,77,0]],
+      [31, [53,58,62,65], [0,0,74,0,70,0,0,0]],
+      [36, [51,55,58,65], [67,0,0,70,0,72,0,0]],
+      [34, [50,56,60,65], [0,0,0,0,0,0,0,0]]
     ]
   ];
 
   function render(id) {
-    var sideB = id === 3, night = id === 1 || sideB, sea = id === 2;
-    var beat = 60 / [80,64,112,72][id], rate = 24000;
+    var late = id === 4, sideB = id === 3, night = id === 1 || sideB || late, sea = id === 2;
+    var beat = 60 / [80,64,112,72,56][id], rate = 24000;
     var frames = Math.round(64 * beat * rate);
     var track = context.createBuffer(2, frames, rate);
     var left = track.getChannelData(0), right = track.getChannelData(1);
@@ -125,7 +135,7 @@
         var side = (n - 1.5) * .32;
         note(keys, pitch, start + n * (night ? .21 : .025), night ? 6.5 : 4.5, .102, side);
         if (sideB) note(keys, pitch + 12, start + n + .5, 2.6, .062, -side);
-        else if (night) note(bell, pitch + 12, start + n + .5, 3.1, .055, -side);
+        else if (night && (!late || n === 2)) note(bell, pitch + 12, start + n + .5, 3.1, .055, -side);
         if (sea) note(chip, pitch + 12, start + 2 + n / 4, 1.2, .046, -side);
         if (id === 0) note(keys, pitch, start + 2.55 + n * .019, 1.6, .064, -side);
       });
@@ -141,12 +151,13 @@
     }
     var wet = night ? .29 : .14;
     var delay = Math.round(.75 * beat * rate);
-    var damping = 1 - Math.exp(-2 * Math.PI * [2800,4100,4800,3500][id] / rate);
+    var damping = 1 - Math.exp(-2 * Math.PI * [2800,4100,4800,3500,2200][id] / rate);
     function filter(samples) {
       var v = samples[frames - 1];
       for (var i = 0; i < frames; i++) {
         // B 面窗外的底噪与旋律一起循环。
         if (sideB) samples[i] += (Math.random() - .5) * .015;
+        if (late) samples[i] += (Math.random() - .5) * (.016 + .006 * Math.cos(i * 12 * Math.PI / frames));
         v += damping * (samples[i] - v);
         samples[i] = v;
       }
@@ -173,7 +184,7 @@
   }
 
   var context, master, current, volume = .4, generation = 0;
-  var tracks = [], offsets = [0,0,0,0], voices = 0, listening = false;
+  var tracks = [], offsets = [0,0,0,0,0], voices = 0, listening = false;
 
   function idle() {
     if (!listening && !voices && context) context.suspend().catch(function () {});

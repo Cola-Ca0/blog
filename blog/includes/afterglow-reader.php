@@ -14,7 +14,7 @@ $readerUrl = static fn(array $item): string =>
       <a class="ar-brand" href="<?= $radio ?>" aria-label="Afterglow · Cola_CaO">
         <?= $afIcon('radio') . $afWord('Afterglow') ?><span> / Cola_CaO</span>
       </a>
-      <a href="<?= $radio ?>#articles">← Back to radio</a>
+      <a href="<?= $radio ?>#<?= ($_GET['from'] ?? '') === 'archive' ? 'archive' : 'articles' ?>">← Back to radio</a>
     </div>
     <div class="ar-progress" aria-hidden="true"></div>
   </header>
@@ -34,6 +34,7 @@ $readerUrl = static fn(array $item): string =>
         <?php foreach ($post['tags'] as $tag): ?><li>#<?= $gE($tag) ?></li><?php endforeach; ?>
       </ul>
       <?php endif; ?>
+      <?php require __DIR__ . '/reading-tools.php'; ?>
     </header>
     <aside class="ar-side">
       <img class="ar-art" width="2172" height="724" alt="" src="<?= $BASE ?>/assets/images/afterglow-dusk.webp">

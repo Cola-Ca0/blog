@@ -9,8 +9,16 @@
   var reduced=matchMedia('(prefers-reduced-motion: reduce)');
   var lab=root.dataset.stop==='lab',city=$('#cl-city'),tripLink=$('[data-trip]'),journey=$('.cl-journey');
   var hasher=$('#cl-hash'), dispatch=$('#cl-dispatch'), atlas=$('#cl-atlas');
+  var board=$('#cl-board');
   function clock(){
-    $('#cl-time').textContent=new Date(Date.now()+28800000).toISOString().slice(11,16);
+    var now=new Date(Date.now()+28800000).toISOString().slice(11,16);
+    $('#cl-time').textContent=board.querySelector('p time').textContent=now;
+    var minutes=Number(now.slice(0,2))*60+Number(now.slice(3));
+    var next=minutes+((lab?8:7)-minutes%15+15)%15;
+    all('.cl-times time').forEach(function(el,i){
+      var time=(next+i*15)%1440;
+      el.textContent=String(Math.floor(time/60)).padStart(2,'0')+':'+String(time%60).padStart(2,'0');
+    });
     if(reduced.matches)wake();
   }
   clock();setInterval(clock,15000);
@@ -20,31 +28,91 @@
     notifyTimer=setTimeout(function(){$('#cl-status').textContent='';},2800);
   }
   function pressed(btn,on) { btn.setAttribute('aria-pressed',String(on)); }
+  // One source owns the sound button. The receiver keeps its tuning on the train.
+  var fm=window.AfterglowAudio, receiver=$('#cl-receiver'), tuner=$('#cl-tuner'), tuneButton=$('#cl-fm-play');
+  var local=$('#cl-fm-local'), issue=$('#cl-discover a'), channel=dark||lab?1:0, radio=false, request=0;
+  function showChannel(){
+    var preset=$('[data-fm="'+channel+'"]'),active=playing&&radio;
+    state.dial={frequency:Number(preset.dataset.frequency),active:active};
+    wake();
+    all('[data-fm]').forEach(function(btn){pressed(btn,btn===preset);});
+    $('.cl-fm-display').style.setProperty('--dial',(Number(preset.dataset.frequency)-86)*5+'%');
+    $('.cl-fm-screen strong').textContent=preset.dataset.track;
+    $('.cl-fm-screen span').textContent=preset.dataset.frequency+' MHz';
+    $('#cl-fm-link').href=preset.dataset.link;
+    tuneButton.setAttribute('aria-label',(active?'Pause ':'Play ')+preset.dataset.track);
+    tuneButton.querySelector('path').setAttribute('d',active?'M6 4h3v16H6zM15 4h3v16h-3z':'M6 3v18l15-9z');
+    tuner.toggleAttribute('data-live',active);
+    tuner.title='Afterglow FM (R)'+(active?' · '+preset.dataset.track:'');
+    sound.setAttribute('aria-label',radio?'Afterglow FM · '+preset.dataset.track:'Station music');
+    local.title=playing&&!radio?'Pause station music':'Play station music';
+    pressed(local,playing&&!radio);
+  }
   function soundState(on){
     playing=on;pressed(sound,on);
-    sound.querySelector('span').textContent=on?'Sound on':'Sound off';
+    sound.querySelector('span').textContent=on?(radio?'FM on':'Sound on'):'Sound off';
+    showChannel();
     all('.cl-list a[data-section],.cl-entry a').forEach(function(a){
       if(on)a.target='_blank';else a.removeAttribute('target');
     });
   }
-  function soundFail(){soundState(false);notify('Sound unavailable in this browser');}
-  sound.onclick=function(){
-    if(!audio)return soundFail();
-    if(playing){soundState(false);audio.pause();return;}
-    soundState(true);audio.play(dark).catch(soundFail);
+  function soundFail(){
+    soundState(false);
+    if(receiver.open)$('.cl-fm-screen strong').textContent='Unavailable';
+    else notify('Sound unavailable in this browser');
+  }
+  function localFail(){if(!radio)soundFail();}
+  function listen(useFM,on){
+    var token=++request, old=radio?fm:audio, player=useFM?fm:audio;
+    if(playing&&old&&(!on||radio!==useFM))old.pause();
+    radio=useFM;
+    if(!player)return soundFail();
+    soundState(on);
+    if(on)player.play(radio?channel:dark).catch(function(){if(request===token)soundFail();});
+  }
+  sound.onclick=function(){listen(radio,!playing);};
+  tuneButton.onclick=function(){listen(true,!playing||!radio);};
+  local.onclick=function(){listen(false,!playing||radio);};
+  all('[data-fm]').forEach(function(btn){
+    btn.onclick=function(){channel=Number(btn.dataset.fm);listen(true,true);};
+  });
+  tuner.onclick=function(){closeMenus();receiver.showModal();};
+  $('#cl-discover button').onclick=tuner.onclick;
+  $('#cl-receiver header button').onclick=function(){receiver.close();};
+  receiver.onclick=function(e){
+    if(e.target!==receiver)return;
+    var r=receiver.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)receiver.close();
   };
+  window.addEventListener('pagehide',function(){if(playing)listen(radio,false);});
   pressed(moon,dark);
   function setNight(on){
     dark=on;root.dataset.night=on?'1':'0';pressed(moon,dark);
-    if(audio)audio.night(on).catch(soundFail);
+    if(!on&&!lab&&state.weather===3)setWeather(0);
+    if(audio)audio.night(on).catch(localFail);
     wake();
   }
   moon.onclick=function(){setNight(!dark);try{localStorage.setItem('cloudline-night',root.dataset.night);}catch(err){}};
   window.addEventListener('storage',function(e){if(e.key==='cloudline-night')setNight(e.newValue==='1');});
   function closeMenus(){theme.open=false;menu.setAttribute('aria-expanded','false');}
+  function setWeather(kind){
+    state.weather=kind;
+    root.dataset.weather=String(kind);
+    all('[data-sky]').forEach(function(btn){pressed(btn,Number(btn.dataset.sky)===kind);});
+    if(kind===3&&!lab&&!dark)setNight(true);
+    wake();
+  }
+  function departures(){closeMenus();clock();board.showModal();}
+  all('[data-board]').forEach(function(b){b.onclick=departures;});
+  all('[data-sky]').forEach(function(b){b.onclick=function(){setWeather(Number(b.dataset.sky));board.close();};});
+  board.onclick=function(e){
+    if(e.target!==board)return;
+    var r=board.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)board.close();
+  };
   menu.onclick=function(){menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'));};
   document.addEventListener('click',function(e){
-    if(!e.target.closest('.cl-themes'))theme.open=false;
+    if(!e.target.closest('.cl-themes')||e.target.closest('[data-reading-open]'))theme.open=false;
     if(!e.target.closest('#cl-menu'))menu.setAttribute('aria-expanded','false');
   });
   // One return trip per tab. Never persist a search across browser sessions.
@@ -141,13 +209,14 @@
   var gl,render,frame=0,prev=0,trip=null,focus=false,view=0,drag=false,hover=null,orbit=false;
   var yaw=-.795,pitch=.32,zoom=1,pi=Math.PI,tip=$('#cl-tip'),width,height,portrait;
   var state={at:[0,.75,0],yaw:yaw,pitch:pitch,radius:24,sx:0,sy:0,lens:3.27,
-    moving:false,night:Number(dark),time:0,train:-.81,over:''};
+    moving:false,night:Number(dark),time:0,train:-.81,over:'',weather:0};
   var stationCameras=[
     ['Platform',-.795,.32,24,0,.75,0],
     ['Windmill',-.43,.16,11.8,-2.53,2.87,-1.46],
     ['Clock tower',.733,.255,12.6,1.16,2.87,-1.3],
     ['Garden',-2.994,.22,7.4,1.76,.97,-2.6],
-    ['Viaduct',-.889,.142,14.4,-2.56,1.27,1.46]
+    ['Viaduct',-.889,.142,14.4,-2.56,1.27,1.46],
+    ['Radio',-.28,.355,2.72,-3.65,.995,-.428,true]
   ];
   var labCameras=[
     ['Lab deck',-.575,.397,25.3,0,2.96,-1.55],
@@ -156,6 +225,7 @@
     ['Servers',-.395,.294,10.74,3.83,3.26,-1.8],
     ['Antenna',-.64,.231,10.55,-2.62,6.61,-5.08]
   ];
+  if(issue)labCameras.push(['Graphite',-.24,.18,2.61,-3.87,2.538,-2.84,true]);
   var cameras=lab?labCameras:stationCameras;
   function clamp(v,a,b){return Math.min(b,Math.max(a,v));}
   function wake(){if(render&&!frame&&!document.hidden)frame=requestAnimationFrame(tick);}
@@ -175,6 +245,7 @@
     root.classList.toggle('cl-trip',trip!==null);
     pressed($('#cl-focus'),focus||trip!==null);
     $('#cl-reset span').textContent=orbit||zoom!==1?'Reset view':cameras[view][0];
+    $('#cl-discover').hidden=focus||trip!==null||!cameras[view][7]||orbit||zoom!==1;
     loseHit();
   }
   function go(n){
@@ -190,13 +261,14 @@
   }
   function selectStop(inside){
     lab=inside;root.dataset.stop=lab?'lab':'station';
+    if(!lab&&state.weather===3&&!dark)setNight(true);
     state.lab=lab;state.shift=0;state.night=Number(lab||dark);
     cameras=lab?labCameras:stationCameras;
     document.title="Cola's security blog · Cloudline"+(lab?' · Relay 08':'');
     tripLink.href=lineURL(location.origin+window.BLOG_BASE+'/?theme=cloudline',!lab).href;
     canvas.setAttribute('aria-label',(lab?'Relay 08 laboratory':'Cloudline station')+'. Drag or use arrow keys to orbit. Plus and minus zoom. Home resets the camera.');
     all('.cl-list [data-section]').forEach(function(a){a.href=lineURL(a.href,lab).href;});
-    if(audio)audio.lab(lab).catch(soundFail);
+    if(audio)audio.lab(lab).catch(localFail);
     city.style.removeProperty('opacity');
     focus=false;go(0);plot();
   }
@@ -224,8 +296,7 @@
   };
   $('#cl-skip').onclick=function(){if(trip!==null)tripEnd(true);};
   $('#cl-experiment').onclick=function(){window.CloudlineHash.open();};
-  hasher.addEventListener('close',wake);
-  dispatch.addEventListener('close',wake);
+  document.addEventListener('close',wake,true);
   window.addEventListener('popstate',function(){
     var inside=new URL(location.href).searchParams.get('stop')==='lab';
     if(inside!==lab||trip!==null){
@@ -233,6 +304,8 @@
       if(hasher.open)hasher.close();
       if(dispatch.open)dispatch.close();
       if(postcard.open)postcard.close();
+      if(receiver.open)receiver.close();
+      if(board.open)board.close();
       selectStop(inside);prev=0;route();
     }
   });
@@ -262,6 +335,7 @@
     ctx.save();ctx.translate(border,border);
     ctx.beginPath();ctx.rect(0,0,photoW,photoH);ctx.clip();
     var sky=$('.cl-sky').getBoundingClientRect();
+    ctx.filter=getComputedStyle($('.cl-sky')).filter;
     skies.forEach(function(layer){
       var image=layer.image;
       var factor=Math.max(sky.width/image.naturalWidth,sky.height/image.naturalHeight);
@@ -271,7 +345,7 @@
       ctx.drawImage(image,(sky.x+skyOffset)*photoW/w,
         (sky.y+(sky.height-sh)*.5)*photoH/h,sw*photoW/w,sh*photoH/h);
     });
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=1;ctx.filter='none';
     try {
       canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
       render(Object.assign({},state,{over:''}));
@@ -302,6 +376,7 @@
     save.download=(state.lab?'Relay08-':'Cloudline-')+date+'-'+time.slice(11,19).replace(/:/g,'')+'.png';
     save.href=preview.toDataURL('image/png');
     postcard.showModal();
+    window.CloudlineAlbum.open();
   }
   $('#cl-shot').onclick=photograph;
   postcard.onclose=function(){save.removeAttribute('href');preview.width=preview.height=1;wake();};
@@ -335,7 +410,8 @@
     if(lab&&view===1) lens=Math.min(lens,width/height*3.21);
     var sx=home&&!portrait?(width<640?.435:.365):0, sy=home?(portrait?-.296:-.088):0;
     if(!home&&!focus&&view!==3)sy=-.115;
-    var angle=yaw, tilting=pitch, distance=cam[3]/zoom, target=cam.slice(4);
+    if(cameras[view][7]&&height<=500&&width<590)sy=.1;
+    var angle=yaw, tilting=pitch, distance=cam[3]/zoom, target=cam.slice(4,7);
     if(lab&&home){
       lens=portrait?Math.min(1.965,width/height*3.68):Math.min(3.28,width/height*1.92);
       sy=portrait?-.32:-.059;
@@ -361,10 +437,11 @@
     $('.cl-sky').style.transform='translate('+(1.8*Math.sin(state.yaw+.795))+'%,'+(1.1*Math.sin(state.pitch-.32))+'%)';
     render(state,hover);
     if(hover){showTip(hover);hover=null;}
-    if(!still&&!postcard.open&&!hasher.open&&!dispatch.open&&(!panel||trip!==null))wake();
+    if(!still&&!$('dialog[open]')&&(!panel||trip!==null))wake();
   }
 
-  var labels={journal:'Open journal',projects:'View projects',about:'Meet the stationmaster',hash:'Open bit lab',radio:'Signed dispatch'};
+  var labels={journal:'Open journal',projects:'View projects',about:'Meet the stationmaster',hash:'Open bit lab',radio:'Signed dispatch',
+    fm:'Tune in to Afterglow FM',issue:issue?issue.textContent:'Open journal'};
   function showTip(pos){
     tip.hidden=!state.over||!!drag;
     if(!tip.hidden){
@@ -428,6 +505,8 @@
       if(hit==='train')depart();
       else if(hit==='hash')$('#cl-experiment').click();
       else if(hit==='radio')$('#cl-sign').click();
+      else if(hit==='fm')tuner.click();
+      else if(hit==='issue'&&issue)issue.click();
       else if(hit) location.hash=hit;
     }
     wake();
@@ -439,7 +518,7 @@
   },{passive:false});
   canvas.ondblclick=function(){if(!panel)go(0);};
   document.addEventListener('keydown',function(e){
-    if(e.altKey||e.metaKey||e.ctrlKey||postcard.open||hasher.open||dispatch.open)return;
+    if(e.altKey||e.metaKey||e.ctrlKey||$('dialog[open]'))return;
     var key=e.key.toLowerCase();
     if(key==='escape'){
       if(panel)location.hash='station';
@@ -460,6 +539,8 @@
     }
     if(panel)return;
     if(key==='m')sound.click();else if(key==='n'&&!lab)moon.click();
+    if(key==='r')tuner.click();
+    if(key==='w')departures();
     if(key==='h'&&lab)$('#cl-experiment').click();
     if(key==='d'&&lab)$('#cl-sign').click();
     if(key==='t'){depart();return;}
@@ -504,5 +585,5 @@
   });
   document.addEventListener('visibilitychange',function(){prev=0;wake();});
   reduced.addEventListener('change',wake);
-  selectStop(lab);route();returnToDesk();init();
+  showChannel();selectStop(lab);route();returnToDesk();init();
 })();

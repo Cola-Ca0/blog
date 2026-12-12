@@ -65,6 +65,7 @@ $extraHead = '<meta property="og:title" content="Cola\'s security blog">
 <meta property="og:type" content="website">
 <meta property="og:url" content="' . $SITE_URL . '/">';
 require __DIR__ . '/includes/head.php';
+require __DIR__ . '/includes/reading-assets.php';
 ?>
 <link rel="stylesheet" href="<?= $cssV('folio.css') ?>">
 <script defer src="<?= $BASE ?>/js/folio.js?v=<?= filemtime(__DIR__ . '/js/folio.js') ?>"></script>

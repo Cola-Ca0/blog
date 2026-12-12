@@ -46,6 +46,7 @@ $linePost = static fn(array $item): string =>
         <a href="<?= $lineHome ?>">Cola_CaO</a>
         <?php foreach ($post['tags'] ?? [] as $tag): ?><span>#<?= $gE($tag) ?></span><?php endforeach; ?>
       </div>
+      <?php require __DIR__ . '/reading-tools.php'; ?>
     </header>
 
     <aside class="cr-side">

@@ -9,7 +9,10 @@
   </symbol>
   <symbol id="f-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.1"/><path d="m16 16 5 5"/></symbol>
   <symbol id="f-term" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m9 0h9"/></symbol>
-  <symbol id="f-radio" viewBox="0 0 24 24"><path d="m4 8 15-6M5 12h14m-9 4h2m-7 0h1"/><rect x="2" y="8" width="20" height="13" rx="2"/><circle cx="17" cy="16.5" r="1.8"/></symbol>
+  <symbol id="f-themes" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zm-10 9 10 5 10-5M2 16l10 5 10-5"/></symbol>
+  <symbol id="f-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="f-bookmark" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5Z"/></symbol>
+  <symbol id="f-signal" viewBox="0 0 24 24"><path d="M3 10v4m4.5-9v14M12 2v20m4.5-15v10M21 9v6"/></symbol>
   <symbol id="f-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.2 2.2m11.6 11.6L20 20M4 20l2.2-2.2M17.8 6.2 20 4"/></symbol>
   <symbol id="f-moon" viewBox="0 0 24 24"><path d="M21 14A9.4 9.4 0 0 1 10 3a9.4 9.4 0 1 0 11 11Z"/></symbol>
   <symbol id="f-arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
@@ -37,7 +40,15 @@ $icon = static fn(string $name): string => '<svg class="f-icon" aria-hidden="tru
     <div class="f-tools">
       <button type="button" data-open="f-find" aria-label="Search articles" title="Search articles (/)"><?= $icon('search') ?><kbd>/</kbd></button>
       <button type="button" data-open="f-terminal" aria-label="Open terminal" title="Open terminal (Ctrl + K)"><?= $icon('term') ?></button>
-      <a href="<?= $BASE ?>/?theme=afterglow" aria-label="Afterglow radio theme" title="Afterglow · Radio theme"><?= $icon('radio') ?></a>
+      <details class="f-themes">
+        <summary aria-label="Choose theme" title="Choose theme"><?= $icon('themes') ?></summary>
+        <div>
+          <b aria-current="true">Graphite <?= $icon('fin') ?></b>
+          <a href="<?= $BASE ?>/?theme=afterglow">Afterglow <?= $icon('up') ?></a>
+          <a href="<?= $BASE ?>/?theme=cloudline">Cloudline <?= $icon('up') ?></a>
+          <button type="button" data-reading-open aria-haspopup="dialog">Reading list <?= $icon('bookmark') ?></button>
+        </div>
+      </details>
       <button type="button" class="f-mode" aria-label="Toggle light and dark mode" title="Toggle light and dark mode"><?= $icon('sun') . $icon('moon') ?></button>
       <button type="button" class="f-menu" aria-expanded="false" aria-label="Navigation menu" aria-controls="f-nav"><?= $icon('menu') . $icon('close') ?></button>
     </div>

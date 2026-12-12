@@ -7,6 +7,8 @@ $clAsset = static fn(string $s): string => $BASE . '/' . $s . '?v=' . filemtime(
 $clIcon = static function(string $name): string {
     $paths = [
         'sound' => 'M4 10v4m4-9v14m4-17v20m4-15v10m4-8v6',
+        'fm' => 'M3 8 18 3M4 8h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2v-9q0-2 2-2ZM5 12h14m-4-1v2m-4 3.5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm3 .5h5',
+        'book' => 'M5 4h14v17H5zM9 4v9l3-2 3 2V4',
         'mute' => 'M3 10v4m4-8v12m4-15v18m4-12 6 6m0-6-6 6',
         'moon' => 'M21 14a9.35 9.35 0 1 1-11-11 9.2 9.2 0 0 0 11 11Z',
         'sun' => 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4',
@@ -26,10 +28,22 @@ $clIcon = static function(string $name): string {
     return '<svg class="cl-i i-'.$name.'" aria-hidden="true" viewBox="0 0 24 24"><path d="'.$paths[$name].'"/></svg>';
 };
 $clGroups = [];
+$clMonths = [];
 foreach ($publishedAll as $item) {
     $group = ($item['collection'] ?? '') ?: ($item['category'] ?: 'Notes');
     $clGroups[$group] = ($clGroups[$group] ?? 0) + 1;
+    $clMonth = substr((string)($item['date'] ?? ''), 0, 7);
+    if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $clMonth)) $clMonths[$clMonth] = true;
 }
+$clIssue = $clMonths ? max(array_keys($clMonths)) : '';
+$clIssueName = sprintf('Issue 0x%02X', count($clMonths));
+$clHonors = jsonFileRead(__DIR__ . '/../honors.json');
+// AfterglowAudio.play 的编号和收音机面板上的频率顺序不同。
+$clChannels = [
+    1 => ['night', 'Lunar Drift', '88.8'],
+    2 => ['morning', 'Sea Breeze', '96.0'],
+    0 => ['dusk', 'Sunset Drive', '102.4'],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en" data-scene="cloudline" data-stop="<?= $clLab ? 'lab' : 'station' ?>">
@@ -39,12 +53,16 @@ $pageTitle = "Cola's security blog · Cloudline" . ($clLab ? ' · Relay 08' : ''
 $pageDesc = 'Ride the Cloudline. CTF, web security and personal notes by Cola_CaO.';
 $fonts = 'code';
 require __DIR__ . '/head.php';
+require __DIR__ . '/reading-assets.php';
 ?>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='26' rx='6' fill='%23dc4936'/%3E%3Cpath fill='%23fcf9ee' d='M6 6h9v9H6zm11 0h9v9h-9zM7 20h4v4H7zm14 0h4v4h-4z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="<?= $cssV('cloudline.css') ?>">
 <link rel="stylesheet" href="<?= $cssV('cloudline-lab.css') ?>">
 <link rel="stylesheet" href="<?= $cssV('cloudline-hash.css') ?>">
-<?php foreach (['mesh','train','world','desk','lab','gl','audio','hash','dispatch','station'] as $module): ?>
+<link rel="stylesheet" href="<?= $cssV('cloudline-fm.css') ?>">
+<link rel="stylesheet" href="<?= $cssV('cloudline-travel.css') ?>">
+<script defer src="<?= $clE($clAsset('js/afterglow-audio.js')) ?>"></script>
+<?php foreach (['mesh','train','world','desk','lab','gl','audio','hash','dispatch','travel','station'] as $module): ?>
 <script defer src="<?= $clE($clAsset('js/cloudline-'.$module.'.js')) ?>"></script>
 <?php endforeach; ?>
 </head>
@@ -75,6 +93,7 @@ require __DIR__ . '/head.php';
     </nav>
     <div class="cl-tools">
       <button id="cl-sound" aria-pressed="false" title="Toggle music (M)" aria-label="Station music"><?= $clIcon('mute').$clIcon('sound') ?><span>Sound off</span></button>
+      <button id="cl-tuner" type="button" aria-haspopup="dialog" title="Afterglow FM (R)" aria-label="Afterglow FM"><?= $clIcon('fm') ?></button>
       <button id="cl-night" aria-pressed="false" title="Day / night (N)" aria-label="Night sky"><?= $clIcon('moon').$clIcon('sun') ?></button>
       <details class="cl-themes">
         <summary title="Switch theme" aria-label="Switch theme"><?= $clIcon('layers') ?></summary>
@@ -82,13 +101,15 @@ require __DIR__ . '/head.php';
           <b>Cloudline <?= $clIcon('train') ?></b>
           <a href="<?= $BASE ?>/?theme=afterglow">Afterglow <?= $clIcon('out') ?></a>
           <a href="<?= $BASE ?>/">Graphite <?= $clIcon('out') ?></a>
+          <button type="button" data-reading-open aria-haspopup="dialog">Reading list <?= $clIcon('book') ?></button>
+          <button type="button" data-board aria-haspopup="dialog">Weather &amp; rail <?= $clIcon('sun') ?></button>
         </div>
       </details>
       <button id="cl-menu" aria-controls="cl-nav" aria-expanded="false" aria-label="Menu"><?= $clIcon('menu').$clIcon('close') ?></button>
     </div>
   </header>
   <main class="cl-title">
-    <div class="cl-loc"><span class="cl-origin"><?= $clIcon('pin') ?>Hangzhou, CN</span><span class="cl-relay"><?= $clIcon('sound') ?>Cloudline / Lab</span><i></i><time id="cl-time"><?= gmdate('H:i',time()+8*3600) ?></time></div>
+    <div class="cl-loc"><span class="cl-origin"><?= $clIcon('pin') ?>Hangzhou, CN</span><span class="cl-relay"><?= $clIcon('sound') ?>Cloudline / Lab</span><i></i><button type="button" data-board aria-label="Hangzhou time, weather and departures" title="Weather &amp; departures (W)" aria-haspopup="dialog"><time id="cl-time"><?= gmdate('H:i',time()+8*3600) ?></time><?= $clIcon('right') ?></button></div>
     <h1 class="cl-origin">Cloudline<svg class="cl-trail" aria-hidden="true" viewBox="0 0 180 90" fill="none">
       <path d="M1 88C38 56 103 73 91 48S47 72 96 51Q120 40 135 23" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 6"/>
       <path d="m124 12 52-10-27 42-6-18 23-18-28 15zm18 17 3 10-6 4z" fill="currentColor"/>
@@ -121,8 +142,35 @@ require __DIR__ . '/head.php';
     </div>
   </div>
   <div id="cl-tip" hidden></div>
+  <div id="cl-discover" hidden>
+    <button type="button" class="cl-origin" aria-haspopup="dialog"><?= $clIcon('fm') ?>Tune in to Afterglow FM</button>
+    <?php if ($clIssue): ?>
+    <a class="cl-relay" href="<?= $BASE ?>/?issue=<?= $clE($clIssue) ?>#g-notes"><?= $clIcon('book') ?>Graphite · <?= $clIssueName ?><?= $clIcon('out') ?></a>
+    <?php endif; ?>
+  </div>
   <output id="cl-status" aria-live="polite"></output>
 </div>
+<dialog id="cl-receiver" aria-labelledby="cl-fm-title">
+  <header><h2 id="cl-fm-title">Afterglow <i>FM</i></h2><span aria-hidden="true"></span><button type="button" aria-label="Close radio"><?= $clIcon('close') ?></button></header>
+  <section aria-label="Tuner">
+    <div class="cl-fm-display">
+      <div class="cl-fm-dial" aria-hidden="true">
+        <?php foreach (range(86, 106, 4) as $tick): ?><span><?= $tick ?></span><?php endforeach; ?>
+      </div>
+      <div class="cl-fm-screen" aria-live="polite"><strong></strong><span></span></div>
+    </div>
+    <button type="button" id="cl-fm-play" aria-label="Play radio" autofocus><svg class="cl-i" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 3v18l15-9z"/></svg></button>
+  </section>
+  <div class="cl-presets" role="group" aria-label="Tune to a station">
+    <?php foreach ($clChannels as $id => [$scene, $track, $freq]): ?>
+    <button type="button" data-fm="<?= $id ?>" data-track="<?= $track ?>" data-frequency="<?= $freq ?>" data-link="<?= $BASE ?>/?theme=afterglow&amp;station=<?= $scene ?>"><b><?= $freq ?></b><?= $track ?></button>
+    <?php endforeach; ?>
+  </div>
+  <footer>
+    <button type="button" id="cl-fm-local"><?= $clIcon('train') ?>Station music</button>
+    <a id="cl-fm-link" href="<?= $BASE ?>/?theme=afterglow">Open Afterglow <?= $clIcon('out') ?></a>
+  </footer>
+</dialog>
 <?php require __DIR__ . '/cloudline-hash.php'; ?>
 <dialog id="cl-dispatch" aria-labelledby="cd-title">
   <header><span>RELAY 08 &nbsp; / &nbsp; ECDSA · P-256</span><button type="button" aria-label="Close dispatch"><?= $clIcon('close') ?></button></header>
@@ -143,9 +191,29 @@ require __DIR__ . '/head.php';
   <output aria-live="polite">Sign the message to begin.</output>
   <footer><span>Local simulation · No message leaves this tab</span><button id="cd-reset" type="button">Reset</button></footer>
 </dialog>
+<dialog id="cl-board" aria-labelledby="cl-board-name">
+  <form method="dialog"><strong id="cl-board-name">Cloudline Railway</strong><button aria-label="Close timetable"><?= $clIcon('close') ?></button></form>
+  <p>Hangzhou · UTC+8 <time></time></p>
+  <section aria-label="Next departures"><h2>To <span class="cl-origin">Relay 08</span><span class="cl-relay">Cloudline</span></h2>
+    <div class="cl-times"><time></time><time></time><time></time></div>
+    <small>Scenic timetable · Ride any time</small>
+  </section>
+  <div class="cl-climate">
+    <p>Sky effects</p>
+    <div role="group" aria-label="Sky effects">
+      <?php foreach (['Clear','Rain','Snow','Meteors'] as $sky => $label): ?>
+      <button type="button" data-sky="<?= $sky ?>" aria-pressed="<?= $sky ? 'false':'true' ?>"><?= $label ?></button>
+      <?php endforeach; ?>
+    </div>
+    <small>Meteors bring out the night sky.</small>
+  </div>
+</dialog>
 <dialog id="cl-postcard" aria-label="Your postcard">
   <canvas aria-label="A souvenir from Cloudline"></canvas>
-  <form method="dialog"><button>Back to station</button><a download="Cloudline.png">Save postcard <?= $clIcon('arrow') ?></a></form>
+  <img alt="Saved Cloudline postcard" hidden>
+  <nav aria-label="Postcards on this device"></nav>
+  <form method="dialog"><button>Back</button><button type="button" id="cl-keep" hidden>Keep here</button><a download="Cloudline.png">Download <?= $clIcon('arrow') ?></a></form>
+  <output aria-live="polite"></output>
 </dialog>
 <div class="cl-overlay" id="cl-overlay">
   <a href="#station" tabindex="-1" class="cl-shade" aria-label="Return to station"></a>
@@ -156,6 +224,9 @@ require __DIR__ . '/head.php';
     </div>
     <section id="journal" class="cl-sheet">
       <h2>Journal</h2>
+      <?php if ($clIssue): ?>
+      <a class="cl-relay cl-issue" href="<?= $BASE ?>/?issue=<?= $clE($clIssue) ?>#g-notes"><?= $clIcon('book') ?> Graphite · <?= $clIssueName ?> <time><?= $clE($clIssue) ?></time><?= $clIcon('out') ?></a>
+      <?php endif; ?>
       <div id="cl-atlas" class="cl-relay">
         <div class="cl-orbits" role="group" aria-label="Article map"></div>
         <div class="cl-entry"><small></small><a lang="zh-CN"></a><button type="button">Next signal <?= $clIcon('right') ?></button></div>
@@ -207,6 +278,14 @@ require __DIR__ . '/head.php';
         <a href="https://space.bilibili.com/629007860" rel="noopener" target="_blank">Bilibili</a>
         <a href="<?= $BASE ?>/feed.xml">RSS</a>
       </div>
+      <?php if ($clHonors): ?>
+      <h3>Honors</h3>
+      <ol class="cl-honors">
+        <?php foreach ($clHonors as $clHonor): ?>
+        <li><time><?= $clE($clHonor['date']) ?></time><span lang="zh-CN"><?= $clE($clHonor['title']) ?><small><?= $clE($clHonor['note'] ?? '') ?></small></span><b><?= $clE($clHonor['rank']) ?></b></li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endif; ?>
       <?php if ($friendsData): ?>
       <h3>Friends</h3>
       <div class="cl-links">
