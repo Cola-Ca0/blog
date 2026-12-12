@@ -1,6 +1,8 @@
 <?php
 // Public station, independent of the reader's saved Graphite / legacy scene.
 $clE = static fn($s): string => htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+$clLab = ($_GET['stop'] ?? '') === 'lab';
+$clLine = $BASE . '/?theme=cloudline';
 $clAsset = static fn(string $s): string => $BASE . '/' . $s . '?v=' . filemtime(__DIR__ . '/../' . $s);
 $clIcon = static function(string $name): string {
     $paths = [
@@ -30,17 +32,19 @@ foreach ($publishedAll as $item) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en" data-scene="cloudline">
+<html lang="en" data-scene="cloudline" data-stop="<?= $clLab ? 'lab' : 'station' ?>">
 <head>
 <?php
-$pageTitle = "Cola's security blog · Cloudline";
+$pageTitle = "Cola's security blog · Cloudline" . ($clLab ? ' · Relay 08' : '');
 $pageDesc = 'Ride the Cloudline. CTF, web security and personal notes by Cola_CaO.';
 $fonts = 'code';
 require __DIR__ . '/head.php';
 ?>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='26' rx='6' fill='%23dc4936'/%3E%3Cpath fill='%23fcf9ee' d='M6 6h9v9H6zm11 0h9v9h-9zM7 20h4v4H7zm14 0h4v4h-4z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="<?= $cssV('cloudline.css') ?>">
-<?php foreach (['mesh','train','world','gl','audio','station'] as $module): ?>
+<link rel="stylesheet" href="<?= $cssV('cloudline-lab.css') ?>">
+<link rel="stylesheet" href="<?= $cssV('cloudline-hash.css') ?>">
+<?php foreach (['mesh','train','world','desk','lab','gl','audio','hash','dispatch','station'] as $module): ?>
 <script defer src="<?= $clE($clAsset('js/cloudline-'.$module.'.js')) ?>"></script>
 <?php endforeach; ?>
 </head>
@@ -51,8 +55,9 @@ require __DIR__ . '/head.php';
   <div class="cl-sky" aria-hidden="true">
     <img src="<?= $clE($clAsset('assets/images/cloudline-sky.webp')) ?>" alt="">
     <img src="<?= $clE($clAsset('assets/images/cloudline-stars.webp')) ?>" alt="">
+    <img id="cl-city" src="<?= $clE($clAsset('assets/images/cloudline-relay.webp')) ?>" alt="">
   </div>
-  <div id="cl-print" role="img" aria-label="Red train at a hilltop station above the clouds" style="--day-art:url('<?= $clE($clAsset('assets/images/cloudline-station.webp')) ?>');--night-art:url('<?= $clE($clAsset('assets/images/cloudline-station-night.webp')) ?>')"></div>
+  <div id="cl-print" role="img" aria-label="Cloudline · Sky railway" style="--day-art:url('<?= $clE($clAsset('assets/images/cloudline-station.webp')) ?>');--night-art:url('<?= $clE($clAsset('assets/images/cloudline-station-night.webp')) ?>');--lab-art:url('<?= $clE($clAsset('assets/images/cloudline-lab.webp')) ?>')"></div>
   <canvas id="cl-world" tabindex="0" aria-label="Cloudline station. Drag or use arrow keys to orbit. Plus and minus zoom. Home resets the camera."></canvas>
   <header class="cl-bar">
     <a href="#station" class="cl-mark" aria-label="Cola_CaO · Home">
@@ -63,7 +68,7 @@ require __DIR__ . '/head.php';
       </svg>Cola_CaO
     </a>
     <nav aria-label="Main navigation" id="cl-nav">
-      <a href="#station" aria-current="page">Station</a>
+      <a href="#station" aria-current="page"><span class="cl-origin">Station</span><span class="cl-relay">Lab 08</span></a>
       <a href="#journal">Journal</a>
       <a href="#projects">Projects</a>
       <a href="#about">About</a>
@@ -83,23 +88,32 @@ require __DIR__ . '/head.php';
     </div>
   </header>
   <main class="cl-title">
-    <div class="cl-loc"><?= $clIcon('pin') ?>Hangzhou, CN <i></i> <time id="cl-time"><?= gmdate('H:i',time()+8*3600) ?></time></div>
-    <h1>Cloudline<svg class="cl-trail" aria-hidden="true" viewBox="0 0 180 90" fill="none">
+    <div class="cl-loc"><span class="cl-origin"><?= $clIcon('pin') ?>Hangzhou, CN</span><span class="cl-relay"><?= $clIcon('sound') ?>Cloudline / Lab</span><i></i><time id="cl-time"><?= gmdate('H:i',time()+8*3600) ?></time></div>
+    <h1 class="cl-origin">Cloudline<svg class="cl-trail" aria-hidden="true" viewBox="0 0 180 90" fill="none">
       <path d="M1 88C38 56 103 73 91 48S47 72 96 51Q120 40 135 23" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="5 6"/>
       <path d="m124 12 52-10-27 42-6-18 23-18-28 15zm18 17 3 10-6 4z" fill="currentColor"/>
     </svg></h1>
-    <p>Cola’s security blog</p>
+    <h1 class="cl-relay">Relay <em>08</em></h1>
+    <p class="cl-origin">Cola’s security blog</p>
+    <p class="cl-relay">Cola’s security lab</p>
     <div class="cl-actions">
-      <a href="#journal"><?= $clIcon('ticket') ?>Open journal</a>
-      <button data-trip title="Dispatch train 07 (T)"><?= $clIcon('train') ?><span>Depart</span></button>
+      <a class="cl-origin" href="#journal"><?= $clIcon('ticket') ?>Open journal</a>
+      <button class="cl-relay" id="cl-experiment" title="Open SHA-256 bit lab (H)"><svg class="cl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 5 18 3-9h4"/></svg>Bit lab</button>
+      <button class="cl-relay" id="cl-sign" title="Signed dispatch (D)"><svg class="cl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Sign</button>
+      <a class="cl-relay" id="cl-static-journal" href="#journal">Journal</a>
+      <a data-trip title="Ride train 07 (T)" href="<?= $clLine . ($clLab ? '' : '&amp;stop=lab') ?>"><?= $clIcon('train') ?><span class="cl-origin">To lab</span><span class="cl-relay">Ride back</span></a>
     </div>
   </main>
+  <div class="cl-journey" aria-live="polite">
+    <span>07</span><i></i><strong>Relay 08</strong>
+    <button id="cl-skip">Skip ride <?= $clIcon('arrow') ?></button>
+  </div>
   <div class="cl-controls">
     <div class="cl-hint"><?= $clIcon('orbit') ?><span>Drag to orbit</span><i></i><span>Scroll to zoom</span></div>
     <div class="cl-views">
       <div class="cl-switch">
         <button id="cl-back" aria-label="Previous camera"><?= $clIcon('left') ?></button>
-        <button id="cl-reset" title="Reset camera (Home)"><span>Platform</span></button>
+        <button id="cl-reset" title="Reset camera (Home)"><span><?= $clLab ? 'Lab deck' : 'Platform' ?></span></button>
         <button id="cl-next" aria-label="Next camera"><?= $clIcon('right') ?></button>
       </div>
       <button id="cl-shot" aria-label="Make a postcard" title="Make a postcard (P)"><?= $clIcon('camera') ?></button>
@@ -109,6 +123,26 @@ require __DIR__ . '/head.php';
   <div id="cl-tip" hidden></div>
   <output id="cl-status" aria-live="polite"></output>
 </div>
+<?php require __DIR__ . '/cloudline-hash.php'; ?>
+<dialog id="cl-dispatch" aria-labelledby="cd-title">
+  <header><span>RELAY 08 &nbsp; / &nbsp; ECDSA · P-256</span><button type="button" aria-label="Close dispatch"><?= $clIcon('close') ?></button></header>
+  <h2 id="cd-title">Signed dispatch</h2>
+  <p>Sign a message. Change one letter at the other end and check whether the signature still matches.</p>
+  <label for="cd-sender">01 &nbsp; Cloudline station</label>
+  <div class="cd-line">
+    <input id="cd-sender" type="text" maxlength="160" autocomplete="off" spellcheck="false" value="Last train leaves at 22:08.">
+    <button id="cd-sign" type="button">Sign <?= $clIcon('arrow') ?></button>
+  </div>
+  <div class="cd-wire"><i></i><span>Signature</span></div>
+  <code id="cd-seal">Waiting for a signed message…</code>
+  <label for="cd-receiver">02 &nbsp; Relay 08</label>
+  <div class="cd-line">
+    <input id="cd-receiver" type="text" maxlength="160" autocomplete="off" spellcheck="false" disabled placeholder="Received message">
+    <button type="button" id="cd-check" disabled>Verify <?= $clIcon('arrow') ?></button>
+  </div>
+  <output aria-live="polite">Sign the message to begin.</output>
+  <footer><span>Local simulation · No message leaves this tab</span><button id="cd-reset" type="button">Reset</button></footer>
+</dialog>
 <dialog id="cl-postcard" aria-label="Your postcard">
   <canvas aria-label="A souvenir from Cloudline"></canvas>
   <form method="dialog"><button>Back to station</button><a download="Cloudline.png">Save postcard <?= $clIcon('arrow') ?></a></form>
@@ -117,11 +151,15 @@ require __DIR__ . '/head.php';
   <a href="#station" tabindex="-1" class="cl-shade" aria-label="Return to station"></a>
   <div class="cl-drawer" role="region" aria-label="Station desk">
     <div class="cl-dhead">
-      <a href="#station" id="cl-close"><?= $clIcon('left') ?>Station</a>
+      <a href="#station" id="cl-close"><?= $clIcon('left') ?><span class="cl-origin">Station</span><span class="cl-relay">Lab</span></a>
       <nav aria-label="Explore"><a href="#journal">Journal</a><a href="#projects">Projects</a><a href="#about">About</a></nav>
     </div>
     <section id="journal" class="cl-sheet">
       <h2>Journal</h2>
+      <div id="cl-atlas" class="cl-relay">
+        <div class="cl-orbits" role="group" aria-label="Article map"></div>
+        <div class="cl-entry"><small></small><a lang="zh-CN"></a><button type="button">Next signal <?= $clIcon('right') ?></button></div>
+      </div>
       <label class="cl-search"><?= $clIcon('search') ?><input id="cl-search" type="search" placeholder="Search title, summary or tag…" aria-label="Search journal" autocomplete="off"></label>
       <div class="cl-groups" aria-label="Filter articles">
         <button aria-pressed="true" data-group="">All</button>
@@ -134,7 +172,7 @@ require __DIR__ . '/head.php';
         <?php foreach ($publishedAll as $p):
           $group=($p['collection'] ?? '') ?: ($p['category'] ?: 'Notes');
         ?>
-        <a href="<?= $BASE ?>/post/<?= rawurlencode($p['slug']) ?>?theme=cloudline" data-section="<?= $clE($group) ?>" data-key="<?= $clE(implode(' ', $p['tags'] ?? []).' '.$p['summary']) ?>">
+        <a href="<?= $BASE ?>/post/<?= rawurlencode($p['slug']) ?>?theme=cloudline<?= $clLab?'&amp;stop=lab':'' ?>" data-section="<?= $clE($group) ?>" data-key="<?= $clE(implode(' ', $p['tags'] ?? []).' '.$p['summary']) ?>">
           <small><?= $clE($group) ?> <time><?= $clE(substr($p['date'],0,10)) ?></time></small>
           <h3 lang="zh-CN"><?= $clE($p['title']) ?></h3>
           <?= $clIcon('arrow') ?>

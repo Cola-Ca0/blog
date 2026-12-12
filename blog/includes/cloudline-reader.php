@@ -1,8 +1,9 @@
 <?php
 /* Cloudline 阅读页。沿用公开文章目录及 graphite.js 的代码复制和章节高亮。 */
-$lineHome = $BASE . '/?theme=cloudline';
+$lineQuery = '?theme=cloudline' . (($_GET['stop'] ?? '') === 'lab' ? '&amp;stop=lab' : '');
+$lineHome = $BASE . '/' . $lineQuery;
 $linePost = static fn(array $item): string =>
-    $BASE . '/post/' . rawurlencode($item['slug']) . '?theme=cloudline';
+    $BASE . '/post/' . rawurlencode($item['slug']) . $lineQuery;
 ?>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='2' width='26' height='26' rx='6' fill='%23dc4936'/%3E%3Cpath fill='%23fcf9ee' d='M6 6h9v9H6zm11 0h9v9h-9zM7 20h4v4H7zm14 0h4v4h-4z'/%3E%3C/svg%3E">
 <script defer src="<?= $BASE ?>/js/cloudline-reader.js?v=<?= filemtime(__DIR__ . '/../js/cloudline-reader.js') ?>"></script>

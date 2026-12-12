@@ -34,7 +34,7 @@ html[data-scene="cloudline"] {
   & #cl-world:active { cursor:grabbing }
   & #cl-world:focus-visible { outline-offset:-5px }
   & #cl-print { position:absolute; z-index:-2; pointer-events:none; aspect-ratio:2080/1430; background:var(--day-art) center/contain no-repeat; width:min(72vw,100vh); left:68%; top:54%; transform:translate(-50%,-50%); mask-image:linear-gradient(90deg,transparent,#10364a 12%,#10364a 92%,transparent),linear-gradient(#10364a 89%,transparent); mask-composite:intersect }
-  &.cl-live #cl-print, &:not(.cl-live) :is(#cl-world,.cl-controls,[data-trip]) { display:none }
+  &.cl-live #cl-print, &:not(.cl-live) :is(#cl-world,.cl-controls) { display:none }
   & .cl-bar { position:absolute; z-index:4; inset:0 0 auto; padding:clamp(17px,3.9vh,54px) var(--cl-pad); display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none }
   & .cl-bar>* { pointer-events:auto }
   & .cl-mark { justify-self:start; display:flex; align-items:center; gap:11px; font:italic bold 27px/1.5 var(--cl-type); letter-spacing:-1px; padding-bottom:4px }

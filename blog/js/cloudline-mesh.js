@@ -15,6 +15,9 @@
   }
   var lit = {'#fff1af':1,'#ff6448':1,'#42839b':.61,'#72b6c7':.85,'#316078':.5,'#ffc663':1,'#ffe4a1':.92,'#85bdc1':.77,'#afdbd2':.99,'#5fc59a':1};
   var colors = Object.create(null);
+  // Values >1 are self-lit materials in Relay 08, independent of the sun.
+  ['#65fff1','#24dffa','#819aff','#ff699a','#ffb553','#edfaff','#bc8cff'].forEach(function(c){lit[c]=2;});
+  lit['#1759a0']=3;
   function colour(hex) {
     var n = parseInt(hex.slice(1),16);
     return colors[hex] = [(n>>16)/255,((n>>8)&255)/255,(n&255)/255,lit[hex] || 0];

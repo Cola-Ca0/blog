@@ -1,4 +1,4 @@
-/* Cloudline · 原创三拍子。仅在点播后合成，昼夜两版共用同一条时间线。 */
+/* Cloudline · 07 号站与 08 号实验室。点播后才合成，两个地点各自保留进度。 */
 (function () {
   'use strict';
 
@@ -20,8 +20,9 @@
     ['G',67,0,71,74,0,78], ['Gm',77,0,0,74,0,70], ['D',69,0,66,0,62,0], ['D',0,0,0,0,0,0]
   ];
 
-  var ctx, music, train, trainBuffer, playing = false, nightMode = false;
-  var tracks = [], position = 0, ticket = 0, active = 0;
+  var ctx, music, train, chime, arrivalBuffer, trainBuffers = [];
+  var playing = false, nightMode = false, labMode = false;
+  var tracks = [], positions = [0,0], ticket = 0, active = 0;
 
   // 波表只存一个周期。钢琴琴槌的亮音比琴弦主体衰减更快。
   function wave(partials) {
@@ -67,6 +68,12 @@
   }
 
   function pitch(key) { return 440 * Math.pow(2, (key - 69) / 12); }
+
+  function yieldFrame() {
+    return window.scheduler && window.scheduler.yield
+      ? window.scheduler.yield()
+      : new Promise(function (done) { setTimeout(done, 0); });
+  }
 
   function compose(dark) {
     var buf = ctx.createBuffer(2, Math.round(beat * 3 * score.length * rate), rate);
@@ -127,10 +134,7 @@
         air((n - score.length) / 2);
         if (n > score.length) return buf;
       }
-      var next = window.scheduler && window.scheduler.yield
-        ? window.scheduler.yield()
-        : new Promise(function (done) { setTimeout(done, 0); });
-      return next.then(function () { return batch(n + 2); });
+      return yieldFrame().then(function () { return batch(n + 2); });
     }
     if (!dark) [6.8,29.9,55.7].forEach(function (at, i) {
       var side = i === 1 ? .7 : -.62;
@@ -138,6 +142,58 @@
       tone(buf, flute, 1930, at + .26, .14, .04, .055, .006, side, -.24);
     });
     return batch(0);
+  }
+
+  // 08 · 低音、四声部合成器、八分音符主旋律。后半曲把星点般的琶音翻到高八度。
+  function laboratory() {
+    var lines = [
+      [38, [54,57,61,64], [0,69,73,0,76,0,74,73]],
+      [37, [52,57,59,64], [0,71,0,69,0,0,64,0]],
+      [35, [50,54,57,64], [0,69,73,0,76,0,78,0]],
+      [31, [50,54,57,59], [0,74,0,71,0,0,0,0]],
+      [42, [50,57,61,64], [69,0,73,74,0,0,69,0]],
+      [40, [52,55,59,62], [0,67,71,0,74,0,76,0]],
+      [42, [52,57,61,64], [73,0,0,69,0,66,0,0]],
+      [33, [50,55,59,64], [64,0,0,0,0,0,66,69]],
+      [43, [54,57,59,62], [71,0,74,0,78,0,76,0]],
+      [33, [52,57,61,66], [0,73,0,69,0,0,73,76]],
+      [42, [52,57,61,64], [81,0,0,76,0,73,0,0]],
+      [35, [50,54,57,61], [78,0,0,0,74,0,73,0]],
+      [40, [55,59,62,66], [0,71,74,0,78,0,76,74]],
+      [42, [50,57,61,64], [0,73,0,69,0,0,66,0]],
+      [43, [54,57,59,62], [67,0,71,0,74,0,69,0]],
+      [33, [52,57,59,62], [64,0,0,0,0,0,0,0]]
+    ];
+    var pulse = 60 / 72, buf = ctx.createBuffer(2, Math.round(rate * pulse * 4 * lines.length), rate);
+    var pad = wave([1,.19,.14,.024,.028]), glass = wave([1,.037,.014,.068,0,0,.012]);
+    var sub = wave([1,.28,.052]), lead = wave([1,.15,.026,.016]);
+    var pattern = [0,2,1,3,2,1,3,1];
+    function bar(n) {
+      var row = lines[n], t = n * pulse * 4, rise = n >= 8 && n < 15;
+      tone(buf, sub, pitch(row[0]), t, 3.64, .11, 2.15, .115, 0);
+      if (rise) tone(buf, sub, pitch(row[0] + 12), t + 2.5 * pulse, 1.32, .04, .42, .063, 0);
+      row[1].forEach(function (key, i) {
+        var hz = pitch(key), level = rise ? .031 : .026;
+        tone(buf, pad, hz * .997, t + i * .054, 4.22, .64, 2.16, level, -.64, .004);
+        tone(buf, pad, hz * 1.003, t + i * .042, 4.46, .83, 1.94, level, .64, -.003);
+      });
+      row[2].forEach(function (key, i) {
+        var at = t + i * pulse / 2;
+        if (i !== 5 && (n % 4 !== 3 || i < 4)) {
+          var note = row[1][pattern[i]] + (rise && i % 3 === 0 ? 24 : 12);
+          var pan = i % 2 ? .56 : -.56;
+          tone(buf, glass, pitch(note), at, 1.32, .019, .24, .036, pan);
+          tone(buf, glass, pitch(note), at + pulse * .375, 1.72, .04, .37, .012, -pan);
+        }
+        if (!key) return;
+        tone(buf, lead, pitch(key), at, 2.14, .076, .58, .116, -.08);
+        tone(buf, lead, pitch(key) * 1.004, at + .037, 1.96, .11, .68, .039, .24, -.005);
+        tone(buf, glass, pitch(key), at + pulse * .75, 1.75, .073, .41, .026, -.42);
+      });
+      if (n + 1 === lines.length) return buf;
+      return yieldFrame().then(function () { return bar(n + 1); });
+    }
+    return bar(0);
   }
 
   function departure() {
@@ -178,6 +234,7 @@
     level.gain.setTargetAtTime(volume, now, loop ? .12 : .008);
     source.onended = function () {
       if (train && train.source === source) train = null;
+      if (chime && chime.source === source) chime = null;
       active--;
       idle();
     };
@@ -190,13 +247,17 @@
     item.gain.setTargetAtTime(0, ctx.currentTime, fade / 6);
     item.source.stop(ctx.currentTime + fade);
   }
+  function remember() {
+    if (music) positions[music.room] = (ctx.currentTime - music.start) % music.source.buffer.duration;
+  }
   function pause() {
     playing = false;
     ticket++;
-    if (music) position = (ctx.currentTime - music.start) % music.source.buffer.duration;
+    remember();
     stop(music, .22);
     stop(train, .22);
-    music = train = null;
+    stop(chime, .22);
+    music = train = chime = null;
     idle();
   }
   function play(dark) {
@@ -207,13 +268,24 @@
       init();
       return ctx.resume().then(function () {
         if (ticket !== token) return;
-        var id = nightMode ? 1 : 0;
-        if (!tracks[id]) tracks[id] = compose(nightMode).catch(function (e) { tracks[id] = null; throw e; });
+        var id = labMode ? 2 : nightMode ? 1 : 0;
+        var room = labMode ? 1 : 0, volume = labMode && nightMode ? .46 : .66;
+        if (!tracks[id]) {
+          tracks[id] = (labMode ? laboratory() : compose(nightMode)).catch(function (e) {
+            tracks[id] = null;
+            throw e;
+          });
+        }
         return tracks[id].then(function (buf) {
-          if (ticket !== token || (music && music.source.buffer === buf)) return;
-          if (music) position = (ctx.currentTime - music.start) % buf.duration;
+          if (ticket !== token) return;
+          if (music && music.source.buffer === buf) {
+            music.gain.setTargetAtTime(volume, ctx.currentTime, .18);
+            return;
+          }
+          remember();
           stop(music, .72);
-          music = start(buf, true, position, .66);
+          music = start(buf, true, positions[room], volume);
+          music.room = room;
         });
       }).catch(function (e) {
         if (ticket === token) pause();
@@ -225,11 +297,38 @@
     nightMode = !!dark;
     return playing ? play(nightMode) : Promise.resolve();
   }
-  function depart() {
-    if (!playing || !music || train) return;
-    if (!trainBuffer) trainBuffer = departure();
-    train = start(trainBuffer, false, 0, nightMode ? .44 : .68);
+  function lab(inside) {
+    labMode = !!inside;
+    return playing ? play(nightMode) : Promise.resolve();
+  }
+  function depart(reverse) {
+    var direction = reverse ? 1 : 0;
+    if (!playing || !music || (train && train.direction === direction)) return;
+    if (!trainBuffers[0]) trainBuffers[0] = departure();
+    if (reverse && !trainBuffers[1]) {
+      var original = trainBuffers[0];
+      trainBuffers[1] = ctx.createBuffer(2, original.length, rate);
+      trainBuffers[1].copyToChannel(original.getChannelData(1), 0);
+      trainBuffers[1].copyToChannel(original.getChannelData(0), 1);
+    }
+    stop(train, .16);
+    train = start(trainBuffers[direction], false, 0, nightMode ? .44 : .68);
+    train.direction = direction;
+  }
+  function arrive() {
+    if (!playing || !music || chime) return;
+    if (!arrivalBuffer) {
+      arrivalBuffer = ctx.createBuffer(2, rate * 3, rate);
+      [78,76,74].forEach(function (key, i) {
+        var time = [.01,.25,.69][i];
+        tone(arrivalBuffer, flute, pitch(key), time, 2.25, .028, .48, .086, .15 - i * .15);
+        tone(arrivalBuffer, flute, pitch(key + 12), time, 1.76, .04, .32, .013, .13);
+      });
+    }
+    chime = start(arrivalBuffer, false, 0, nightMode ? .4 : .56);
   }
 
-  window.CloudlineAudio = { play: play, pause: pause, night: night, depart: depart };
+  window.CloudlineAudio = {
+    play: play, pause: pause, night: night, lab: lab, depart: depart, arrive: arrive
+  };
 }());
