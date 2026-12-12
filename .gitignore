@@ -4,6 +4,9 @@
 # Local-only Apache hardening (never deployed; online docroot is blog/)
 /.htaccess
 
+# Codex 沙箱 worktree (2026-12-12) — 独立分支 codex/blog 上的嵌套 git 仓库, 防 deploy.bat 的 add -A 捎带
+blog-codex/
+
 # Music files (large)
 blog/assets/music/*.mp3
 blog/assets/music/*.lrc

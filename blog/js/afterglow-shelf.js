@@ -70,7 +70,7 @@ window.afterglowShelf = function (deck) {
     url.searchParams.set('at', seconds);
     link = field.value = url.href;
     field.hidden = true;
-    status.textContent = 'Local playback · The link opens on this computer.';
+    status.textContent = 'The link opens at this moment.';
     var ctx = canvas.getContext('2d');
     var title = $('#af-track').textContent;
     var chapter = $('#af-frequency').textContent;
@@ -113,7 +113,7 @@ window.afterglowShelf = function (deck) {
     function manual() {
       field.hidden = false;
       field.select();
-      status.textContent = 'Select and copy this local link.';
+      status.textContent = 'Select and copy this link.';
     }
     if (!navigator.clipboard) return manual();
     navigator.clipboard.writeText(link).then(function () { status.textContent = 'Link copied.'; }, manual);

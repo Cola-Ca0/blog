@@ -48,28 +48,29 @@ $afThumb = static function (string $tile, bool $qctf = false) use ($afE, $afAsse
     <?php
 };
 // 每盘磁带是一条连续音轨。请求参数只用于页面选曲，不参与磁盘路径拼接。
+// 线上只登记正式发布范围（编号 1 与 2）；本机额外登记 Demo 做版本对照，线上永不登记。
 $afTapes = [];
-if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
-    && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')) {
-    foreach ([1 => '', 'demo' => '-02-demo', 2 => '-02'] as $afNo => $afSuffix) {
-        $afStem = 'assets/music/afterglow-mixtape' . $afSuffix;
-        $afCuePath = __DIR__ . '/../' . $afStem . '.json';
-        if (!is_file(__DIR__ . '/../' . $afStem . '.mp3') || !is_file($afCuePath)) continue;
-        $afCues = jsonFileRead($afCuePath)['chapters'] ?? [];
-        if (!is_array($afCues) || !$afCues || !array_is_list($afCues)) continue;
-        $afLast = -1;
-        foreach ($afCues as $cue) {
-            if (!is_numeric($cue['at'] ?? null) || !is_finite((float) $cue['at'])
-                || $cue['at'] <= $afLast || ($afLast < 0 && $cue['at'] != 0)
-                || !is_string($cue['title'] ?? null)
-                || !in_array($cue['scene'] ?? null, ['dusk','night','morning','sideb'], true)) {
-                continue 2;
-            }
-            $afLast = $cue['at'];
+$afLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+    && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '');
+$afRegistry = $afLocal ? [1 => '', 'demo' => '-02-demo', 2 => '-02'] : [1 => '', 2 => '-02'];
+foreach ($afRegistry as $afNo => $afSuffix) {
+    $afStem = 'assets/music/afterglow-mixtape' . $afSuffix;
+    $afCuePath = __DIR__ . '/../' . $afStem . '.json';
+    if (!is_file(__DIR__ . '/../' . $afStem . '.mp3') || !is_file($afCuePath)) continue;
+    $afCues = jsonFileRead($afCuePath)['chapters'] ?? [];
+    if (!is_array($afCues) || !$afCues || !array_is_list($afCues)) continue;
+    $afLast = -1;
+    foreach ($afCues as $cue) {
+        if (!is_numeric($cue['at'] ?? null) || !is_finite((float) $cue['at'])
+            || $cue['at'] <= $afLast || ($afLast < 0 && $cue['at'] != 0)
+            || !is_string($cue['title'] ?? null)
+            || !in_array($cue['scene'] ?? null, ['dusk','night','morning','sideb'], true)) {
+            continue 2;
         }
-        $afTapes[$afNo] = ['audio' => $afAsset($afStem . '.mp3'), 'chapters' => $afCues,
-            'date' => gmdate('Y.m.d', filemtime(__DIR__ . '/../' . $afStem . '.mp3') + 28800)];
+        $afLast = $cue['at'];
     }
+    $afTapes[$afNo] = ['audio' => $afAsset($afStem . '.mp3'), 'chapters' => $afCues,
+        'date' => gmdate('Y.m.d', filemtime(__DIR__ . '/../' . $afStem . '.mp3') + 28800)];
 }
 ?>
 <!DOCTYPE html>

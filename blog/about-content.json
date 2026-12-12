@@ -6,12 +6,12 @@
     "skills": [
         {
             "name": "Python",
-            "level": 75,
+            "level": 80,
             "icon": "🐍"
         },
         {
             "name": "C/C++",
-            "level": 30,
+            "level": 34,
             "icon": "⚙️"
         },
         {
@@ -21,12 +21,12 @@
         },
         {
             "name": "PHP",
-            "level": 40,
+            "level": 44,
             "icon": "🐘"
         },
         {
             "name": "Web Security",
-            "level": 30,
+            "level": 32,
             "icon": "🛡️"
         },
         {
@@ -48,7 +48,7 @@
         },
         {
             "name": "SQL",
-            "level": 10,
+            "level": 16,
             "icon": "◇"
         }
     ],

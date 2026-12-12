@@ -51,7 +51,7 @@ $afLabels = [
     <button type="button" data-dismiss aria-label="Close postcard"><?= $afIcon('cross') ?></button>
   </header>
   <canvas width="1200" height="630" role="img"></canvas>
-  <div class="as-actions"><button type="button" id="af-save-art">Save PNG</button><button type="button" id="af-copy-cue">Copy local link</button></div>
+  <div class="as-actions"><button type="button" id="af-save-art">Save PNG</button><button type="button" id="af-copy-cue">Copy link</button></div>
   <p role="status"></p>
   <input type="text" aria-label="Link to this moment" readonly hidden>
 </dialog>
