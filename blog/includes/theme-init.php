@@ -12,24 +12,33 @@
 ?><script>
 (function() {
   var html = document.documentElement;
+  // 同源的多层本地预览单独保存主题，正式域名、根路径及原单层站点沿用旧键。
+  var base = <?= json_encode($BASE, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+  var prefix = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && base.split('/').length > 2 ? base + ':' : '';
+  function readPref(key) {
+    try { return localStorage.getItem(prefix + key); } catch (err) { return null; }
+  }
+  function writePref(key, value) {
+    try { localStorage.setItem(prefix + key, value); } catch (err) { /* 仍允许页内切换 */ }
+  }
   var SCENES = ['deepsea', 'daylight', 'rain'];
   var SCENE_NAMES = { deepsea: '深海', daylight: '浅海', rain: '雨窗', lain: 'Phosphor', graphite: '石墨' };
 
   /* 主主题迁移: 老访客的 scene 可能是 deepsea/daylight/rain。
      只在主题版本号变化时强制切到 graphite 一次, 之后尊重用户选择。 */
   var THEME_VERSION = 'graphite-1';
-  var saved = localStorage.getItem('scene');
-  if (localStorage.getItem('themeVersion') !== THEME_VERSION) {
-    localStorage.setItem('themeVersion', THEME_VERSION);
+  var saved = readPref('scene');
+  if (readPref('themeVersion') !== THEME_VERSION) {
+    writePref('themeVersion', THEME_VERSION);
     saved = 'graphite';
-    localStorage.setItem('scene', saved);
+    writePref('scene', saved);
   }
   if (saved !== 'graphite' && saved !== 'lain' && SCENES.indexOf(saved) === -1) {
     saved = 'graphite';
-    localStorage.setItem('scene', saved);
+    writePref('scene', saved);
   }
 
-  var mode = localStorage.getItem('graphiteMode');
+  var mode = readPref('graphiteMode');
   html.setAttribute('data-g', mode === 'light' ? 'light' : 'dark');
 
   html.setAttribute('data-scene', saved);
@@ -64,7 +73,7 @@
 
   function setMode(m) {
     html.setAttribute('data-g', m === 'light' ? 'light' : 'dark');
-    localStorage.setItem('graphiteMode', m === 'light' ? 'light' : 'dark');
+    writePref('graphiteMode', m === 'light' ? 'light' : 'dark');
     var btns = document.querySelectorAll('.g-mode button');
     for (var i = 0; i < btns.length; i++) {
       btns[i].setAttribute('aria-pressed', String(btns[i].getAttribute('data-g-mode') === m));
@@ -78,7 +87,7 @@
   function applyScene(s) {
     if (s !== 'graphite' && s !== 'lain' && SCENES.indexOf(s) === -1) s = 'graphite';
     html.setAttribute('data-scene', s);
-    localStorage.setItem('scene', s);
+    writePref('scene', s);
     if (s === 'daylight' || s === 'rain') html.setAttribute('data-theme', 'light');
     else html.removeAttribute('data-theme');
     if (s === 'lain') loadLainFont();
@@ -121,7 +130,7 @@
       return;
     }
     if (cur === 'lain') {
-      var back = localStorage.getItem('lainReturn');
+      var back = readPref('lainReturn');
       if (!back || back === 'lain' || SCENES.indexOf(back) === -1) back = 'graphite';
       applyScene(back);
       return;
@@ -132,7 +141,7 @@
   /* 口令解锁 Lain: 从任何场景进入, 退出时回到解锁前场景 */
   window.unlockLain = function() {
     var cur = html.getAttribute('data-scene') || 'graphite';
-    if (cur !== 'lain') localStorage.setItem('lainReturn', cur);
+    if (cur !== 'lain') writePref('lainReturn', cur);
     applyScene('lain');
   };
 

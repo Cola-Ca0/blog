@@ -17,6 +17,10 @@ $gHonors = is_array($gHonorsData) && array_is_list($gHonorsData)
     )) : [];
 /* 荣誉按时间倒序；YYYY-MM 可直接字符串比较。 */
 usort($gHonors, static fn(array $a, array $b): int => strcmp($b['date'], $a['date']));
+if ($gNavContext === 'home') {
+    require __DIR__ . '/folio-nav.php';
+    return;
+}
 ?>
 <header class="g-bar">
   <div class="g-bar-in">

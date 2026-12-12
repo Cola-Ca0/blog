@@ -180,168 +180,12 @@ html[data-scene="graphite"] .g-sr-empty{ margin:0; padding:12px; font-size:.8rem
 html[data-scene="graphite"] .g-main{ max-width:var(--g-wrap); margin:0 auto; padding:0 28px 24px; }
 
 /* 锚点避开 58px 粘性顶栏 */
-html[data-scene="graphite"] .g-masthead,
+/* 首页封面和目录由 folio.css 负责 */
 html[data-scene="graphite"] .g-sec,
 html[data-scene="graphite"] .g-article h2,
 html[data-scene="graphite"] .g-article h3{ scroll-margin-top:76px; }
 
-/* ---------- 首页报头 ---------- */
-html[data-scene="graphite"] .g-masthead{
-  display:grid; grid-template-columns:minmax(0,1fr) 384px; gap:60px; align-items:start;
-  padding:72px 0 54px; border-bottom:1px solid var(--g-rule-soft);
-}
-html[data-scene="graphite"] .g-masthead h1{
-  margin:0 0 22px; max-width:20ch;
-  font-family:var(--g-font-display); font-weight:600;
-  font-size:clamp(2.3rem,5.2vw,3.3rem); line-height:1.18; letter-spacing:.005em; text-wrap:balance;
-}
-html[data-scene="graphite"] .g-lede{
-  margin:0; max-width:24em; color:var(--g-ink-2);
-  font-family:var(--g-font-display); font-size:1.08rem; line-height:1.9; letter-spacing:.005em;
-}
-html[data-scene="graphite"] .g-lede + .g-lede{ margin-top:14px; }
-html[data-scene="graphite"] .g-attr{
-  margin:10px 0 0; font:500 10.5px/1.6 var(--g-font-mono);
-  letter-spacing:.06em; color:var(--g-ink-3);
-}
-html[data-scene="graphite"] .g-lede em{ font-style:normal; color:var(--g-ink); }
-html[data-scene="graphite"] .g-links{
-  display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:26px;
-  font:500 11.5px/1.6 var(--g-font-mono); color:var(--g-ink-3);
-}
-html[data-scene="graphite"] .g-links a:hover{ color:var(--g-accent); }
-html[data-scene="graphite"] .g-links a::after{ content:" ↗"; color:var(--g-ink-3); }
-html[data-scene="graphite"] .g-links a.mail::after{ content:""; }
-
-html[data-scene="graphite"] .g-spotlight{ padding-left:32px; border-left:1px solid var(--g-rule-soft); }
-html[data-scene="graphite"] .g-spotlight .label{
-  margin:0 0 16px; padding-bottom:9px; border-bottom:1px solid var(--g-rule-soft);
-  font:500 10.5px/1.5 var(--g-font-mono); letter-spacing:.06em; color:var(--g-ink-3);
-}
-html[data-scene="graphite"] .g-spotlight h2{
-  margin:0 0 12px; font-family:var(--g-font-display); font-size:1.68rem; font-weight:600;
-  line-height:1.42; letter-spacing:.005em;
-}
-html[data-scene="graphite"] .g-spotlight:hover h2{ color:var(--g-accent); }
-html[data-scene="graphite"] .g-spotlight p{ margin:0 0 14px; font-size:.9rem; line-height:1.9; color:var(--g-ink-2); }
-html[data-scene="graphite"] .g-spotlight .g-spot-foot{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:0; }
-html[data-scene="graphite"] .g-spotlight .g-meta{ font:500 10.5px/1.6 var(--g-font-mono); color:var(--g-meta); }
-html[data-scene="graphite"] .g-spotlight .g-more{ font:500 10.5px/1.6 var(--g-font-mono); color:var(--g-ink-3); }
-html[data-scene="graphite"] .g-spotlight:hover .g-more{ color:var(--g-accent); }
-
-/* 报头：暖灰纸面与灰绿分区；深浅档共用字阶与留白。 */
-html[data-scene="graphite"] .g-home .g-masthead{
-  --g-mast-paper:#1e2320;
-  --g-mast-panel:#28322b;
-  --g-mast-meta:var(--g-meta);
-  gap:48px;
-  padding:80px 32px 64px;
-  background:var(--g-mast-paper);
-  border-bottom:0;
-}
-html[data-scene="graphite"][data-g="light"] .g-home .g-masthead{
-  --g-mast-paper:#f4efe4;
-  --g-mast-panel:#e6ebdf;
-  --g-mast-meta:#7a5b30;
-}
-html[data-scene="graphite"] .g-home .g-masthead h1{
-  margin-bottom:32px;
-  font-size:clamp(2.5rem,4.2vw,3.5rem);
-  font-weight:500;
-  line-height:1.2;
-  letter-spacing:-.02em;
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-lede{
-  max-width:28em;
-  font-size:1.25rem;
-  line-height:1.8;
-  letter-spacing:0;
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-lede em{ color:inherit; }
-html[data-scene="graphite"] .g-home .g-masthead .g-attr{
-  margin-top:16px;
-  font-size:11px;
-  line-height:1.8;
-  letter-spacing:.03em;
-  color:var(--g-meta);
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-links{
-  margin-top:32px;
-  gap:8px 24px;
-  line-height:1.8;
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-links a:is(:hover,:focus-visible){
-  color:var(--g-accent);
-  text-decoration:underline;
-  text-underline-offset:4px;
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight{
-  position:relative;
-  padding:24px;
-  background:var(--g-mast-panel);
-  border:0;
-}
-/* 仅在选中主推文章入口时描亮顶边；减少动态效果时沿用静态终点。 */
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight::before{
-  content:""; position:absolute; inset:0 0 auto; height:1px;
-  background:var(--g-accent); pointer-events:none;
-  transform:scaleX(0); transform-origin:left center;
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight:focus-visible::before{ transform:scaleX(1); }
-@media (hover:hover){
-  html[data-scene="graphite"] .g-home .g-masthead .g-spotlight:hover::before{ transform:scaleX(1); }
-}
-@media (prefers-reduced-motion:no-preference){
-  html[data-scene="graphite"] .g-home .g-masthead .g-spotlight:is(:hover,:focus-visible)::before{
-    transition:transform 440ms var(--g-ease);
-  }
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight .g-more{ color:var(--g-ink-2); }
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight .g-meta{ color:var(--g-mast-meta); }
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight .label{
-  margin-bottom:24px;
-  padding-bottom:0;
-  border-bottom:0;
-  letter-spacing:.08em;
-  color:var(--g-mast-meta);
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight h2{
-  margin-bottom:16px;
-  font-size:1.75rem;
-  line-height:1.5;
-  font-weight:500;
-}
-html[data-scene="graphite"] .g-home .g-masthead .g-spotlight:is(:hover,:focus-visible) h2{
-  color:var(--g-accent);
-  text-decoration:underline;
-  text-decoration-thickness:1px;
-  text-underline-offset:6px;
-}
-
-/* ---------- 区块 ---------- */
-html[data-scene="graphite"] .g-sec{ padding-top:54px; }
-html[data-scene="graphite"] .g-sec-head{ display:flex; align-items:baseline; gap:14px; }
-html[data-scene="graphite"] .g-sec-head h2{
-  margin:0; font:600 11px/1 var(--g-font-mono); letter-spacing:.18em; text-transform:uppercase; color:var(--g-ink-2);
-}
-html[data-scene="graphite"] .g-sec-head .g-rule{ flex:1; height:1px; background:var(--g-rule-soft); }
-html[data-scene="graphite"] .g-sec-head .g-count{ font:500 11px/1 var(--g-font-mono); color:var(--g-meta); letter-spacing:.04em; }
-
-/* ---------- 记录账本 ---------- */
 html[data-scene="graphite"] .g-ledger{ margin-top:12px; border-top:1px solid var(--g-rule-soft); }
-html[data-scene="graphite"] .g-row{
-  display:grid; align-items:baseline; column-gap:20px;
-  grid-template-columns:58px 92px minmax(0,1fr) auto;
-  grid-template-areas:"no date title cat";
-  padding:16px 10px; border-bottom:1px solid var(--g-rule-soft);
-}
-html[data-scene="graphite"] .g-row:hover{ background:var(--g-hover); }
-html[data-scene="graphite"] .g-row .g-no{ grid-area:no; font:500 11px/1.6 var(--g-font-mono); color:var(--g-accent); opacity:.85; letter-spacing:.03em; }
-html[data-scene="graphite"] .g-row time{ grid-area:date; font:500 11.5px/1.6 var(--g-font-mono); color:var(--g-ink-3); }
-html[data-scene="graphite"] .g-row h3{ grid-area:title; margin:0; font:500 1rem/1.55 var(--g-font-body); color:var(--g-ink); }
-html[data-scene="graphite"] .g-row:hover h3{ color:var(--g-accent); }
-html[data-scene="graphite"] .g-row .g-cat{ grid-area:cat; font:500 10.5px/1.6 var(--g-font-mono); letter-spacing:.08em; text-transform:uppercase; color:var(--g-meta); }
-
 /* ---------- 荣誉账本 ---------- */
 html[data-scene="graphite"] .g-home .g-honors{ margin:12px 0 0; padding:0; list-style:none; }
 html[data-scene="graphite"] .g-home .g-honor-row{
@@ -355,16 +199,7 @@ html[data-scene="graphite"] .g-home .g-honor-body h3{ margin:0; font:500 1rem/1.
 html[data-scene="graphite"] .g-home .g-honor-note{ margin:4px 0 0; font-size:.86rem; line-height:1.8; color:var(--g-ink-2); }
 html[data-scene="graphite"] .g-home .g-honor-rank{ grid-area:rank; font:500 .82rem/1.6 var(--g-font-body); color:var(--g-meta); }
 
-/* ---------- 专题 / 项目 / 关于 ---------- */
-html[data-scene="graphite"] .g-topic{
-  display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:32px;
-  padding:24px 10px; border-top:1px solid var(--g-rule-soft); border-bottom:1px solid var(--g-rule-soft);
-}
-html[data-scene="graphite"] .g-topic h3{ margin:0; font-family:var(--g-font-display); font-size:1.22rem; font-weight:600; line-height:1.4; }
-html[data-scene="graphite"] .g-topic:hover h3{ color:var(--g-accent); }
-html[data-scene="graphite"] .g-topic p{ margin:7px 0 0; max-width:58ch; color:var(--g-ink-2); font-size:.88rem; line-height:1.8; }
-html[data-scene="graphite"] .g-topic .g-meta{ align-self:center; text-align:right; font:500 11px/1.9 var(--g-font-mono); color:var(--g-ink-3); white-space:nowrap; }
-
+/* ---------- 项目 / 关于 ---------- */
 html[data-scene="graphite"] .g-work{
   display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:32px;
   padding:18px 10px; border-bottom:1px solid var(--g-rule-soft);
@@ -646,21 +481,15 @@ html[data-scene="graphite"] .g-art-back:hover{ color:var(--g-accent); }
 /* ---------- 交互微过渡：只反馈状态，不移动布局 ---------- */
 html[data-scene="graphite"] :is(.g-home,.g-post) :is(
   .g-nav a,.g-actions button,.g-login,.g-old,.g-search input,.g-sr-item,
-  .g-links a,.g-spotlight,.g-row,.g-topic,.g-work,.g-contact a,.g-foot a,
+  .g-work,.g-contact a,.g-foot a,
   .g-friend,.g-friend-name,.g-friend-arrow,
   .g-toc a,.g-article a,.g-art-nav a,.g-art-back,
-  .g-spotlight h2,.g-spotlight .g-more,.g-row h3,.g-topic h3,.g-work h3,.g-art-nav b
+  .g-work h3,.g-art-nav b
 ){
   transition-property:color,background-color,border-color,text-decoration-color,opacity;
   transition-duration:var(--g-dur);
   transition-timing-function:var(--g-ease);
 }
-/* 报头一次入场：.js 由 head 内联脚本在 CSS 之前挂上；无 JS 不触发，默认可见。 */
-html.js[data-scene="graphite"] .g-home .g-masthead > .g-mast-copy,
-html.js[data-scene="graphite"] .g-home .g-masthead > .g-spotlight{
-  animation:g-mast-in 440ms var(--g-ease) both;
-}
-html.js[data-scene="graphite"] .g-home .g-masthead > .g-spotlight{ animation-delay:60ms; }
 @keyframes g-mast-in{
   from{ opacity:0; transform:translateY(8px); }
   to{ opacity:1; transform:none; }
@@ -690,20 +519,6 @@ html[data-scene="graphite"]:has(.g-mode button:is(:hover,:active,:focus-visible)
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width:899px){
-  html[data-scene="graphite"] .g-home .g-masthead{
-    grid-template-columns:1fr;
-    gap:32px;
-  }
-}
-@media (max-width:760px){
-  html[data-scene="graphite"] .g-home .g-masthead{
-    margin:0 -18px;
-    padding:48px 24px 40px;
-  }
-  html[data-scene="graphite"] .g-home .g-masthead h1{ font-size:2.5rem; }
-  html[data-scene="graphite"] .g-home .g-masthead .g-lede{ font-size:1.125rem; }
-}
 /* 阅读栏保持 820px；空间不足时目录按原有方式收起。 */
 @media (max-width:1215px){
   html[data-scene="graphite"] .g-post .g-art-layout{ grid-template-columns:minmax(0,var(--g-measure)); justify-content:center; }
@@ -743,23 +558,12 @@ html[data-scene="graphite"]:has(.g-mode button:is(:hover,:active,:focus-visible)
   html[data-scene="graphite"] .g-mode button{ padding:5px 7px; }
   html[data-scene="graphite"] .g-bar .g-old{ display:none; }
   html[data-scene="graphite"] .g-main{ padding:0 18px 20px; }
-  html[data-scene="graphite"] .g-masthead{ grid-template-columns:1fr; gap:28px; padding:48px 0 38px; }
-  html[data-scene="graphite"] .g-spotlight{ padding:24px 0 0; border-left:0; border-top:1px solid var(--g-rule-soft); }
-  html[data-scene="graphite"] .g-sec{ padding-top:44px; }
-  html[data-scene="graphite"] .g-row{
-    grid-template-columns:auto auto 1fr;
-    grid-template-areas:"no date cat" "title title title";
-    row-gap:6px; column-gap:14px; padding:14px 4px;
-  }
-  html[data-scene="graphite"] .g-row .g-cat{ justify-self:end; }
   html[data-scene="graphite"] .g-home .g-honor-row{
     grid-template-columns:minmax(0,1fr) auto;
     grid-template-areas:"date rank" "title title";
     row-gap:6px; column-gap:14px; padding:14px 4px;
   }
   html[data-scene="graphite"] .g-home .g-honor-rank{ text-align:right; }
-  html[data-scene="graphite"] .g-topic{ grid-template-columns:1fr; row-gap:10px; padding:20px 4px; }
-  html[data-scene="graphite"] .g-topic .g-meta{ text-align:left; }
   html[data-scene="graphite"] .g-work{ grid-template-columns:1fr; row-gap:6px; padding:16px 4px; }
   html[data-scene="graphite"] .g-work .g-meta{ text-align:left; }
   html[data-scene="graphite"] .g-home .g-work-illustrated{

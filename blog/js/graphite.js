@@ -97,8 +97,11 @@
   if (input && results) {
     var LAIN_FLAG = 'flag{1_L0v3_L@1n!!!}';
     var timer = null;
+    var requestId = 0;
 
     function close() {
+      clearTimeout(timer);
+      requestId++;
       results.innerHTML = '';
       results.classList.remove('is-open');
     }
@@ -112,17 +115,21 @@
       input.value = '';
       input.blur();
       close();
+      var dialog = input.closest('dialog');
+      if (dialog) dialog.close();
       if (window.unlockLain) window.unlockLain();
       window.scrollTo(0, 0);
       if (window.playLainBoot) window.playLainBoot();
       return true;
     }
     function search(q) {
+      var id = ++requestId;
       results.innerHTML = '<p class="g-sr-empty">Searching…</p>';
       results.classList.add('is-open');
       fetch(BASE + '/posts-api.php?action=search&q=' + encodeURIComponent(q))
         .then(function (r) { return r.json(); })
         .then(function (data) {
+          if (id !== requestId) return;
           if (!data.results || !data.results.length) {
             results.innerHTML = '<p class="g-sr-empty">No posts found</p>';
             return;
@@ -135,17 +142,19 @@
           }).join('');
         })
         .catch(function () {
+          if (id !== requestId) return;
           results.innerHTML = '<p class="g-sr-empty">Search failed</p>';
         });
     }
 
     input.addEventListener('input', function () {
-      clearTimeout(timer);
+      close();
       var q = input.value.trim();
       if (!q) { close(); return; }
       timer = setTimeout(function () { search(q); }, 250);
     });
     input.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
       if (e.key === 'Enter' && unlock(input.value.trim())) e.preventDefault();
       if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
     });

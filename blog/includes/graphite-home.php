@@ -1,43 +1,62 @@
 <?php
-/**
- * Graphite home — 石墨主主题首页 (2026-11-08)
- * 由 index.php 在 </body> 前 require; 复用 $publishedAll / $projectsData / $aboutJson / $friendsData。
- * 只在 html[data-scene="graphite"] 下显示 (graphite.css)。
- */
-$gCollection = isset($_GET['collection']) ? (string) $_GET['collection'] : '';
-$gCollMetaAll = json_decode((string) @file_get_contents(__DIR__ . '/../collections.json'), true) ?: [];
-$gCollMetaById = [];
-foreach ($gCollMetaAll as $gc) if (!empty($gc['id'])) $gCollMetaById[$gc['id']] = $gc;
-
-$gSingles = array_values(array_filter($publishedAll, fn($p) => ($p['collection'] ?? '') === ''));
-$gCollPosts = array_values(array_filter($publishedAll, fn($p) => ($p['collection'] ?? '') !== ''));
-
+/* Graphite 首页。期号由有公开文章的月份生成，散篇和合集使用同一批元数据。 */
+$gCollection = is_string($_GET['collection'] ?? null) ? $_GET['collection'] : '';
+$gCollMeta = [];
+foreach (jsonFileRead(__DIR__ . '/../collections.json') as $gc) {
+    if (!empty($gc['id'])) $gCollMeta[$gc['id']] = $gc;
+}
+$gMonths = $gCollections = $gSingles = [];
+foreach ($publishedAll as $p) {
+    $month = substr((string) $p['date'], 0, 7);
+    if (preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D', $month)) $gMonths[$month][] = $p;
+    $id = $p['collection'] ?? '';
+    if ($id === '') $gSingles[] = $p;
+    else $gCollections[$id][] = $p;
+}
+ksort($gMonths);
+$months = array_keys($gMonths) ?: [date('Y-m')];
+$issue = is_string($_GET['issue'] ?? null) && isset($gMonths[$_GET['issue']]) ? $_GET['issue'] : '';
+$edition = $issue ?: end($months);
+$pos = array_search($edition, $months, true);
+$issueNo = sprintf('%02X', $pos + 1);
+$issueUrl = static fn(int $i) => $BASE . '/?issue=' . $months[($i + count($months)) % count($months)];
+$issueDate = date('M Y', strtotime($edition . '-01'));
+$plates = [
+    ['cipher', 'The Cipher', '铜制密码轮与野花'],
+    ['chest', 'Capture the Flag', '从宝箱中溢出的软盘与一把钥匙'],
+    ['press', 'Keystrokes', '枫叶间的老式打字机'],
+    ['wired', 'Into the Wired', 'Gura 趴在老式显示器上，身后是银杏枝和架空电线'],
+];
+// 首页保持 Gura 封面。往期按月份装订，即使补录更早的文章也不会串图。
+[$plate, $caption, $alt] = $plates[match ($edition) {
+    '2026-09' => 0, '2026-10' => 1, '2026-11' => 2, default => 3,
+}];
+$isArchive = $gCollection !== '' || ($_GET['archive'] ?? '') === '1';
 if ($gCollection !== '') {
-    $gList = array_values(array_filter($publishedAll, fn($p) => ($p['collection'] ?? '') === $gCollection));
-    $gListTitle = $gCollMetaById[$gCollection]['title'] ?? $gCollection;
-    $gFeatured = null;
-    $gRest = $gList;
-    $gNoBase = 0;
-    $gNoTotal = count($gList);
+    $entries = $gCollections[$gCollection] ?? [];
+    $heading = $gCollMeta[$gCollection]['title'] ?? $gCollection;
+} elseif ($isArchive) {
+    $entries = $publishedAll;
+    $heading = '全部文章';
+} elseif ($issue !== '') {
+    $entries = $gMonths[$issue];
+    $heading = '本期文章';
 } else {
-    $gList = $gSingles;
-    $gListTitle = 'EARLIER WORKS';
-    $gFeatured = $gSingles[0] ?? null;
-    $gRest = array_slice($gSingles, 1, 10);
-    $gNoBase = 1;
-    $gNoTotal = count($gSingles);
+    $entries = array_slice($gSingles, 0, 5);
+    $heading = '最新文章';
 }
-
-$gColl = $gCollMetaAll[0] ?? null;
-$gCollCount = 0;
-$gCollLast = '';
-if ($gColl !== null) {
-    foreach ($gCollPosts as $cp) {
-        if (($cp['collection'] ?? '') !== ($gColl['id'] ?? '')) continue;
-        $gCollCount++;
-        if ($cp['date'] > $gCollLast) $gCollLast = $cp['date'];
+$topicFor = static function (array $post): string {
+    $category = trim($post['category'] ?? '') ?: '笔记';
+    if ($category === 'Thought') return '随笔';
+    if ($category === 'CTF' || $category === 'Security') {
+        foreach ($post['tags'] ?? [] as $tag) {
+            $key = strtolower($tag);
+            if (in_array($key, ['web', 'crypto', 'misc', 'web3'], true)) return ucfirst($key);
+        }
     }
-}
+    return $category;
+};
+$topics = array_count_values(array_map($topicFor, $entries));
 
 $gProjects = $projectsData;
 usort($gProjects, fn($a, $b) => strcmp((string) ($b['date'] ?? ''), (string) ($a['date'] ?? '')));
@@ -58,79 +77,106 @@ foreach ($gBioLines as $gBioLine) {
     $gBioHtml[] = str_contains($gBioLine, 'SUSCTF2026') ? '<strong>' . $gBioText . '</strong>' : $gBioText;
 }
 $gBioHtml = implode('<br>', $gBioHtml);
-$gLine = $heroLine ?? ['text' => '“Lay down your pieces. And let\'s begin OBJECT CREATION”', 'from' => 'world.execute(me)'];
-$gNo = function (int $i, int $total): string {
-    return sprintf('№ %03d', max(0, $total - $i));
-};
-?>
+$art = $BASE . '/assets/images/graphite/';
+$folioHeading = static function (string $title, string $sub, string $id) use ($gE): void { ?>
+    <h2 id="<?= $id ?>"><?= $gE($title) ?><small><?= $gE($sub) ?></small></h2>
+<?php }; ?>
 <div class="g-home">
   <?php $gNavContext = 'home'; require __DIR__ . '/graphite-nav.php'; ?>
   <main class="g-main">
-    <section class="g-masthead" id="g-top">
-      <div class="g-mast-copy">
-        <h1>Cola's security blog</h1>
-        <p class="g-lede"><em><?= $gE($gLine['text']) ?></em></p>
-        <p class="g-attr">— <?= $gE($gLine['from']) ?></p>
-        <p class="g-links">
-          <a class="mail" href="mailto:cola_ca0@qq.com">cola_ca0@qq.com</a>
-          <a href="https://github.com/Cola-Ca0">GitHub</a>
-          <a href="https://space.bilibili.com/629007860">Bilibili</a>
-        </p>
-      </div>
-      <?php if ($gFeatured !== null): ?>
-      <a class="g-spotlight" href="<?= $gE($BASE . '/post/' . $gFeatured['slug']) ?>">
-        <p class="label">LATEST WORK</p>
-        <h2><?= $gE($gFeatured['title']) ?></h2>
-        <p><?= $gE($gFeatured['summary']) ?></p>
-        <p class="g-spot-foot">
-          <span class="g-meta"><?= $gE($gD((string) $gFeatured['date'])) ?> · <?= $gE($gFeatured['category'] !== '' ? $gFeatured['category'] : '笔记') ?></span>
-          <span class="g-more">READ →</span>
-        </p>
-      </a>
-      <?php endif; ?>
-    </section>
-
-    <section class="g-sec" id="g-notes" aria-labelledby="g-notes-h">
-      <div class="g-sec-head">
-        <h2 id="g-notes-h"><?= $gE($gCollection !== '' ? $gListTitle : 'EARLIER WORKS') ?></h2><span class="g-rule"></span>
-        <span class="g-count"><?= count($gRest) ?> POSTS</span>
-      </div>
-      <?php if ($gCollection !== ''): ?>
-      <p style="margin:10px 0 0"><a class="g-art-back" href="<?= $BASE ?>/">← ALL WORKS</a></p>
-      <?php endif; ?>
-      <div class="g-ledger">
-        <?php foreach ($gRest as $i => $p): ?>
-        <a class="g-row" href="<?= $gE($BASE . '/post/' . $p['slug']) ?>">
-          <span class="g-no"><?= $gE($gNo($i + $gNoBase, $gNoTotal)) ?></span>
-          <time datetime="<?= $gE(substr((string) $p['date'], 0, 10)) ?>"><?= $gE($gD((string) $p['date'])) ?></time>
-          <h3><?= $gE($p['title']) ?></h3>
-          <span class="g-cat"><?= $gE($p['category'] !== '' ? $p['category'] : '笔记') ?></span>
-        </a>
-        <?php endforeach; ?>
-      </div>
-    </section>
-
-    <?php if ($gColl !== null && $gCollection === ''): ?>
-    <section class="g-sec" id="g-topics" aria-labelledby="g-topics-h">
-      <div class="g-sec-head">
-        <h2 id="g-topics-h">COLLECTIONS</h2><span class="g-rule"></span>
-        <span class="g-count"><?= $gCollCount ?> POSTS</span>
-      </div>
-      <a class="g-topic" href="<?= $BASE ?>/?collection=<?= urlencode((string) $gColl['id']) ?>">
-        <div>
-          <h3><?= $gE($gColl['title'] ?? $gColl['id']) ?></h3>
-          <p><?= $gE($gColl['description'] ?? '') ?></p>
+    <?php if (!$isArchive): ?>
+    <section class="f-cover" id="g-top" aria-label="期刊封面">
+      <div class="f-copy">
+        <div class="f-issue">
+          <a href="<?= $issueUrl($pos) ?>#g-notes" title="阅读本期">
+            <span class="f-star" aria-hidden="true">✳</span> ISSUE 0x<?= $issueNo ?>
+          </a>
+          <i></i><time datetime="<?= $edition ?>"><?= $issueDate ?></time>
         </div>
-        <span class="g-meta"><?= $gE($gCollLast !== '' ? $gD($gCollLast) : '') ?><br><?= $gCollCount ?> POSTS</span>
-      </a>
+        <h1 aria-label="Cola's security blog">Cola’s<br><em>security</em> blog</h1>
+        <p class="f-deck">网络安全学习笔记、CTF 题解与日常随笔。</p>
+        <div class="f-social">
+          <a href="https://github.com/Cola-Ca0" target="_blank" rel="noopener"><?= $icon('github') ?>GitHub</a>
+          <a href="mailto:cola_ca0@qq.com"><?= $icon('mail') ?>Email</a>
+          <a href="<?= $BASE ?>/feed.xml"><?= $icon('rss') ?>RSS</a>
+        </div>
+      </div>
+      <figure class="f-figure">
+        <div class="f-plate" style="--paper-art:url('<?= $art ?>wired-paper.webp')">
+          <button type="button" class="f-art f-print" data-plate="<?= $plate ?>" aria-pressed="false" aria-label="<?= $gE($alt) ?>，切换 ASCII 字符画" title="切换 ASCII 字符画 (A)" disabled>
+            <img src="<?= $art . ($plate === 'wired' ? 'wired' : 'plates') ?>.webp?v=2" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
+            <canvas aria-hidden="true" width="1200" height="800"></canvas>
+          </button>
+          <?php if ($plate === 'wired'): ?>
+            <button type="button" data-open="f-terminal" class="f-screen" aria-label="从显示器进入终端" title="进入终端 (Ctrl + K)"></button>
+          <?php endif; ?>
+        </div>
+        <figcaption>
+          <?php if (count($months) > 1): ?><a class="f-prev" href="<?= $issueUrl($pos - 1) ?>" aria-label="上一期" title="上一期 (←)"><?= $icon('arrow') ?></a><?php endif; ?>
+          <span><b>Fig. <?= sprintf('%02d', $pos + 1) ?></b> &nbsp;—&nbsp; <em><?= $caption ?></em></span>
+          <?php if (count($months) > 1): ?><a class="f-next" href="<?= $issueUrl($pos + 1) ?>" aria-label="下一期" title="下一期 (→)"><?= $icon('arrow') ?></a><?php endif; ?>
+        </figcaption>
+      </figure>
     </section>
+    <?php else: ?>
+    <div class="f-breadcrumb" id="g-top"><a href="<?= $BASE ?>/">← 返回首页</a> / <?= $gCollection !== '' ? '合集' : '归档' ?></div>
     <?php endif; ?>
 
+    <div class="f-index">
+      <section id="g-notes" aria-labelledby="g-notes-h">
+        <div class="f-heading">
+          <?php $folioHeading($heading, $isArchive ? 'ARCHIVE' : 'WRITINGS', 'g-notes-h'); ?>
+          <?php if (!$isArchive || $gCollection !== ''): ?>
+          <a href="<?= $BASE ?>/?archive=1">全部文章 <?= $icon('arrow') ?></a>
+          <?php else: ?><span><?= count($entries) ?> 篇</span><?php endif; ?>
+        </div>
+        <?php if (count($topics) > 1 && ($isArchive || $issue)): ?>
+        <div class="f-filters" role="group" aria-label="按方向筛选">
+          <button type="button" data-topic="" aria-pressed="true">全部 <?= count($entries) ?></button>
+          <?php foreach ($topics as $topic => $n): ?>
+          <button type="button" data-topic="<?= $gE((string) $topic) ?>" aria-pressed="false"><?= $gE((string) $topic) ?> <?= $n ?></button>
+          <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+        <div class="f-list">
+          <?php foreach ($entries as $p): ?>
+          <a class="f-entry" data-topic="<?= $gE($topicFor($p)) ?>" href="<?= $gE($BASE . '/post/' . rawurlencode($p['slug'])) ?>">
+            <time datetime="<?= $gE(substr($p['date'], 0, 10)) ?>"><?= $gE($gD($p['date'])) ?></time>
+            <div><h3><?= $gE($p['title']) ?></h3>
+            <?php if (!$isArchive && empty($p['collection']) && $p['summary'] !== ''): ?><p><?= $gE($p['summary']) ?></p><?php endif; ?></div>
+            <span><?= $gE($topicFor($p)) ?></span><?= $icon('up') ?>
+          </a>
+          <?php endforeach; ?>
+          <?php if (!$entries): ?><p class="f-empty">这里暂时没有文章。<a href="<?= $BASE ?>/?archive=1">浏览全部文章 →</a></p><?php endif; ?>
+        </div>
+      </section>
+      <aside id="g-topics" aria-label="合集与往期">
+        <?php if ($gCollections): ?>
+        <div class="f-heading"><?php $folioHeading('专题合集', 'COLLECTIONS', 'g-topics-h'); ?></div>
+        <?php foreach ($gCollections as $id => $items): ?>
+        <a class="f-collection" href="<?= $BASE ?>/?collection=<?= rawurlencode((string) $id) ?>">
+          <span>
+            <?php $parts = explode(' · ', $gCollMeta[$id]['title'] ?? (string) $id, 2); ?>
+            <strong><?= $gE($parts[0]) ?></strong>
+            <small><?= isset($parts[1]) ? $gE($parts[1]) . ' · ' : '' ?><?= count($items) ?> 篇</small>
+            <?= $icon('arrow') ?>
+          </span>
+          <span class="f-print" data-plate="books"><img width="1536" height="1024" src="<?= $art ?>plates.webp?v=2" alt="" loading="lazy"></span>
+        </a>
+        <?php endforeach; endif; ?>
+        <div class="f-heading f-past"><?php $folioHeading('往期索引', 'ISSUES', 'f-issues-h'); ?></div>
+        <?php foreach (array_reverse($months, true) as $i => $month): ?>
+        <a class="f-month" href="<?= $issueUrl($i) ?>" <?= $issue === $month ? 'aria-current="page"' : '' ?>>
+          <span>0x<?= sprintf('%02X', $i + 1) ?></span>
+          <time datetime="<?= $month ?>"><?= str_replace('-', ' / ', $month) ?></time>
+          <small><?= count($gMonths[$month] ?? []) ?> 篇</small>
+        </a>
+        <?php endforeach; ?>
+      </aside>
+    </div>
     <?php if (count($gHonors) > 0): ?>
     <section class="g-sec" id="g-honors" aria-labelledby="g-honors-h">
-      <div class="g-sec-head">
-        <h2 id="g-honors-h">HONORS</h2><span class="g-rule"></span>
-      </div>
+      <div class="f-heading"><?php $folioHeading('竞赛荣誉', 'HONORS', 'g-honors-h'); ?></div>
       <ul class="g-ledger g-honors">
         <?php foreach ($gHonors as $honor): ?>
         <li class="g-honor-row">
@@ -149,10 +195,7 @@ $gNo = function (int $i, int $total): string {
     <?php endif; ?>
 
     <section class="g-sec" id="g-works" aria-labelledby="g-works-h">
-      <div class="g-sec-head">
-        <h2 id="g-works-h">PROJECTS</h2><span class="g-rule"></span>
-        <span class="g-count"><?= count($gProjects) ?> PROJECTS</span>
-      </div>
+      <div class="f-heading"><?php $folioHeading('个人项目', 'PROJECTS', 'g-works-h'); ?></div>
       <div>
         <?php foreach ($gProjects as $pj): ?>
         <?php
@@ -180,9 +223,7 @@ $gNo = function (int $i, int $total): string {
     </section>
 
     <section class="g-sec" id="g-about" aria-labelledby="g-about-h">
-      <div class="g-sec-head">
-        <h2 id="g-about-h">ABOUT</h2><span class="g-rule"></span>
-      </div>
+      <div class="f-heading"><?php $folioHeading('关于可乐', 'ABOUT', 'g-about-h'); ?></div>
       <div class="g-about-grid">
         <div>
           <p><?= $gBioHtml ?></p>
@@ -203,9 +244,7 @@ $gNo = function (int $i, int $total): string {
 
     <?php if (count($friendsData) > 0): ?>
     <section class="g-sec" id="g-friends" aria-labelledby="g-friends-h">
-      <div class="g-sec-head">
-        <h2 id="g-friends-h">FRIENDS</h2><span class="g-rule"></span>
-      </div>
+      <div class="f-heading"><?php $folioHeading('友链', 'FRIENDS', 'g-friends-h'); ?></div>
       <ul class="g-friends">
         <?php foreach ($friendsData as $friend): ?>
         <?php $gFriendDetail = trim($friend['desc'] ?? '') !== '' ? $friend['desc'] : (string) parse_url($friend['url'], PHP_URL_HOST); ?>
@@ -221,6 +260,15 @@ $gNo = function (int $i, int $total): string {
     </section>
     <?php endif; ?>
 
+    <div class="f-tail">
+      <p><?= $gE($heroLine['text']) ?> <small>― <?= $gE($heroLine['from']) ?></small></p>
+      <nav aria-label="账户">
+        <?php if (!empty($isAdmin)): ?><a href="<?= $BASE ?>/admin/editor.php">写文章</a><?php endif; ?>
+        <?php if (!empty($isLoggedIn)): ?><a href="<?= $BASE ?>/admin/account.php">账户</a>
+        <?php else: ?><a href="<?= $BASE ?>/login.php">登录</a><?php endif; ?>
+        <a href="#g-top">回到顶部 ↑</a>
+      </nav>
+    </div>
     <?php require __DIR__ . '/graphite-foot.php'; ?>
   </main>
 </div>

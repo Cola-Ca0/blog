@@ -57,6 +57,8 @@ $extraHead = '<meta property="og:title" content="Cola\'s security blog">
 <meta property="og:url" content="' . $SITE_URL . '/">';
 require __DIR__ . '/includes/head.php';
 ?>
+<link rel="stylesheet" href="<?= $cssV('folio.css') ?>">
+<script defer src="<?= $BASE ?>/js/folio.js?v=<?= filemtime(__DIR__ . '/js/folio.js') ?>"></script>
 <style>
 body {
   font-family: var(--font-body);
@@ -113,12 +115,23 @@ body {
 .hero-wallpaper .wallpaper-bg {
   position: absolute;
   inset: 0;
-  background-image: url('assets/images/wallpaper.jpg');
+  background-image: url('<?= $BASE ?>/assets/images/<?= is_file(__DIR__ . '/assets/images/wallpaper.jpg') ? 'wallpaper.jpg' : 'gallery/slide-01.jpg' ?>');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
   z-index: 0;
 }
+
+<?php if (!is_file(__DIR__ . '/assets/images/wallpaper-lain.png')): ?>
+html[data-scene="lain"] .hero-wallpaper .wallpaper-bg {
+  background-image: url('<?= $BASE ?>/assets/images/gallery/slide-04.jpg');
+}
+<?php endif; ?>
+<?php if (!is_file(__DIR__ . '/assets/images/my-avatar-lain.jpg')): ?>
+html[data-scene="lain"] .panel-avatar::before {
+  background-image: url('<?= $BASE ?>/assets/images/gallery/slide-06.jpg');
+}
+<?php endif; ?>
 
 /* Fallback gradient when no wallpaper */
 /* Only visible when wallpaper image fails to load or is missing */
