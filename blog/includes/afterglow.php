@@ -33,7 +33,7 @@ $afDusk = $afAsset('assets/images/afterglow-dusk.webp');
 $afTapes = [];
 if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
     && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')) {
-    foreach ([1 => '', 2 => '-02'] as $afNo => $afSuffix) {
+    foreach ([1 => '', 'demo' => '-02-demo', 2 => '-02'] as $afNo => $afSuffix) {
         $afStem = 'assets/music/afterglow-mixtape' . $afSuffix;
         $afCuePath = __DIR__ . '/../' . $afStem . '.json';
         if (!is_file(__DIR__ . '/../' . $afStem . '.mp3') || !is_file($afCuePath)) continue;
@@ -130,7 +130,7 @@ require __DIR__ . '/head.php';
               <span id="af-tape-name"></span>
               <select id="af-tapes" aria-label="Choose a tape"<?= count($afTapes) < 2 ? ' disabled' : '' ?>>
                 <?php foreach ($afTapes as $afNo => $afEntry): ?>
-                <option value="<?= $afNo ?>" data-audio="<?= $afE($afEntry['audio']) ?>" data-cues="<?= $afE(json_encode($afEntry['chapters'], JSON_UNESCAPED_UNICODE)) ?>"<?= $afNo === array_key_last($afTapes) ? ' selected' : '' ?>>Memory Tape <?= sprintf('%02d', $afNo) ?></option>
+                <option value="<?= $afNo ?>" data-audio="<?= $afE($afEntry['audio']) ?>" data-cues="<?= $afE(json_encode($afEntry['chapters'], JSON_UNESCAPED_UNICODE)) ?>"<?= $afNo === array_key_last($afTapes) ? ' selected' : '' ?>><?= $afNo === 'demo' ? 'Memory Tape 02 · Demo' : sprintf('Memory Tape %02d', $afNo) ?></option>
                 <?php endforeach; ?>
               </select>
             </span>

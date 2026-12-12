@@ -156,9 +156,16 @@
     prev.title = 'Previous ' + noun + ' (←)';
     next.title = 'Next ' + noun + ' (→)';
   }
-  // 换盘时各自记住播放位置。直到真正装入磁带，浏览器都不请求音频。
+  // 第一版的标题有 Sketch 后缀，Luv(sic) 的分隔符也不同。
+  function songName(label) {
+    return label.replace(/ · Sketch$/, '').replace(' · Pt.', ' Pt.');
+  }
+  // 跨盘时保留各自进度。同一盘对比新旧编曲时，从同一首的开头听。
   function loadTape() {
     if (activeTape === tapes.value) return;
+    var compare = (activeTape === '2' && tapes.value === 'demo') ||
+      (activeTape === 'demo' && tapes.value === '2');
+    var song = compare && chapters.options[chapter] ? songName(chapters.options[chapter].textContent) : '';
     if (activeTape) {
       positions[activeTape] = pendingCue !== null ? pendingCue : (recording.ended ? 0 : recording.currentTime);
       recording.pause();
@@ -166,10 +173,11 @@
     var selected = tapes.selectedOptions[0];
     activeTape = selected.value;
     pendingCue = positions[activeTape] || 0;
-    $('#af-tape-name').textContent = 'Tape ' + activeTape.padStart(2, '0');
+    $('#af-tape-name').textContent = activeTape === 'demo' ? 'Demo 02' : 'Tape ' + activeTape.padStart(2, '0');
     chapters.setAttribute('aria-label', selected.textContent + ' chapters');
     chapters.replaceChildren();
     JSON.parse(selected.dataset.cues).forEach(function (cue) {
+      if (song && songName(cue.title) === song) pendingCue = Number(cue.at);
       var option = new Option(cue.title, String(cue.at));
       option.dataset.scene = cue.scene;
       chapters.add(option);
