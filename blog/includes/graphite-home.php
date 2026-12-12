@@ -22,16 +22,13 @@ $pos = array_search($edition, $months, true);
 $issueNo = sprintf('%02X', $pos + 1);
 $issueUrl = static fn(int $i) => $BASE . '/?issue=' . $months[($i + count($months)) % count($months)];
 $issueDate = date('M Y', strtotime($edition . '-01'));
-$plates = [
-    ['cipher', 'The Cipher', 'A brass cipher cylinder beside wildflowers'],
-    ['chest', 'Capture the Flag', 'An open chest holding two floppy disks'],
-    ['press', 'Keystrokes', 'A vintage typewriter beside a maple sprig'],
-    ['wired', 'Into the Wired', 'Gura resting on a CRT monitor between a ginkgo sprig and a utility pole'],
-];
 // 首页保持 Gura 封面。往期按月份装订，即使补录更早的文章也不会串图。
-[$plate, $caption, $alt] = $plates[match ($edition) {
-    '2026-09' => 0, '2026-10' => 1, '2026-11' => 2, default => 3,
-}];
+[$plate, $caption, $alt] = match ($edition) {
+    '2026-09' => ['atri', 'ATRI', 'Atri from ATRI -My Dear Moments- reaching out above the waves'],
+    '2026-10' => ['philia', 'Philia', 'Philia from Stella of the End gazing at a star above her hands'],
+    '2026-11' => ['kotomi', 'Kotomi Ichinose', 'Kotomi Ichinose from CLANNAD looking up from an open book'],
+    default => ['wired', 'Into the Wired', 'Gura resting on a CRT monitor between a ginkgo sprig and a utility pole'],
+};
 $isArchive = $gCollection !== '' || ($_GET['archive'] ?? '') === '1';
 if ($gCollection !== '') {
     $entries = $gCollections[$gCollection] ?? [];
@@ -80,7 +77,6 @@ foreach ($gBioLines as $gBioLine) {
 $gBioHtml = implode('<br>', $gBioHtml);
 $artUrl = static fn(string $name): string => $BASE . '/assets/images/graphite/' . $name
     . '?v=' . filemtime(__DIR__ . '/../assets/images/graphite/' . $name);
-$cover = $plate === 'wired' ? 'wired' : 'plates';
 $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' articles');
 ?>
 <div class="g-home" lang="en">
@@ -110,9 +106,9 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
         </div>
       </div>
       <figure class="f-figure">
-        <div class="f-plate" style="--paper-art:url('<?= $gE($artUrl($cover . '-paper.webp')) ?>')">
+        <div class="f-plate"<?php if ($plate === 'wired'): ?> style="--paper-art:url('<?= $gE($artUrl('wired-paper.webp')) ?>')"<?php endif; ?>>
           <button type="button" class="f-art f-print" data-plate="<?= $plate ?>" aria-pressed="false" aria-label="<?= $gE($alt) ?>. Toggle ASCII art" title="Show ASCII art (A)" disabled>
-            <img src="<?= $gE($artUrl($cover . '.webp')) ?>" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
+            <img src="<?= $gE($artUrl($plate . '.webp')) ?>" width="1536" height="1024" alt="<?= $gE($alt) ?>" fetchpriority="high">
             <canvas aria-hidden="true" width="1200" height="800"></canvas>
           </button>
           <?php if ($plate === 'wired'): ?>
@@ -251,7 +247,7 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
             <dt>Bilibili</dt><dd><a href="https://space.bilibili.com/629007860" target="_blank" rel="noopener">629007860 ↗</a></dd>
           </dl>
           <figure class="g-about-portrait">
-            <img src="<?= $gE($artUrl('gura-portrait.webp')) ?>" width="1254" height="1254" alt="Gawr Gura in her shark hoodie" loading="lazy">
+            <img src="<?= $gE($artUrl('gura-sketch.webp')) ?>" width="640" height="640" alt="A sketch of Gawr Gura in her shark hoodie" loading="lazy">
             <figcaption><a href="https://hololive.hololivepro.com/en/talents/gawr-gura/" target="_blank" rel="noopener">Gawr Gura</a></figcaption>
           </figure>
         </div>
@@ -277,7 +273,6 @@ $articleCount = static fn(int $n): string => $n . ($n === 1 ? ' article' : ' art
     <?php endif; ?>
 
     <div class="f-tail">
-      <p><?= $gE($heroLine['text']) ?> <small>― <?= $gE($heroLine['from']) ?></small></p>
       <nav aria-label="Account">
         <?php if (!empty($isAdmin)): ?><a href="<?= $BASE ?>/admin/editor.php">New post</a><?php endif; ?>
         <?php if (!empty($isLoggedIn)): ?><a href="<?= $BASE ?>/admin/account.php">Account</a>

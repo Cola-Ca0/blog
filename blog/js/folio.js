@@ -88,16 +88,13 @@
   /* 图版按真实亮度排字。仅在第一次请求字符画或切换纸色时绘制。 */
   function drawPlate() {
     var image = art.querySelector('img');
-    var plate = art.dataset.plate;
-    var w = image.naturalWidth / (plate === 'wired' ? 1 : 2);
-    var h = image.naturalHeight / (plate === 'wired' ? 1 : 2);
     var sample = document.createElement('canvas');
     sample.width = 150;
     sample.height = 60;
     var read = sample.getContext('2d');
-    read.drawImage(image, plate === 'chest' ? w : 0, plate === 'cipher' ? h : 0, w, h, 0, 0, 150, 60);
-    var pixels = read.getImageData(0, 0, 150, 60).data;
     var canvas = art.querySelector('canvas');
+    read.drawImage(image, 0, 0, sample.width, sample.height);
+    var pixels = read.getImageData(0, 0, sample.width, sample.height).data;
     var ink = canvas.getContext('2d');
     ink.clearRect(0, 0, canvas.width, canvas.height);
     ink.fillStyle = getComputedStyle(home).getPropertyValue('--g-accent').trim();
@@ -106,7 +103,9 @@
     var glyphs = ' .:;~-+=ox*%8#@';
     for (var y = 0; y < sample.height; y++) {
       for (var x = 0; x < sample.width; x++) {
-        var light = pixels[(y * sample.width + x) * 4 + 1];
+        var i = (y * sample.width + x) * 4;
+        // 透明边缘按覆盖度取样，避免发丝和水花旁出现杂点。
+        var light = (.213 * pixels[i] + .715 * pixels[i + 1] + .072 * pixels[i + 2]) * pixels[i + 3] / 255;
         var g = Math.min(glyphs.length - 1, Math.max(0, Math.floor((light - 20) / 13)));
         if (!g) continue;
         ink.globalAlpha = Math.min(1, g / 10 + .32);

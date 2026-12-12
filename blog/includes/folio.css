@@ -61,11 +61,14 @@ html[data-scene="graphite"] .g-home {
   & .f-screen { position:absolute; left:30%; top:53%; width:30%; height:15%; border-radius:8px }
   & .f-screen:is(:hover,:focus-visible) { background:repeating-linear-gradient(transparent 0 3px,var(--g-accent-dim) 3px 4px); outline:1px solid var(--g-accent-dim) }
   & .f-art[aria-pressed=true] + .f-screen { display:none }
-  & .f-print { display:block; position:relative; width:100%; aspect-ratio:3/2; overflow:hidden; mix-blend-mode:var(--folio-ink) }
-  & .f-print img { display:block; position:absolute; width:200%; height:auto; top:0; left:0; filter:var(--folio-filter) }
-  & [data-plate="wired"] img { width:100% }
-  & [data-plate="chest"] img, & [data-plate="books"] img { left:-100% }
-  & [data-plate="cipher"] img, & [data-plate="books"] img { top:-100% }
+  & .f-print { display:block; position:relative; width:100%; aspect-ratio:3/2; overflow:hidden }
+  & .f-print img { display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain }
+  /* 透明人物稿保留原色。只有主封面与合集插图需要随纸色换版。 */
+  & :is([data-plate="wired"],[data-plate="books"]) {
+    mix-blend-mode:var(--folio-ink);
+    & img { filter:var(--folio-filter) }
+  }
+  & [data-plate="books"] img { inset:-100% auto auto -100%; width:200%; height:200% }
   & .f-art { cursor:crosshair; isolation:isolate; outline-offset:0 }
   & .f-art canvas { display:none; position:absolute; inset:0; width:100%; height:100% }
   & .f-art[aria-pressed="true"] canvas { display:block }
@@ -117,10 +120,7 @@ html[data-scene="graphite"] .g-home {
   & .g-sec { padding-top:64px; scroll-margin-top:var(--folio-bar) }
   & .g-work:first-child { border-top:1px solid var(--g-rule-soft) }
   & .g-about-grid { padding-top:0 }
-  & .f-tail { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; margin:62px 0 20px; gap:18px; color:var(--g-ink-2) }
-  & .f-tail p { font:400 18px/1.75 var(--folio-serif) }
-  & .f-tail small { color:var(--g-meta) }
-  & .f-tail nav { display:flex; gap:20px; font-size:13px }
+  & .f-tail nav { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px 20px; margin:24px 0 20px; color:var(--g-ink-2); font-size:13px }
   & .g-foot { margin-top:0; border-color:var(--g-rule) }
 }
 
@@ -129,8 +129,7 @@ html[data-scene="graphite"][data-g="light"] .g-home {
   --folio-sage:var(--g-accent);
   --folio-ink:multiply;
   --folio-filter:contrast(1.04);
-  /* 两版共用 img 的裁切位置，ASCII 仍取样原图。 */
-  & .f-print img { content:var(--paper-art) }
+  & .f-print img { content:var(--paper-art,normal) }
   & .f-mode svg:first-child { display:none }
 }
 html[data-scene="graphite"][data-g="dark"] .g-home .f-mode svg + svg { display:none }
