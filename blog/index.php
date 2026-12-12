@@ -28,6 +28,11 @@ $lainLatest = '';
 foreach ($publishedAll as $lp) { $ld = $lp['date'] ?? ''; if ($ld > $lainLatest) $lainLatest = $ld; }
 $projectsData = json_decode(file_exists(__DIR__ . '/projects.json') ? file_get_contents(__DIR__ . '/projects.json') : '[]', true) ?: [];
 $projectCount = count($projectsData);
+// Afterglow 是可分享的独立电台主题，不改写访客原来的场景偏好。
+if (($_GET['theme'] ?? '') === 'afterglow') {
+    require __DIR__ . '/includes/afterglow.php';
+    return;
+}
 $commentCount = 0;
 $commentDir = __DIR__ . '/data/comments/';
 if (is_dir($commentDir)) {

@@ -27,7 +27,7 @@ html[data-scene="graphite"] .g-home {
   & .f-nav a::after { content:""; position:absolute; height:2px; background:var(--g-accent); bottom:-1px; inset-inline:0; transform:scaleX(0); transition:transform var(--g-dur) var(--g-ease) }
   & .f-nav a:is([aria-current],:hover,:focus-visible)::after { transform:scaleX(1) }
   & .f-tools { display:flex; justify-self:end; gap:8px }
-  & .f-tools button, & .f-dialog button { display:inline-flex; align-items:center; justify-content:center; padding:0 8px; min-height:40px; font-size:16px; gap:10px }
+  & .f-tools :is(button,a), & .f-dialog button { display:inline-flex; align-items:center; justify-content:center; padding:0 8px; min-height:40px; font-size:16px; gap:10px }
   & .f-tools [data-open="f-find"]::after { content:""; width:1px; height:19px; margin-left:8px; background:var(--g-rule) }
   & kbd { font:400 12px/18px var(--g-font-mono); color:var(--g-ink-2); width:18px; border:1px solid var(--g-rule); border-radius:2px }
   & .f-tools button:hover kbd { border-color:currentColor; color:inherit }
@@ -237,7 +237,7 @@ html[data-scene="graphite"] .g-home:has(.f-mode:is(:hover,:active,:focus-visible
     & .f-heading a { gap:5px; font-size:12px }
     & .f-heading h2::before { font-size:14px }
     & .f-tools [data-open="f-find"]::after, & .f-tools kbd { display:none }
-    & .f-tools button { min-width:38px; padding:0 7px }
+    & .f-tools :is(button,a) { min-width:38px; padding:0 7px }
     & .f-tools { margin-right:-8px; gap:0 }
     & .f-collection { padding:16px }
     & .f-collection strong { font-size:18px }
@@ -257,7 +257,7 @@ html[data-scene="graphite"] .g-home:has(.f-mode:is(:hover,:active,:focus-visible
     & .f-logo svg { width:31px }
     & .f-nav { gap:4px 10px; padding-inline:12px }
     & .f-nav a { font-size:13px }
-    & .f-tools button { min-width:36px; padding:0 6px }
+    & .f-tools :is(button,a) { min-width:36px; padding:0 6px }
     & .f-figure figcaption { gap:2px }
   }
 }

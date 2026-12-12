@@ -45,6 +45,10 @@ $gReadMin = max(1, (int) ceil($gChars / 500));
 $gD = fn(string $s): string => str_replace('-', '.', substr($s, 0, 10));
 $gE = fn(?string $s): string => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 $gUpdated = !empty($post['updated']) ? (string) $post['updated'] : (string) $post['date'];
+if (!empty($afterglowReader)) {
+    require __DIR__ . '/afterglow-reader.php';
+    return;
+}
 ?>
 <div class="g-post">
   <div class="g-progress" aria-hidden="true"></div>

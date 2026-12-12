@@ -12,6 +12,7 @@
 ?><script>
 (function() {
   var html = document.documentElement;
+  if (html.getAttribute('data-scene') === 'afterglow') return;
   // 同源的多层本地预览单独保存主题，正式域名、根路径及原单层站点沿用旧键。
   var base = <?= json_encode($BASE, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
   var prefix = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && base.split('/').length > 2 ? base + ':' : '';

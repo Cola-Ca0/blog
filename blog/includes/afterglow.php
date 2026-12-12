@@ -1,0 +1,226 @@
+<?php
+// 独立电台主题，只消费 index.php 已筛选的公开文章和站点资料。
+$afE = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$afAsset = static fn(string $path): string => $BASE . '/' . $path . '?v=' . filemtime(__DIR__ . '/../' . $path);
+$afPost = static fn(array $p): string => $BASE . '/post/' . rawurlencode($p['slug']) . '?theme=afterglow';
+$afTopic = static function(array $p): string {
+    $category = $p['category'] ?: 'Notes';
+    if ($category === 'Thought') return 'Journal';
+    if (in_array($category, ['Security','CTF'], true)) {
+        foreach ($p['tags'] ?? [] as $tag) {
+            if (in_array(strtolower($tag), ['web','crypto','misc','web3'], true)) return ucfirst(strtolower($tag));
+        }
+    }
+    return $category;
+};
+$afArticles = $afCollections = $afTitles = [];
+foreach ($publishedAll as $p) {
+    if (empty($p['collection'])) $afArticles[] = $p;
+    else $afCollections[$p['collection']][] = $p;
+}
+foreach (jsonFileRead(__DIR__ . '/../collections.json') as $collection) {
+    $afTitles[$collection['id']] = explode(' · ', $collection['title'], 2)[0];
+}
+$afHonors = jsonFileRead(__DIR__ . '/../honors.json');
+$afChannels = [
+    ['dusk', 'Sunset Drive', '102.4'],
+    ['night', 'Lunar Drift', '88.8'],
+    ['morning', 'Sea Breeze', '96.0'],
+];
+$afCovers = $afAsset('assets/images/afterglow-covers.webp');
+$afDusk = $afAsset('assets/images/afterglow-dusk.webp');
+?>
+<!DOCTYPE html>
+<html lang="en" data-scene="afterglow">
+<head>
+<?php
+$pageTitle = "Cola's security blog · Afterglow";
+$pageDesc = 'CTF write-ups, web security and notes from Cola_CaO.';
+$fonts = 'code';
+require __DIR__ . '/head.php';
+?>
+<link rel="preload" as="image" href="<?= $afE($afDusk) ?>">
+<link rel="stylesheet" href="<?= $cssV('afterglow.css') ?>">
+<script defer src="<?= $afE($afAsset('js/afterglow-audio.js')) ?>"></script>
+<script defer src="<?= $afE($afAsset('js/afterglow.js')) ?>"></script>
+</head>
+<body class="af-home" id="top" data-station="dusk">
+<?php require __DIR__ . '/preloader.php'; require __DIR__ . '/background.php'; require __DIR__ . '/afterglow-art.php'; ?>
+<a href="#articles" class="skip-link">Skip to articles</a>
+<header class="af-bar">
+  <div class="af-wrap af-toolbar">
+    <a class="af-logo" href="#top" aria-label="Afterglow · Home"><?= $afIcon('radio') . $afWord('Afterglow') ?></a>
+    <nav id="af-nav" aria-label="Main navigation">
+      <a href="#top" aria-current="location">Home</a>
+      <a href="#articles">Articles</a>
+      <?php if ($afCollections): ?><a href="#collections">Collections</a><?php endif; ?>
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="af-tools">
+      <a href="#archive" data-archive aria-label="Search articles" title="Search articles (/)"><?= $afIcon('search') ?><kbd>/</kbd></a>
+      <details class="af-themes">
+        <summary aria-label="Choose theme"><?= $afIcon('themes') ?><span>Theme</span><?= $afIcon('down') ?></summary>
+        <div><b aria-current="true"><?= $afIcon('radio') ?> Afterglow</b><a href="<?= $BASE ?>/">Graphite <?= $afIcon('up') ?></a></div>
+      </details>
+      <button id="af-menu" type="button" aria-controls="af-nav" aria-expanded="false" aria-label="Menu"><?= $afIcon('menu') . $afIcon('cross') ?></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="af-hero" aria-labelledby="af-name">
+    <div class="af-scenery">
+      <div class="af-frame">
+        <img id="af-landscape" width="2172" height="724" fetchpriority="high" src="<?= $afE($afDusk) ?>" alt="A girl in headphones watches the sun set from a rooftop radio station">
+        <div class="af-lights" aria-hidden="true"></div>
+        <a id="af-portal" href="<?= $BASE ?>/" aria-label="Return to Graphite" title="Into the Wired ↗" hidden></a>
+      </div>
+    </div>
+    <div class="af-wrap af-stage">
+      <div class="af-intro">
+        <div class="af-place"><?= $afIcon('location') ?> Hangzhou, CN <i></i><time id="af-time"><?= gmdate('H:i:s', time()+28800) ?></time></div>
+        <div class="af-title">
+          <h1 id="af-name"><span class="af-sr">Cola_CaO</span><?= $afWord('Cola_CaO') ?></h1>
+          <button id="af-flip" title="Flip the tape (B)" aria-label="Flip to side B" aria-pressed="false" data-channel="sideb" data-song="Homecoming" data-fm="Side B" data-cover="<?= $afE($afAsset('assets/images/afterglow-sideb.webp')) ?>"><?= $afIcon('star') . $afIcon('star') ?></button>
+        </div>
+        <p class="af-sub"><span>&gt;</span> Cola's security blog<i aria-hidden="true"></i></p>
+      </div>
+      <div class="af-deck" role="group" aria-label="Afterglow radio" data-state="paused">
+        <div class="af-cassette"><?= $afIcon('tape') ?></div>
+        <div class="af-track" aria-live="polite">
+          <strong id="af-track">Sunset Drive</strong>
+          <small><span id="af-frequency">FM 102.4</span> <span class="af-levels" aria-hidden="true"><?php foreach ([4,7,10,6,4,8,12,9,5,8,4,6] as $i=>$height): ?><i style="height:<?= $height ?>px;animation-delay:-<?= $i * 147 ?>ms"></i><?php endforeach; ?></span></small>
+        </div>
+        <button id="af-prev" aria-label="Previous station" title="Previous station (←)"><?= $afIcon('next') ?></button>
+        <button id="af-play" aria-label="Play radio" title="Play radio (K)"><?= $afIcon('play') . $afIcon('pause') ?></button>
+        <button id="af-next" aria-label="Next station" title="Next station (→)"><?= $afIcon('next') ?></button>
+        <div class="af-speaker">
+          <button id="af-mute" aria-label="Mute" title="Mute"><?= $afIcon('volume') . $afIcon('muted') ?></button>
+          <label><span class="af-sr">Volume</span><input id="af-volume" type="range" min="0" max="100" value="40"></label>
+        </div>
+        <p id="af-error" role="status"></p>
+      </div>
+    </div>
+    <div class="af-presets" role="group" aria-label="Station presets">
+      <?php foreach ($afChannels as $i => [$scene,$song,$frequency]): ?>
+      <button type="button" aria-pressed="<?= $i ? 'false' : 'true' ?>" data-channel="<?= $scene ?>" data-song="<?= $song ?>" data-fm="<?= $frequency ?>" data-cover="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.webp')) ?>" title="<?= $song ?>" aria-label="<?= $song ?>"></button>
+      <?php endforeach; ?>
+      <button id="af-focus" title="View scenery (F)" aria-label="View scenery" aria-pressed="false"><?= $afIcon('scene') ?></button>
+    </div>
+  </section>
+  <div class="af-wrap af-sections">
+    <section id="articles">
+      <div class="af-heading">
+        <h2><?= $afIcon('folder') ?>Latest posts</h2>
+        <a href="#archive" data-archive>All articles <?= $afIcon('arrow') ?></a>
+      </div>
+      <div class="af-grid">
+        <?php foreach (array_slice($afArticles, 0, 3) as $i=>$p):
+            $afTile = ['web-file-upload'=>0,'web-php-features-1'=>1,'casual-talk'=>2][$p['slug']] ?? $i;
+        ?>
+        <a class="af-card" href="<?= $afE($afPost($p)) ?>" style="--card-cover:url('<?= $afE($afCovers) ?>')">
+          <span class="af-thumb tile-<?= $afTile ?>"><img width="1774" height="887" loading="lazy" alt="" src="<?= $afE($afCovers) ?>"></span>
+          <div class="af-meta"><span><?= $afE($afTopic($p)) ?></span><time datetime="<?= $afE($p['date']) ?>"><?= $afE(str_replace('-','.',$p['date'])) ?></time></div>
+          <h3 lang="zh-CN"><?= $afE($p['title']) ?> <?= $afIcon('up') ?></h3>
+          <?php if ($p['summary'] !== ''): ?><p lang="zh-CN"><?= $afE($p['summary']) ?></p><?php endif; ?>
+        </a>
+        <?php endforeach; ?>
+      </div>
+    </section>
+    <div class="af-columns">
+      <?php if ($afCollections): ?>
+      <section id="collections">
+        <div class="af-heading"><h2><?= $afIcon('tape') ?>Collections</h2></div>
+        <?php foreach ($afCollections as $id=>$items): ?>
+        <div class="af-set">
+          <a href="#archive" data-archive="<?= $afE($id) ?>" class="af-collection">
+            <span class="af-thumb tile-3"><img width="1774" height="887" loading="lazy" alt="" src="<?= $afE($afCovers) ?>"></span>
+            <div><h3><?= $afE($afTitles[$id] ?? $id) ?></h3><span><?= count($items) ?> articles <?= $afIcon('arrow') ?></span></div>
+          </a>
+          <div class="af-breakdown">
+            <?php foreach (array_count_values(array_map($afTopic,$items)) as $topic=>$n): ?>
+            <a href="#archive" data-archive="<?= $afE($id) ?>" data-filter="<?= $afE($topic) ?>"><?= $afE($topic) ?> <span><?= $n ?></span></a>
+            <?php endforeach; ?>
+          </div>
+        </div>
+        <?php endforeach; ?>
+      </section>
+      <?php endif; ?>
+      <section id="projects">
+        <div class="af-heading"><h2><span aria-hidden="true">&gt;_</span> Projects</h2></div>
+        <?php foreach ($projectsData as $pj):
+          $url = trim((string)($pj['url'] ?? ''));
+          $internal = str_starts_with($url,'/') && !str_starts_with($url,'//');
+          $href = $internal ? $BASE . $url : (preg_match('~^https?://~i',$url) ? $url : '');
+          $tag = $href === '' ? 'div' : 'a';
+        ?>
+        <<?= $tag ?> class="af-project"<?= $href ? ' href="' . $afE($href) . '"' . ($internal ? '' : ' target="_blank" rel="noopener"') : '' ?>>
+          <h3><?= $afE($pj['title']) ?></h3>
+          <small><?= $afE($pj['tags'][0] ?? '') ?></small>
+          <?= $href ? $afIcon($internal ? 'arrow' : 'up') : '' ?>
+          <p lang="zh-CN"><?= $afE($pj['description']) ?></p>
+        </<?= $tag ?>>
+        <?php endforeach; ?>
+      </section>
+    </div>
+    <section id="about">
+      <div class="af-heading"><h2><?= $afIcon('star') ?>About Cola_CaO</h2></div>
+      <div class="af-columns">
+        <div>
+          <p lang="zh-CN"><?= nl2br($afE(trim($aboutJson['bio'] ?? ''))) ?></p>
+          <div class="af-links"><a href="https://github.com/Cola-Ca0" rel="noopener" target="_blank">GitHub</a>
+          <a href="mailto:cola_ca0@qq.com">Email</a><a href="https://space.bilibili.com/629007860" rel="noopener" target="_blank">Bilibili</a><a href="<?= $BASE ?>/feed.xml">RSS</a></div>
+        </div>
+        <div>
+          <?php if ($afHonors): ?>
+          <h3>Honors</h3>
+          <?php foreach ($afHonors as $record): ?>
+          <div class="af-award"><time><?= $afE($record['date']) ?></time><span lang="zh-CN"><?= $afE($record['title']) ?></span><b><?= $afE($record['rank']) ?></b></div>
+          <?php endforeach; endif; ?>
+          <?php if ($friendsData): ?>
+          <h3>Friends</h3>
+          <div class="af-links"><?php foreach ($friendsData as $friend): ?>
+          <a href="<?= $afE($friend['url']) ?>" target="_blank" rel="noopener noreferrer"><?= $afE($friend['name']) ?> ↗</a>
+          <?php endforeach; ?></div>
+          <?php endif; ?>
+        </div>
+      </div>
+    </section>
+    <section id="archive" aria-labelledby="af-archive-title">
+      <div class="af-heading"><h2 id="af-archive-title">All articles</h2><button aria-label="Close archive" id="af-close"><?= $afIcon('cross') ?></button></div>
+      <div class="af-query">
+        <label><?= $afIcon('search') ?><input type="search" id="af-search" aria-label="Search titles, tags and summaries" placeholder="Search titles, tags and summaries…" autocomplete="off"></label>
+        <select id="af-group" aria-label="Collection"><option value="">All articles</option><option value="single">Standalone posts</option>
+        <?php foreach ($afCollections as $id=>$items): ?>
+        <option value="<?= $afE($id) ?>"><?= $afE($afTitles[$id] ?? $id) ?></option>
+        <?php endforeach; ?></select>
+      </div>
+      <div class="af-topics" role="group" aria-label="Filter by topic">
+        <button data-topic="" aria-pressed="true">All</button>
+        <?php foreach (array_unique(array_map($afTopic, $publishedAll)) as $topic): ?>
+        <button data-topic="<?= $afE($topic) ?>" aria-pressed="false"><?= $afE($topic) ?></button>
+        <?php endforeach; ?>
+      </div>
+      <div id="af-found" role="status"></div>
+      <div class="af-results">
+      <?php foreach ($publishedAll as $p): ?>
+        <a href="<?= $afE($afPost($p)) ?>" data-group="<?= $afE(($p['collection'] ?? '') ?: 'single') ?>" data-topic="<?= $afE($afTopic($p)) ?>" data-match="<?= $afE(implode(' ', $p['tags'] ?? []) . ' ' . $p['summary']) ?>">
+          <time><?= $afE($p['date']) ?></time><b lang="zh-CN"><?= $afE($p['title']) ?></b><small><?= $afE($afTopic($p)) ?></small>
+        </a>
+      <?php endforeach; ?>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="af-library" aria-labelledby="af-archive-title"></dialog>
+<footer class="af-wrap af-footer">
+  <span>© <?= date('Y') ?> Cola_CaO · Cola's security blog</span>
+  <nav aria-label="More"><a href="<?= $BASE ?>/">Graphite</a>
+    <?php if ($isAdmin): ?><a href="<?= $BASE ?>/admin/editor.php">New post</a><?php endif; ?>
+    <?php if ($isLoggedIn): ?><a href="<?= $BASE ?>/admin/account.php">Account</a><?php else: ?><a href="<?= $BASE ?>/login.php">Sign in</a><?php endif; ?>
+    <a href="#top">Back to top ↑</a>
+  </nav>
+  <small><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">浙ICP备2026084546号-1</a> · <a href="https://beian.mps.gov.cn/#/query/webSearch?code=33010502013684" target="_blank" rel="noreferrer">浙公网安备33010502013684号</a></small>
+</footer>
+</body>
+</html>
