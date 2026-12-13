@@ -28,6 +28,7 @@ $awFiles = [
     'narvikWebp' => $afAsset('assets/images/afterglow-narvik.webp'),
     'cabinAvif' => $afAsset('assets/images/afterglow-cabin.avif'),
     'cabinWebp' => $afAsset('assets/images/afterglow-cabin.webp'),
+    'cabinRadio' => $afNarvik,
     'deck' => $afAsset('js/afterglow-deck.js'),
     'meter' => $afAsset('js/afterglow-meter.js'),
     'handover' => $afAsset('js/afterglow-handover.js'),

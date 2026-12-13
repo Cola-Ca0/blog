@@ -123,6 +123,14 @@
     }, failed);
   }
 
+  // Hand the speakers to the cabin without changing the selected station or tape.
+  window.afHoldStation = function () {
+    if (!playing) return null;
+    setPlayback(false);
+    var held = soundId;
+    return function () { if (held === soundId) setPlayback(true); };
+  };
+
   // 优先显示长卷。它加载得再慢，也让下方的文章插图独立开始下载。
   var thumbnailTimer = setTimeout(loadThumbnails, 2000);
   function loadThumbnails() {

@@ -1,5 +1,5 @@
 <?php
-// 仅由本机 PHP 预览的磁带清单调用。Apache 仍直接提供静态音频。
+// 仅由本机 PHP 预览的磁带和木屋电台调用。Apache 仍直接提供静态音频。
 function afStreamPreview(string $file): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();

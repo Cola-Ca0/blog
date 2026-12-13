@@ -417,7 +417,10 @@
       point('mirror','转角的凸面镜',.611,.414,function () {
         say('镜子里的路','刚才那只猫趴在便利店的屋檐下。你一回头，它就不见了。');
       });
-      point('rail','须贺神社石阶',.816,.497,climb).className='aw-dial';
+      point('rail','须贺神社石阶',.778,.556,function () {
+        say('须贺神社石阶','雨刚停，夕阳把红扶手的影子拉得很长。顺着右侧石阶往上走，就到废楼天台了。');
+      });
+      point('climb','沿石阶上天台',.874,.471,climb).className='aw-ascent';
       function pet() {
         found('pet-alley');
         api.focus(.455,.63);

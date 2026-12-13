@@ -49,8 +49,23 @@ $afThumb = static function (string $tile, bool $qctf = false) use ($afE, $afAsse
 };
 // 每盘磁带是一条连续音轨。请求参数只用于页面选曲，不参与磁盘路径拼接。
 $afTapes = [];
+$afNarvik = null;
 if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
     && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')) {
+    // 木屋有独立的本机音源，不进入首页磁带列表或续播存档。
+    $afTrack = 'assets/music/afterglow-narvik.mp3';
+    $afPath = __DIR__ . '/../' . $afTrack;
+    if (is_file($afPath)) {
+        $afNarvik = $afAsset($afTrack);
+        if (PHP_SAPI === 'cli-server') {
+            $afNarvik = $BASE . '/?theme=afterglow&af_audio=narvik&v=' . filemtime($afPath);
+            if (($_GET['af_audio'] ?? null) === 'narvik') {
+                require_once __DIR__ . '/afterglow-stream.php';
+                afStreamPreview($afPath);
+                return;
+            }
+        }
+    }
     foreach ([1 => '', 'demo' => '-02-demo', 2 => '-02'] as $afNo => $afSuffix) {
         $afStem = 'assets/music/afterglow-mixtape' . $afSuffix;
         $afCuePath = __DIR__ . '/../' . $afStem . '.json';

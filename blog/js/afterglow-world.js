@@ -461,7 +461,7 @@
           found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
           board:board,station:beach,still:still,bag:openBag,cycle:cycle,travel:travel,event:news.log,
           audible:function () { return world.open && !document.hidden && !active && !paused; },
-          go:loadScene,from:from,rocks:openRocks,picture:picture,visit:cityVisit,
+          go:loadScene,from:from,rocks:openRocks,picture:picture,visit:cityVisit,cabinRadio:files.cabinRadio,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
           focus:function (x,y) { view={x:x,y:y||.5}; projection(); }

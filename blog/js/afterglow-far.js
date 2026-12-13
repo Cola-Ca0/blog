@@ -199,8 +199,8 @@
     };
   }
 
-  function cabin(c,api) {
-    var play=document.getElementById('af-play'), poured=-Infinity;
+  function cabin(c,api,status) {
+    var player, context, gain, resume, on=false, serial=0, poured=-Infinity;
     function sip() {
       api.focus(.406,.68);
       poured=api.clock();
@@ -208,13 +208,92 @@
       api.caption('热可可','棉花糖融进杯子里。猫只睁了一下眼，又把鼻子埋回了尾巴。');
       api.draw();
     }
-    function radio() {
+    function tuneOut(release) {
+      on=false;
+      serial++;
+      if (player) player.pause();
+      if (resume) resume();
+      resume=null;
+      api.rename(dial,'电台');
+      dial.setAttribute('aria-pressed','false');
+      if (!release) return;
+      if (player) {
+        player.onerror=null;
+        player.removeAttribute('src');
+        player.load();
+        player=null;
+      }
+      if (context) context.close().catch(function () {});
+      context=gain=null;
+    }
+    status.closeRadio=function () { tuneOut(true); };
+    function warmTone() {
+      // A little midrange presence and softer highs, without flattening the drums.
+      var Engine=window.AudioContext||window.webkitAudioContext;
+      if (!Engine) return;
+      try {
+        context=new Engine();
+        var high=context.createBiquadFilter(), mid=context.createBiquadFilter(), low=context.createBiquadFilter();
+        high.type='highpass'; high.frequency.value=58; high.Q.value=.65;
+        mid.type='peaking'; mid.frequency.value=1200; mid.Q.value=.8; mid.gain.value=1.7;
+        low.type='lowpass'; low.frequency.value=6500; low.Q.value=.64;
+        gain=context.createGain(); gain.gain.value=0;
+        context.createMediaElementSource(player).connect(high).connect(mid).connect(low).connect(gain).connect(context.destination);
+      } catch (_) {
+        if (context) context.close().catch(function () {});
+        context=gain=null;
+        player=new Audio();
+      }
+    }
+    function tuneIn() {
+      var level=Number(document.getElementById('af-volume').value)/100;
+      if (!level) {
+        api.caption('收音机音量为零','回首页打开声音，再来听这首曲子。');
+        return;
+      }
+      if (!player) {
+        player=new Audio();
+        warmTone();
+        player.loop=true;
+        player.src=api.cabinRadio;
+      }
       api.focus(.55,.68);
-      play.click();
-      api.caption('窗边的收音机',playing()?'接通了天台的频道。音乐会跟你一起回去。':'旋钮咔哒一声。现在只听得见炉火了。');
+      resume=window.afHoldStation();
+      var attempt=++serial;
+      on=true;
+      api.rename(dial,'关电台');
+      dial.setAttribute('aria-pressed','true');
+      api.caption('纳尔维克电台','旋钮咔哒一声，刻度盘亮了起来。');
+      if (!gain) player.volume=level;
+      else {
+        gain.gain.cancelScheduledValues(context.currentTime);
+        gain.gain.setValueAtTime(0,context.currentTime);
+      }
+      function failed() {
+        if (attempt!==serial) return;
+        tuneOut(true);
+        api.caption('收音机没有信号','音频未能播放。再点一次电台试试。');
+        api.draw();
+      }
+      player.onerror=failed;
+      Promise.all([context && context.resume(),player.play()]).then(function () {
+        if (attempt!==serial) return;
+        if (gain) {
+          gain.gain.setValueAtTime(0,context.currentTime);
+          gain.gain.linearRampToValueAtTime(level,context.currentTime+.38);
+        }
+        api.caption('NARVIK FM','Battlefield V Legacy Theme');
+        api.draw();
+      },failed);
+    }
+    function radio() {
+      if (on) {
+        api.caption('收音机已关闭',resume?'天台的音乐从刚才停下的地方继续。':'旋钮咔哒一声，屋里又安静下来。');
+        tuneOut(false);
+      } else if (api.cabinRadio) tuneIn();
+      else api.caption('纳尔维克电台','这台收音机没收到信号。旋钮旁贴着曲名「Battlefield V Legacy Theme」。');
       api.draw();
     }
-    function playing() { return play.getAttribute('aria-label').indexOf('Pause')===0; }
     function cat() {
       api.focus(.191,.78);
       api.caption('脚印的主人','它的脚掌还湿着。红项圈上挂了一枚小小的车票。');
@@ -230,7 +309,8 @@
       api.caption('松木燃起来了','火星往烟囱里钻，窗外又飘起了雪。');
     });
     api.tool('cup','可可',sip);
-    api.tool('disc','电台',radio);
+    var dial=api.tool('disc','电台',radio);
+    dial.setAttribute('aria-pressed','false');
     return function (t) {
       c.save();
       c.beginPath();
@@ -244,7 +324,7 @@
       glow(c,145,284,120,'#ff771c',warmth);
       glow(c,164,348,212,'#fa692b',warmth*.22);
       glow(c,145,112,49,'#ffb244',warmth*.55);
-      if (playing()) glow(c,693,311,35,'#ffca66',.55+.16*sin(4*t));
+      if (on) glow(c,693,311,35,'#ffca66',.55+.16*sin(4*t));
       for (var i=0;i<14;i++) {
         var a=(t*(.47+i%3*.06)+i*.31)%1;
         glow(c,117+i*23%52+7*sin(i+5*a),301-88*a,1.8,'#ffe477',1-a);
@@ -260,7 +340,7 @@
   window.afFar=function (canvas,place,api) {
     var c=canvas.getContext('2d'), audio=null, disposed=false;
     var status={storm:false,age:-1}, volume=document.getElementById('af-volume');
-    var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api);
+    var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api,status);
     var soundName=place==='cabin'?'炉火声':'听风';
     function mix(quiet) {
       if (audio) audio.mix(place,quiet||!api.audible()?0:Number(volume.value)/100,status.storm,api.still()?-1:status.age);
@@ -295,6 +375,7 @@
       silence:function () { mix(true); },
       dispose:function () {
         disposed=true;
+        if (status.closeRadio) status.closeRadio();
         if (audio) audio.dispose();
       }
     };

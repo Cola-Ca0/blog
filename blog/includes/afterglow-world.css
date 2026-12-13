@@ -56,10 +56,20 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-points button { position:absolute; pointer-events:auto; width:48px; height:48px; padding:0; transform:translate(-50%,-50%); border-radius:50px; color:var(--ice) }
   & .aw-points button::before, & .aw-points button::after { content:''; position:absolute; border-radius:50%; width:19px; height:19px; background:#08182863; border:1px solid #d8eaf89c }
   & .aw-points button::after { width:7px; height:7px; background:var(--ice); box-shadow:0 0 8px #d8eaf8; border:none }
-  & .aw-points button[data-seen]:not(:hover,:focus-visible)::after { background:transparent; border:1px solid var(--ice); box-shadow:none }
+  & .aw-points button[data-seen]:not(:hover,:focus-visible,.aw-ascent)::after { background:transparent; border:1px solid var(--ice); box-shadow:none }
   & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
   & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
   & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  & .aw-points button.aw-ascent {
+    &::before { width:28px; height:28px; background:#081828ca }
+    &::after {
+      width:8px; height:8px; margin-top:4px; transform:rotate(45deg);
+      border:solid var(--ice); border-width:2px 0 0 2px; border-radius:1px;
+      background:transparent; box-shadow:none;
+    }
+    & span { opacity:1; bottom:94%; padding:3px 9px; pointer-events:auto }
+    &:is(:hover,:focus-visible) span { background:#143557 }
+  }
   &[data-signal] .aw-points button:is([aria-label="老式电脑"],[aria-label="收音机调频旋钮"],[aria-label="跨街大屏"]):not(:hover,:focus-visible) {
     &::before, &::after { display:none }
   }
