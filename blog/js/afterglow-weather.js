@@ -154,26 +154,37 @@
     }
   }
 
-  function lanterns(c,t,random) {
-    // 灯从对岸升起，少数近景灯可以看见纸面和灯芯。
-    for (var i=0; i<110; i++) {
-      var z = random(), u = phase(random()+t*(.018+.022*z));
-      var x = 375+random()*306-u*124+8*Math.sin(i+t*.46);
-      var y = 240-u*(139+z*132);
-      var a = Math.min(1,u*12,(1-u)*6)*(.82+.18*pulse(i*2+t*3));
-      var r = 1+Math.floor(4*Math.pow(z,4)*Math.sqrt(u));
-      glow(c,x,y,r*4+3,'#ff8229',a*.65);
-      if (r === 1) {
-        pixel(c,x,y,2,2,'#ffcc67',a);
-        pixel(c,x,y+1,2,1,'#fff2ae',a);
-      } else {
-        pixel(c,x-r+1,y-r-1,2*r-1,3*r+1,'#fa6435',a);
-        pixel(c,x-r,y-r,2*r+1,2*r,'#ff8035',a);
-        pixel(c,x-r+1,y,2*r-1,r+1,'#ffbd59',a);
-        pixel(c,x,y,1,r+2,'#ffef97',a);
-        pixel(c,x-r+1,y+r+1,2*r-1,1,'#ffe28d',a);
-      }
+  // 港口与望远镜共用一张建筑图。天台按 1:4 缩绘，镜内直接用高清图层。
+  var harbors = {};
+  function harbor(c,scene) {
+    if (!harbors[scene]) {
+      var port=document.createElement('canvas');
+      port.width=320; port.height=256;
+      window.afDistance(port,0,scene);
+      harbors[scene]=port;
     }
+    c.globalAlpha=scene==='morning' ? .76 : .86;
+    c.drawImage(harbors[scene],.551*width-40,.65*height-32,80,64);
+  }
+  function lanterns(c,t,random,zoom) {
+    // 只在港口码头和塔间放灯。先上升，越过屋顶后才被风带向山谷。
+    var quays=[583,590,598,605,614,621];
+    c.save();
+    for (var i=0;i<35;i++) {
+      var z=random(), u=phase(i*.618+random()*.06+t*(.017+z*.009));
+      var wind=u*u*(18+random()*68);
+      var x=quays[i%quays.length]+(random()-.5)*7-wind+3*u*Math.sin(t*.41+i);
+      var y=241-u*(64+random()*64);
+      var a=Math.min(1,u*22,(1-u)*4)*(.79+.19*pulse(i+t*2.1));
+      var s=(.72+z*.81)*(zoom ? .76 : 1);
+      // 使用暖色零透明度边缘；渐隐时仍保持明亮的纸芯。
+      var r=3.5*s, g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,'#ff8f39');g.addColorStop(1,'#ff8f3900');
+      c.globalAlpha=a*.45; c.fillStyle=g; c.fillRect(x-r,y-r,2*r,2*r);
+      c.globalAlpha=a; c.fillStyle='#ff9143'; c.fillRect(x-s*.5,y-s*.8,s,s*1.55);
+      c.fillStyle='#fff4b4'; c.fillRect(x-s*.42,y-s*.42,s*.84,s);
+    }
+    c.restore();
   }
 
   function aurora(c,t) {
@@ -234,7 +245,59 @@
     c.restore();
   }
 
-  window.afWeather = function (canvas,scene,weather,t,seed,blackoutAge,photo) {
+  // The three stacked panoramas share their piers, waterfront and waterline.
+  // Source coordinates let the lights rise from the same roofs while panning.
+  window.afBay = function (canvas,image,sky,weather,t,dark) {
+    var c=canvas.getContext('2d'), row=sky==='morning'?0:sky==='dusk'?1:2;
+    if (!c) return;
+    c.save();
+    c.drawImage(image,0,512*row+1,1024,510,0,0,1024,512);
+    if (dark) pixel(c,0,0,1024,512,'#05122e',.65);
+    for (var i=0;i<124;i++) {
+      var x=27+i*577%717, y=367+i*83%134;
+      if (x<199 && y<446 || x>695 && y>464 || x>735) continue;
+      pixel(c,x+2*Math.sin(t+i),y,2+i%6,1,i%3?'#ffe4a3':'#b5e9f5',.38*pulse(t*2+i));
+    }
+    if (weather==='lantern' && row!==0) {
+      var start=[[352,317],[459,295],[512,304],[564,333],[628,308],[754,260],[688,178],[582,193]];
+      for (i=0;i<38;i++) {
+        var pt=start[i%start.length], z=phase(i*.473), life=phase(i*.618+t*(.017+z*.009));
+        x=pt[0]+Math.cos(i*7)*20+Math.sin(2*i+t*.44)*life*9-life*life*(52+164*phase(i*.871));
+        y=pt[1]-life*(pt[1]-8+Math.sin(i)*29);
+        var opacity=Math.min(1,life*14,(1-life)*5)*(.8+.2*pulse(t*2+i));
+        var size=(.45+z*.52)*(pt[1]<240 ? .73 : 1);
+        c.save();
+        c.translate(x,y); c.rotate(Math.sin(t*.55+i)*.12); c.scale(size,size);
+        var glow=c.createRadialGradient(0,0,0,0,0,18);
+        glow.addColorStop(0,'#ffbb6dbc'); glow.addColorStop(1,'#ff782800');
+        pixel(c,-18,-18,36,36,glow,opacity);
+        pixel(c,-4,-6,8,10,'#fc7846',opacity);
+        pixel(c,-3,-5,6,10,'#ffb546',opacity);
+        pixel(c,-2,-2,4,6,'#fff1ac',opacity);
+        pixel(c,-3,5,6,1,'#f07c38',opacity);
+        c.restore();
+      }
+    } else if (weather==='rain') {
+      pixel(c,0,0,1024,512,'#121a43',.27);
+      for (i=0;i<460;i++) {
+        y=phase(i*.782+t*(.7+phase(i*.91)))*520;
+        x=(i*613%1120)-y*.16;
+        pixel(c,x,y,1,4,'#cdedfc',.28);
+        pixel(c,x-1,y+4,1,4,'#cdedfc',.16);
+      }
+    } else if (weather==='meteor' || weather==='aurora') {
+      c.beginPath();
+      c.moveTo(150,0); c.lineTo(380,160); c.lineTo(516,120); c.lineTo(572,0); c.clip();
+      c.translate(160,2); c.scale(.59,.61);
+      if (weather==='meteor') {
+        var n=47;
+        meteorShower(c,t,function () { return phase(++n*.618); });
+      } else aurora(c,t);
+    }
+    c.restore();
+  };
+
+  window.afWeather = function (canvas,scene,weather,t,seed,blackoutAge,photo,lens) {
     var c = canvas.getContext('2d');
     if (!c) return;
     var state = seed >>> 0;
@@ -253,11 +316,14 @@
       if (weather !== 'rain') sky(c,t,random,scene === 'night',scene === 'morning');
       if (scene==='dusk' && weather!=='rain') crossing(c,t);
       if (scene==='night' && weather==='calm') twinTail(c,t);
+      if (lens!==0) harbor(c,scene);
       if (scene==='night' && blackoutAge>=0) blackout(c,blackoutAge,photo);
       switch (weather) {
         case 'rain': rain(c,t,random,false); break;
         case 'meteor': meteorShower(c,t,random); break;
-        case 'lantern': lanterns(c,t,random); break;
+        case 'lantern':
+          if (scene==='dusk' || scene==='night') lanterns(c,t,random,lens>=0);
+          break;
         case 'aurora': aurora(c,t); break;
       }
     }
@@ -338,35 +404,133 @@ window.afDistance = function (canvas, target, sky, occupied) {
       box(ink,i,165+27*Math.sin(i/114),1,1);
     }
   } else {
-    // A distant lantern festival seen only through the finder.
-    for (i=0;i<34;i++) {
-      x=i*10; y=148-rng()*20;
-      box(shade,x,y,12,158-Math.floor(y));box(ink,x-1,y-1,14,3);
-      box(light,x+2,y+5,2,3);box(light,x+8,y+5,2,3);
+    // 天亮后水面与山脚抬高，屋脊跟随晨景岸线，窗格只留下水色倒影。
+    c.save();
+    if (morning) {
+      c.translate(0,-19); c.scale(1,.61); c.globalAlpha=.68;
+      ink='#27626d'; shade='#5d9387'; light='#86ada0';
     }
-    [65,114,163,202,257].forEach(function (p,k) {
-      var levels=[2,3,5,2,3][k];
-      for (j=0;j<levels;j++) {
-        var half=21-3*j;
-        y=142-j*15;
-        box(ink,p-half+4,y,2*half-7,16);
-        box('#a54748',p-half+5,y+2,half*2-10,10);
-        for(x=p-half+7;x<p+half-6;x+=4) box(light,x,y+4,2,6);
-        for(x=-half;x<=half;x++) {
-          var bend=Math.abs(x/half);
-          var rise=5*(1-bend)*(1-bend)+Math.pow(bend,7)*4;
-          box(ink,p+x,y-rise,1,4);box(rim,p+x,y-rise,1,1);
+    var tile=morning?'#387d78':night?'#174069':'#593056';
+    var facade=morning?'#f4d098':night?'#773e4c':'#a74946';
+    var stone=morning?'#7bb4b5':night?'#183678':'#623467';
+    var sunlit=morning?'#a1c4b3':night?'#224786':'#763968';
+    var gold=morning?'#e7a654':night?'#ffad54':'#ffd081';
+    var leaves=morning?'#ed914a':night?'#ac4842':'#bc453f';
+    // 山壁分成参差的石柱和缓坡。朝向海湾的岩面略亮，山脚留出水道。
+    function ridge(points,base) {
+      for(var n=1;n<points.length;n++) {
+        var left=points[n-1], right=points[n];
+        var tint=rng()>.7 ? shade : stone;
+        for(var px=left[0];px<right[0];px++) {
+          var u=(px-left[0])/(right[0]-left[0]);
+          var py=Math.round(left[1]+(right[1]-left[1])*u+rng()*2);
+          var depth=base-py;
+          box(tint,px,py,1,depth);
+          if(u<.3) box(sunlit,px,py,1,Math.floor(depth*(.5-1.5*u+rng()*.08)));
+          box(tile,px,py,1,2+Math.floor(rng()*3));
+          if(rng()>.4) box(sunlit,px,py,1,1);
         }
-        box(light,p-half,y+1,2,4);box(light,p+half-1,y+1,2,4);
       }
-      box(ink,p,y-15,1,12);box(light,p-1,y-14,3,1);
-      shine(p,y+8,27); shine(p,148,35);
-      for(i=0;i<17;i++) box('#ffb4619a',p-8+rng()*16,161+rng()*23,4,1);
-    });
-    for(i=0;i<52;i++) {
-      x=22+rng()*276;y=12+rng()*113;
-      box('#da5536',x,y,3,4);box('#ffce75',x+1,y+1,1,3);shine(x+1,y+2,7);
     }
+    ridge([[0,126],[24,106],[44,98],[53,morning?94:68],[66,morning?90:65],[73,morning?94:74],[78,97],[90,94],
+      [104,99],[132,109],[155,103],[163,69],[179,66],[189,88],[223,81],
+      [238,64],[246,morning?62:37],[262,morning?59:31],[279,67],[302,61],[320,morning?59:51]],148);
+    ridge([[0,133],[39,113],[61,109],[76,118],[109,129],[124,122],[145,116],
+      [165,108],[184,93],[202,79],[220,87],[248,76],[265,65],[289,72],[320,65]],152);
+    function tree(px,py,r) {
+      box(ink,px,py-r,2,r+1);
+      for(var k=0;k<24;k++) {
+        var a=rng()*6.28, d=rng()*r;
+        var dx=d*Math.cos(a), dy=d*Math.sin(a)*.8;
+        box(dy<-.24*r && k%3 ? gold : leaves,px+dx-2,py-r+dy-2,4,4);
+        if(k%3===0) box(gold,px+dx,py-r+dy-1,2,1);
+      }
+    }
+    // 临水街廊、错层的山城与飞檐。下层屋檐比上层开阔。
+    function pavilion(p,base,levels,span) {
+      var roof;
+      for (var level=0;level<levels;level++) {
+        var half=span-2*level;
+        roof=base-12-level*13;
+        box(ink,p-half+4,roof,2*half-7,13);
+        box(facade,p-half+5,roof+2,half*2-10,9);
+        for(var wx=p-half+7;wx<p+half-6;wx+=4) {
+          if (rng()>.17) box(light,wx,roof+4,2,6);
+          box(facade,wx,roof+6,2,1);
+        }
+        for(var dx=-half;dx<=half;dx++) {
+          var f=Math.abs(dx/half);
+          var rise=Math.round(9*(1-f)*(1-f)+Math.pow(f,7)*6);
+          var tip=Math.round(Math.pow(f,6)*5);
+          box(tile,p+dx,roof-rise,1,rise+2-tip);
+          box(ink,p+dx,roof+1-tip,1,2);
+          box(rim,p+dx,roof-rise,1,1);
+        }
+        box(gold,p-half+2,roof,2,3); box(gold,p+half-3,roof,2,3);
+        if (!morning) shine(p,roof+7,span);
+      }
+      box(ink,p,roof-13,1,5); box(rim,p-1,roof-13,3,1);
+    }
+    pavilion(53,141,1,24); tree(74,142,9);
+    pavilion(94,143,1,15); tree(105,137,6);
+    tree(229,91,10); pavilion(204,94,morning?1:2,18);
+    pavilion(249,115,morning?2:3,16); tree(268,113,12);
+    pavilion(216,122,2,18); tree(184,104,9);
+    pavilion(163,135,2,21); tree(147,141,8);
+    pavilion(273,137,1,30); pavilion(225,152,2,18);
+    tree(246,137,11); pavilion(284,156,1,24);
+    // 码头斜接暖色石阶，靠海一侧有一对悬彩门楼。
+    for(i=0;i<25;i++) {
+      x=199-i*1.3+3*Math.cos(i/5); y=104+i*2;
+      box(shade,x-2,y,17,4); box(facade,x,y,13,3); box(gold,x,y,13,1);
+      if(i%4===0) {
+        box(ink,x-2,y-6,1,6); box(light,x-3,y-7,3,3);
+        if(!morning) shine(x-2,y-5,7);
+      }
+    }
+    pavilion(198,154,1,18); tree(216,157,6);
+    function pier(start,end,level,slope) {
+      for(var px=start;px<=end;px++) {
+        var py=level+(px-start)*slope;
+        box(ink,px,py,1,4); box(gold,px,py,1,1);
+        if((px-start)%9===0) {
+          box(ink,px,py-3,2,13); box(light,px,py-4,2,2);
+          if(!morning) shine(px,py-3,6);
+        }
+      }
+    }
+    pier(87,165,164,-.17); pier(125,179,176,-.37); pier(176,274,156,0);
+    function gate(px,base) {
+      box(ink,px-7,base-25,15,27); box(facade,px-5,base-22,11,19);
+      box(light,px-3,base-18,6,11); box(ink,px-6,base-13,12,2);
+      pavilion(px,base-20,1,15);
+      for(var k=0;k<27;k++) {
+        var drop=1-Math.pow(1-k/27,2.6);
+        box(gold,px-6-k,base-23+drop*22,2,2);
+        box(facade,px-6-k*.7,base-23+drop*27,2,2);
+      }
+      if(!morning) shine(px,base-12,12);
+    }
+    gate(101,162); gate(135,175); tree(165,161,8); tree(234,155,7);
+    // 左侧留白给双桅帆船。帆骨随帆面弯曲，水中只留碎光。
+    function sail(px,py,h) {
+      box(ink,px,py-h-4,2,h+4); box(gold,px-6,py-h-3,6,2);
+      for(var k=0;k<h-4;k++) {
+        var spread=Math.round(h*(.2+.17*Math.sin(k*3/h)));
+        box(morning?'#ffdfa0':night?'#b98a65':'#f8aa5e',px-spread,py-h+k,spread,1);
+        if(k%7===3) box(ink,px-spread,py-h+k,spread,1);
+      }
+    }
+    sail(54,175,38); sail(70,175,26);
+    for(i=0;i<7;i++) box(ink,34+i,174+i,49-2*i,1);
+    box(light,38,173,39,1); box(light,64,171,3,2);
+    [54,70,101,135,164,193,225,247,272].forEach(function (p) {
+      for(var k=0;k<24;k++) {
+        var v=rng(), dy=(p<=135?182:165)+Math.round(v*30), drift=rng()*(12+v*8);
+        box(morning?'#38798075':k%3?'#ffab6480':'#49285752',p+drift-9,dy,2+Math.round(rng()*4),1);
+      }
+    });
+    c.restore();
   }
   c.save();c.globalCompositeOperation='destination-in';
   var fade=c.createLinearGradient(0,0,320,0);

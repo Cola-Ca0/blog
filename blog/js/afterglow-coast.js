@@ -205,7 +205,7 @@
   function foreground() {
     var c=sheet(2900,480),r=random(320);
     for (var x=0;x<2900;x+=2) {
-      var h=floor(42+16*sin(x*.014)+12*cos(x*.041)+r()*15);
+      var h=floor(36+13*sin(x*.014)+10*cos(x*.041)+r()*12);
       line(c,'#172744',x,480,x+8,481-h,2);
       for(var i=0;i<6;i++) {
         var y=480-r()*h, dx=(r()-.5)*24;
@@ -215,18 +215,19 @@
         }
       }
     }
-    // Near telephone poles slide through the frame faster than the platform.
+    // Keep the wires opaque while fading any pole in front of a traveller.
     for(x=130;x<2900;x+=784) {
-      fill(c,dark,x,-4,15,480); fill(c,'#402e50',x+12,0,3,450);
-      fill(c,'#a65862',x+15,0,1,420);
-      fill(c,shadow,x-22,80,64,7);fill(c,metal,x-19,84,18,41);
       for(var j=0;j<3;j++) {
-        fill(c,dark,x-20+27*j,67,7,20);
         for(i=0;i<784;i++) fill(c,dark,x+i,74-j*12+sin(i/784*Math.PI)*(64+j*18),1,j===1?2:1);
       }
-      for(i=0;i<4;i++) fill(c,metal,x-2,145+i*44,18,4);
     }
-    return c.canvas;
+    var p=sheet(64,480);
+    fill(p,dark,22,-4,15,480); fill(p,'#402e50',34,0,3,450);
+    fill(p,'#a65862',37,0,1,420);
+    fill(p,shadow,0,80,64,7); fill(p,metal,3,84,18,41);
+    for(j=0;j<3;j++) fill(p,dark,2+27*j,67,7,20);
+    for(i=0;i<4;i++) fill(p,metal,20,145+i*44,18,4);
+    return {pole:p.canvas, grass:c.canvas};
   }
   function carriage(c,x) {
     for(var i=0;i<4;i++,x+=123) {
@@ -246,51 +247,321 @@
       if(!i) fill(c,'#ffebac',x+117,284,4,4);
     }
   }
-  // A small travelling broadcaster, drawn at the scene's native resolution.
-  function traveller(c,x,y,t,walking,facing) {
-    var swing=walking?round(5*sin(t*14)):0;
-    oval(c,'#33274d80',x-7,y,23,3);
-    c.save(); c.translate(round(x),round(y)); c.scale(facing,1);
-    [-1,1].forEach(function (d) {
-      var fx=d*(swing+3), lift=d===1&&walking?round(3*Math.max(0,cos(t*14))):0;
-      line(c,dark,3*d,-17,fx,-6-lift,4);
-      fill(c,'#dbac9d',fx,-7-lift,4,4);
-      fill(c,dark,fx-1,-4-lift,7,4);fill(c,'#e7c6aa',fx-1,-2-lift,7,1);
+  // All poses share the platform's pixel grid. These little cels are rasterised
+  // only when the station opens. Transparent dots keep the moving layers separate.
+  var paint = {
+    k:'#161732', a:'#2c2449', b:'#48315c', c:'#754266', d:'#b66469', t:'#ffad72',
+    e:'#e18b77', f:'#ffd492', g:'#fff0c4', h:'#ffc397', i:'#f29b92', j:'#9f485a',
+    r:'#d46151', o:'#f88856', y:'#ffcb69', m:'#d9c4b8', s:'#958ca9', n:'#5b527b',
+    w:'#373553', l:'#22213b', p:'#755075', u:'#a9bfce', q:'#587397'
+  };
+  function cel(rows,cx,cy) {
+    var width=rows.reduce(function (max,row) { return Math.max(max,row.length); },0);
+    var c=sheet(width,rows.length);
+    rows.forEach(function (row,y) {
+      for (var i=0,j=0; i<row.length; i=j) {
+        for (j=i+1;j<row.length && row[i]===row[j];j++) {}
+        if (row[i]!=='.') fill(c,paint[row[i]],i,y,j-i,1);
+      }
     });
-    if(walking) c.translate(0,-round(Math.abs(swing)*.42));
-    fill(c,dark,-8,-23,17,8);
-    fill(c,'#3a3862',-7,-24,15,7);
-    fill(c,'#9e5666',-8,-36,17,16);
-    fill(c,'#f39469',-7,-36,15,14);
-    fill(c,'#ffcb90',6,-35,2,14);
-    oval(c,'#e87561',-3,-36,11,4);
-    fill(c,shadow,-12,-34,6,13);fill(c,'#53537b',-11,-33,5,10);fill(c,'#e9aa75',-11,-31,3,2);
-    line(c,'#b95958',-4,-33,-3-swing,-24,5);fill(c,'#ffbe8a',-3-swing,-22,3,3);
-    oval(c,dark,-1,-47,12,12);oval(c,'#ffbe8d',4,-45,9,9);
-    fill(c,dark,9,-46,2,4);fill(c,'#f58d79',7,-41,4,1);
-    oval(c,'#432e54',-2,-51,12,8);
-    oval(c,'#332648',-7,-46,6,10);
-    line(c,'#412c51',-7,-48,-14,-37+sin(t*2),3);
-    line(c,'#412c51',2,-57,12,-49,3);line(c,metal,-2,-55,5,-46,2);
-    line(c,edge,0,-59,9,-56);line(c,edge,10,-55,13,-51);
-    line(c,'#cf9b85',-5,-57,-1,-47,2);
-    oval(c,'#e6b190',-1,-45,5,5);oval(c,'#803f4b',-1,-45,4,4);oval(c,'#ff905d',-1,-45,3,3);
-    fill(c,'#ffdc7d',3,-52,3,1);fill(c,'#ffdc7d',4,-53,1,3);
-    c.restore();
+    return function (ctx,x,y) { ctx.drawImage(c.canvas,x-cx,y-cy); };
   }
-  function kitten(c,x,t) {
-    oval(c,'#2b224358',x,358,15,2);
-    oval(c,dark,x,352,6,6);oval(c,dark,x-3,344,7,5);
-    for(var i=0;i<4;i++) {
-      fill(c,dark,x-9,336+i,i+1,1);fill(c,dark,x+3-i,336+i,i+1,1);
+  function cast() {
+    // The heroine looks right by default. Headset, backpack and cat all pick up
+    // the sunset rim light, but the hair, hem and loose ends move independently.
+    var head=cel([
+      '.................ttt......',
+      '...............ttbbbt...',
+      '..............tbc..t...',
+      '..........ttttttttttttt.....',
+      '........ttcbbbaabbccccctt...',
+      '......tdccbaabbbbbbccbccct..',
+      '.....tccbbbabbbbbbbbbbcccbt.',
+      '....tcbbbaabbbccbbccbbbcccbt',
+      '...tcbbaaabbcbbcccbccbbcbcct',
+      '..tcbbaaabbbbbbbbccbcccbbcbt',
+      '..dbbaaaabaabbabbbbaccbabbct',
+      '.dcbaaaaaaaabaaaabbaaabbabbt',
+      '.cbbbaakaaaajbaaaaabaabbabct',
+      '.bbaaaakaaaajhbaaahabbahbabt',
+      'kbbaaaakaaaajhhabahhbbhhbbbt',
+      'kbaaaaakkaaajhhhabhhhahhhbbt',
+      'kaaaaaakkaaajhhhhahhjjjhhhhj',
+      'kaaaakakkakajhhhhhhhhhhhhhhj',
+      'kaaaakakkakajhhhhhhhhhhhhhhh',
+      'kaaaakakaaajhhhhhhhhhhhhhhhhj',
+      'kaaakkakaaaajhhhihhhhhhhhhhhf',
+      'kaakkkakakaaajhiiihhhhhhhhhj',
+      'kaakakkakkakajhhhhhhhhhhhjjh',
+      'kaakkkkakkakajhhhhhhhhhhhhhj',
+      'kakakkakkkkaajjehhhhhhhhhhj.',
+      '.kakkakkkakaajjjeehhhhhhjj..',
+      '..kkakkakkkajjjeejjjjjjj....',
+      '...kkkkakkkaajjjjhj.........',
+      '......kkkkaaakjjjjj.........'
+    ],15,28);
+    var band=cel([
+      '............ggggg....',
+      '..........fggffft...',
+      '..........fgfejkkj..',
+      '..........fgfckkkk..',
+      '...........fgecakk..',
+      '............fgfcak..',
+      '.............ggfck..',
+      '..............ggfk..',
+      '..............tgfk..',
+      '...............gmk..',
+      '...............fgk..',
+      '...............fgk..',
+      '..............ksssk.',
+      '..............kmgsk.',
+      '..............ksssk.',
+      '.............kkfffkk.',
+      '...........kfgggggffk',
+      '..........kmgfteeetfgk',
+      '.........kmgtrrrrrretfk',
+      '.........ksfrjoooootrfk',
+      '........kmgdrrooooootrfk',
+      '........ksgdrrooooootrfk',
+      '........ksgdrrooooootrfk',
+      '........knfdjrooooootrfk',
+      '.........kmedjrooooork.',
+      '.........knmejjrrrrjfk.',
+      '..........knmeedjjdfk..',
+      '...........kknnmmffk...',
+      '.............kkkkkk....'
+    ],18,27);
+    var hoodie=cel([
+      '......aaaaaaaakkkkkk......',
+      '....ajjjjjddddjjjrrrooott.',
+      '...ajrrroooooooodjjrroootk',
+      '..ajrooootttrrrrrrrrjrooof',
+      '.akjrrrroooooooorrrjjjooot',
+      '.kjjjjjrrroooooooooooooott',
+      '..akjjjjjjjjrrrrrrrttottoa',
+      '...kkjrrrjjjjjjdoojoyoottk',
+      '....karrrroooooooojgoooofk',
+      '.....kjorroooooorrjgoootfk',
+      '.....kjroooooooooojgoooofk',
+      '.....kjrroooooooooyfoooofk',
+      '.....kjrrroooooooojfoooofk',
+      '.....kjrrroooooorrrrrrroft',
+      '.....kjrrrroooojroooorryot',
+      '....kjrrrroooojroooorrroot',
+      '....kjrrrroooooooorrroootk',
+      '....kjjjrrrooooorrroooootk',
+      '...kjjjjrrrrooooooorrrrjjt',
+      '....kjjjjjjjrrrrrrrrroook.',
+      '....kkkkkkjjjjjjrrrrroook.',
+      '.....kwwwwnkkkkkkkkkkkkkk.',
+      '.....kwlnwnllwnllwnllwnsk.',
+      '....kwllwnnllwnllwnllwnnk.',
+      '....kkkkskkkkwkkknkkkkkkk.',
+      '........kkkkkkkkkkkkkkkk..'
+    ],15,20);
+    var bag=cel([
+      '....kkkkk.....',
+      '...kmssssk....',
+      '..knkkkkkk....',
+      '.kqnwwwwnnk...',
+      'kqqquuuussnk..',
+      'kqnnnnnnnnnk..',
+      'kqwwwwwwwssk..',
+      'kwlllmlmlwwk..',
+      'kqlwkwkwkwwk..',
+      'kqlwwwwwwnnk..',
+      'kqlwnnnnnnkk..',
+      'knwkkkkkkknk..',
+      'kwllwqwwwqnk..',
+      'kwllwqqqqquk..',
+      'kwllwqwwwwnk..',
+      'kwllwqwwwwnk..',
+      'kkllwwwwwwlk..',
+      '.kkkkkkkkkk...'
+    ],17,16);
+    function shoe(c,x,y,near) {
+      fill(c,paint.k,x-3,y-6,7,6);
+      fill(c,paint.k,x-1,y-4,9,4);
+      fill(c,near?paint.q:paint.w,x-2,y-5,5,3);
+      fill(c,near?paint.m:paint.n,x+2,y-4,2,2);
+      fill(c,near?paint.g:paint.s,x-2,y-2,9,1);
+      fill(c,paint.d,x-2,y-4,2,1);
     }
-    fill(c,edge,x-8,344,2,1);fill(c,edge,x-3,344,2,1);fill(c,'#dc7054',x-5,348,8,2);
-    line(c,dark,x+3,355,x+13,352,2);line(c,dark,x+13,352,x+15+2*sin(t*3),347,2);
+    function leg(c,pose,near,rise) {
+      var hip=near?-3:3;
+      var ankle=pose.x, y=-5-pose.lift;
+      var knee=round((hip+ankle)/2+pose.lift*.85);
+      line(c,paint.k,hip-3,-25-rise,knee-3,-16,7);
+      line(c,paint.k,knee-3,-16,ankle-3,y-3,6);
+      line(c,near?paint.b:paint.a,hip-2,-24-rise,knee-2,-15,5);
+      line(c,near?paint.w:paint.l,knee-2,-14,ankle-2,y-3,4);
+      fill(c,near?paint.m:paint.s,ankle-2,y-3,4,3);
+      fill(c,near?paint.g:paint.n,ankle-1,y-4,3,1);
+      shoe(c,ankle,y+5,near);
+    }
+    // A planted shoe travels back by exactly the distance that the world moves.
+    // The other leg swings through, lifting the heel before the toe comes down.
+    function foot(u,rest,blend) {
+      var forward=u>.5;
+      var dx=forward?-10*cos((u-.5)*2*Math.PI):10-u*40;
+      return {x:round(dx*blend+rest*(1-blend)),lift:forward?round(6*sin((u-.5)*2*Math.PI)*blend):0};
+    }
+    function sleeve(c,dx,near) {
+      var x=round(dx*.48)-2, y=-31-round(Math.abs(dx)*.15);
+      line(c,paint.k,-7,-42,x-4,y-3,9);
+      line(c,paint.k,x-4,y-3,dx-5,y+2,10);
+      line(c,near?paint.r:paint.j,-6,-41,x-3,y-2,7);
+      line(c,near?paint.r:paint.j,x-3,y-2,dx-4,y+3,8);
+      if (near) {
+        line(c,paint.o,-5,-40,x-2,y-1,5);
+        line(c,paint.o,x-2,y-1,dx-2,y+3,5);
+        fill(c,paint.t,dx,y+3,2,3);
+        fill(c,paint.j,dx-3,y+3,3,1);
+      }
+      fill(c,paint.j,dx-3,y+8,7,3);
+      fill(c,near?paint.h:paint.e,dx-1,y+11,4,3);
+      fill(c,paint.j,dx,y+14,3,1);
+    }
+    function traveller(c,x,y,t,track,blend,facing) {
+      var phase=track%40/40;
+      var near=foot(phase,-4,blend), far=foot((phase+.5)%1,4,blend);
+      var rise=round(blend*(1-cos(phase*4*Math.PI)));
+      oval(c,'#35234573',x-6,y,22,3);
+      c.save(); c.translate(round(x),round(y)); c.scale(facing,1);
+      leg(c,far,false,rise); leg(c,near,true,rise);
+      c.translate(0,-rise);
+      sleeve(c,near.x+3,false);
+      hoodie(c,0,-22);
+      bag(c,0,-23);
+      line(c,paint.k,-7,-41,2,-38,3);
+      line(c,paint.s,-7,-41,2,-38);
+      sleeve(c,round(-near.x*.83)-5,true);
+      c.translate(blend>.55?1:0,sin(t*2.4)>.5&&!blend?-1:0);
+      // Wind moves separate wisps of hair even when she has just stopped.
+      for(var i=0;i<3;i++) {
+        var tip=-16-i-round(3*blend);
+        line(c,paint.a,-14,-53-i*4,tip,-45-i*4+2*sin(t*2.8+i),2);
+      }
+      head(c,0,-39);
+      fill(c,paint.h,8,-43,4,1);
+      if ((t+1)%4.6<.12) {
+        fill(c,paint.a,6,-48,5,1);
+      } else {
+        fill(c,paint.k,6,-50,5,2);fill(c,paint.k,8,-49,3,4);
+        fill(c,paint.d,8,-46,2,1);fill(c,paint.g,8,-49,1,1);
+      }
+      band(c,-1,-41);
+      fill(c,paint.y,4,-59,1,6);fill(c,paint.y,2,-57,5,2);
+      fill(c,paint.g,4,-57,1,1);
+      c.restore();
+    }
+    var catHead=cel([
+      '.k............t.',
+      '.kk..........tk.',
+      '.kak........tak.',
+      '.kpkk.kkkkktpak.',
+      '.kppkwsswwkkpak.',
+      '.kwwllwwllllwwt.',
+      'kwlllllllllllwkt',
+      'klllllllllllllkt',
+      'klllllllllllllkt',
+      '.kllllllllllllk.',
+      '.klllllllpwllkt.',
+      '..kklllnmmnwkt..',
+      '....kkkkkkkk....',
+      '.....rrooyr.....',
+      '......rjyyj.....'
+    ],8,14);
+    function kitten(c,x,y,t,track,moving,facing) {
+      var stride=track%22/22, bob=moving ? round(.8*sin(stride*4*Math.PI)) : 0;
+      oval(c,'#26193777',x-2,y,15,2);
+      c.save();c.translate(x,y);c.scale(facing,1);
+      var hx=moving?9:3,hy=moving?-10+bob:-12;
+      // A curling tail held high during the trot, with a gentle flick while seated.
+      for(var i=0;i<16;i++) {
+        var u=i/15, tx,ty;
+        if (moving) {
+          tx=-7-11*u-3*sin(u*Math.PI);
+          ty=-10-u*14+2*sin(t*4+u*4)+u*u*4;
+        } else {
+          tx=-6-u*14;
+          ty=-4-4*sin(u*2.7)+sin(t*2.6+u)*u*u*5;
+        }
+        fill(c,paint.k,tx,ty,3,3);
+        fill(c,paint.w,tx,ty,2,1);
+      }
+      if (moving) {
+        // A diagonal trot. The far pair are a half cycle ahead of the near pair.
+        for(i=0;i<4;i++) {
+          var side=i%2===0?-1:1;
+          var offset=(side===1)!==(i<2) ? .5 : 0;
+          var paw=foot((stride+offset)%1,0,1);
+          var px=round(side*6+paw.x*.55),py=round(paw.lift*.62);
+          line(c,i<2?paint.k:paint.l,side*6-2,-10+bob,px-2,-4-py,4);
+          fill(c,paint.k,px-2,-3-py,5,3);
+          fill(c,paint.u,px+1,-2-py,2,1);
+        }
+        oval(c,paint.k,0,-12+bob,11,6); oval(c,paint.l,0,-13+bob,10,5);
+        fill(c,paint.n,-5,-18+bob,10,1);
+      } else {
+        oval(c,paint.k,-3,-7,7,6); oval(c,paint.l,1,-10,6,7);
+        fill(c,paint.n,-8,-11,2,1);
+        fill(c,paint.m,2,-12,2,5);
+        for(i=0;i<2;i++) {
+          fill(c,paint.k,i*5-2,-8,4,8);
+          fill(c,paint.l,i*5-1,-7,2,6);
+          fill(c,paint.u,i*5,-2,3,1);
+        }
+      }
+      catHead(c,hx,hy);
+      var blink=(t+.8)%3.8<.135;
+      for(i=0;i<2;i++) {
+        var ix=hx-4+7*i;
+        fill(c,paint.y,ix,hy-6,3,blink?1:2);
+        if (!blink) { fill(c,paint.k,ix+1,hy-6,1,2);fill(c,paint.g,ix+2,hy-6,1,1); }
+      }
+      c.restore();
+    }
+    return {traveller:traveller,kitten:kitten};
   }
   window.afCoast=function (canvas,api) {
-    var sky=skyLayer(), hills=islands(), deck=station(), grass=foreground(), c=canvas.getContext('2d');
+    var sky=skyLayer(), hills=islands(), deck=station(), front=foreground(), c=canvas.getContext('2d');
     var x=1180,target=x, heading=1, cam=0, w=0, h=480, last=-1, trainStart=-90, trainT=-1, cat=1260;
-    var ready=false, walking=false;
+    var actors=cast(), ready=false, keyDir=0, track=0, blend=0;
+    var paws=0, catFacing=-1, moving=false, speed=142, greeted=-10;
+    function limit(v) { return Math.max(110,Math.min(2300,v)); }
+    function stride(dx) {
+      var next=limit(x+dx);
+      if (dx) heading=Math.sign(dx);
+      track+=Math.abs(next-x);
+      x=next;
+    }
+    // Steer to a spot just behind the traveller. A small dead band lets the cat
+    // settle without shuffling. Passing either way uses the front of the platform.
+    function follow(dt,still) {
+      var dx=x-cat, gap=Math.abs(dx), side=Math.sign(dx)||catFacing;
+      if (!api.has('k10')) {
+        moving=false;
+        if (gap>20) catFacing=side;
+        return;
+      }
+      var distance=gap-54;
+      if (still) {
+        if (distance>8 || distance<-18) cat=x-side*54;
+        catFacing=side;moving=false;
+        return;
+      }
+      if (distance>8 || (distance<-16 && x===target && !keyDir)) moving=true;
+      if (Math.abs(distance)<.75 || (keyDir && distance<0)) moving=false;
+      if (!moving) {
+        if (gap>26) catFacing=side;
+        return;
+      }
+      var step=Math.sign(distance)*Math.min(Math.abs(distance),dt*Math.min(214,44+8*Math.abs(distance)));
+      cat+=step*side;
+      paws+=Math.abs(step);
+      catFacing=side*Math.sign(distance);
+    }
     function resize() {
       var ratio=canvas.clientWidth/Math.max(1,canvas.clientHeight);
       w=canvas.width=Math.min(1270,Math.max(240,round(ratio*h)));
@@ -298,8 +569,9 @@
     }
     function inspect() {
       var near=function(pos){ return Math.abs(pos-x)<75; };
-      if (near(cat) && !api.has('k10')) {
+      if (Math.abs(cat-x)<88 && !api.has('k10')) {
         api.found('k10'); api.caption('站长','摸了摸它的头。脖子上的红牌写着「不许喂饭」。它决定陪你走一段。');
+        greeted=last;
       } else if (near(484)||near(1615)) {
         api.found('h01');api.caption('最后一罐','售货机里剩下一瓶「应急食品」。投币口卡着一粒白米。');
       } else if (near(265)||near(1440)||near(2105)) {
@@ -308,15 +580,21 @@
         api.caption('汐见站','站牌背后藏着一张旧车票。目的地那一栏写着「雨停以后」。');
       } else if (near(cat)) {
         api.caption('站长','它蹭了蹭你的鞋带，又抬头看看远处的灯塔。');
+        greeted=last;
       } else api.caption('风从海上来','往右走有值班的小猫和候车亭。靠近以后再看看。');
     }
     function draw(t,still) {
       var dt=last<0 ? 0 : Math.max(0,Math.min(.1,t-last)); last=t;
-      var dist=target-x;
-      if(dist) heading=Math.sign(dist);
-      if (still || Math.abs(dist)<dt*108) x=target;
-      else x+=heading*dt*108;
-      walking=x!==target;
+      if (keyDir && !still) {
+        stride(keyDir*dt*speed);
+        target=x;
+      } else {
+        var delta=target-x;
+        stride(still ? delta : Math.sign(delta)*Math.min(Math.abs(delta),dt*speed));
+      }
+      var walking=!still && (x!==target || (keyDir && limit(x+keyDir)!==x));
+      blend=still ? 0 : walking ? Math.min(1,blend+dt*18) : Math.max(0,blend-dt*15);
+      follow(dt,still);
       cam=clampIndex(x-w/2,2400-w);
       // Portrait screens have less room above the controls.
       var sy=w<440?.885:1;
@@ -342,22 +620,51 @@
         carriage(c,tx);
       }
       c.drawImage(deck,-round(cam),0);
-      if(api.has('k10') && Math.abs(cat-x)>44) {
-        cat+=Math.sign(x-cat)*(still ? Math.abs(x-cat)-38 : dt*120);
+      // Separate ground lines let her pass the cat without moving a sitting cat.
+      actors.traveller(c,x-cam,371,t,track,blend,heading);
+      actors.kitten(c,round(cat-cam),401,t,paws,moving,catFacing);
+      if (!still && t-greeted<1.15) {
+        var cx=round(cat-cam)+catFacing*4, cy=round(366-13*(t-greeted));
+        c.globalAlpha=Math.min(1,(1.15-t+greeted)*4,clampIndex((Math.abs(cx-x+cam)-16)/10,1));
+        fill(c,paint.r,cx-4,cy,3,2); fill(c,paint.r,cx+1,cy,3,2);
+        for(var k=0;k<5;k++) fill(c,paint.o,cx-4+k,cy+2+k,9-k*2,1);
+        fill(c,paint.g,cx-3,cy+1,2,1);
+        c.globalAlpha=1;
       }
-      kitten(c,round(cat-cam),t);
-      traveller(c,x-cam,383,t,walking,heading);
-      c.drawImage(grass,-round(cam*1.19),0);
+      var offset=round(cam*1.19);
+      for (var post=138-offset; post<w+50; post+=784) {
+        if (post < -36) continue;
+        var proximity=Math.min(Math.abs(x-cam-post),Math.abs(cat-cam-post));
+        c.globalAlpha=.18+.82*clampIndex((proximity-12)/36,1);
+        c.drawImage(front.pole,post-30,0);
+      }
+      c.globalAlpha=1;
+      c.drawImage(front.grass,-offset,0);
       if(!ready) {
         ready=true;
         api.caption('开往海上的列车','点地面或用 A / D 走动。靠近小猫、站牌和售货机，按 E 看看。');
       }
     }
-    function move(pos) { target=Math.max(110,Math.min(2300,pos)); api.draw(); }
+    function move(pos) { keyDir=0; target=limit(pos); api.draw(); }
+    function direction(dir) {
+      if (dir===keyDir) return;
+      keyDir=dir;
+      if (dir && api.still()) { move(x+dir*76); return; }
+      // Discard any pending click destination. A tap before the next frame
+      // still shows a response, and key-up never queues extra travel.
+      if (dir) {
+        stride(dir*2);
+        blend=.35;
+      }
+      target=x;
+      api.draw();
+    }
     resize();
     return {
       resize:resize, draw:draw, inspect:inspect,
-      step:function (dir,repeat) { move((repeat ? x:target)+dir*(repeat?50:76)); },
+      direction:direction,
+      position:function () { return {x:x,cat:cat}; },
+      step:function (dir) { move(x+dir*76); },
       walk:function (at) { move(cam+at*w); },
       train:function () {
         trainStart=last-520/(w+540)*14-.65;trainT=1;

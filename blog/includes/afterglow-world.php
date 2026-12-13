@@ -4,8 +4,16 @@ $awFiles = [
     'style' => $cssV('afterglow-world.css'),
     'world' => $afAsset('js/afterglow-world.js'),
     'sky' => $afAsset('js/afterglow-weather.js'),
+    'bay' => $afAsset('assets/images/afterglow-bay.webp'),
     'chart' => $afAsset('js/afterglow-chart.js'),
     'coast' => $afAsset('js/afterglow-coast.js'),
+    'flat' => $afAsset('js/afterglow-flat.js'),
+    'pixels' => $afAsset('js/afterglow-flat-pixels.js'),
+    'flatStyle' => $cssV('afterglow-flat.css'),
+    'flatAvif' => $afAsset('assets/images/afterglow-flat.avif'),
+    'flatWebp' => $afAsset('assets/images/afterglow-flat.webp'),
+    'figures' => $afAsset('assets/images/afterglow-figures.webp'),
+    'selfie' => $afAsset('assets/images/afterglow-flat-photo.webp'),
     'crt' => $afAsset('js/afterglow-computer.js'),
     'screen' => $cssV('afterglow-computer.css'),
 ];
@@ -19,7 +27,10 @@ $awFiles = [
       <div class="aw-points"></div>
     </div>
     <canvas class="aw-coast" hidden aria-hidden="true"></canvas>
-    <div class="aw-scope" hidden aria-hidden="true"><span></span></div>
+    <div class="aw-scope" hidden aria-hidden="true">
+      <span></span>
+      <div class="aw-bay" hidden><canvas width="1024" height="512"></canvas></div>
+    </div>
   </div>
   <div class="aw-hud">
     <header>
@@ -43,5 +54,6 @@ $awFiles = [
       <footer><span></span><span>选择已发现的地点传送</span></footer>
     </section>
     <div class="aw-machine" hidden></div>
+    <section class="aw-visit" aria-label="合租日常" hidden></section>
   </div>
 </dialog>

@@ -124,21 +124,78 @@
       box(x-1,y,3,3,'#ff9f4e'); box(x,y,1,2,cream);
       glow(c,x,y+1,7,'#ffac428c');
     }
-    var coast = id==='coast', house=id==='room';
+    var coast = id==='coast', house=id==='room', flat=id==='flat';
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
       var face=i<0 ? '#4b496e' : '#242249';
       box(i,top,1,h+6,dark);
       box(i,top+h,1,4,i%6 ? face : shade);
       box(i,top+h-1,1,2,i<0 ? edge : '#454274');
-      box(i,top,1,h,coast ? '#36717a' : house ? '#485776' : '#726283');
+      box(i,top,1,h,coast ? '#36717a' : house ? '#485776' : flat ? '#604e87' : '#726283');
       box(i,top,1,1,'#9aa5db');
       if (d<32 && i%6===0) {
         box(i,top+h+2,2,1,cream);
         box(i,top+h+6,2,1,'#e6ad8580');
       }
     }
-    if (!house && !coast) {
+    if (flat) {
+      // 四户共享一座屋顶花园，四扇大窗有不同的灯色、绿植与家具。
+      glow(c,2,-10,42,'#8b6cee77');
+      tree(24,6,30); tree(-24,9,21);
+      var left=-21, topY=-30, front=30;
+      wall(left,topY,front,38,1/3,dark);
+      wall(left+1,topY+2,front-2,34,1/3,'#996c93');
+      wall(9,-20,14,38,-1/3,dark);
+      wall(9,-19,12,35,-1/3,'#494378');
+      wall(10,-18,2,34,-1/3,'#695991');
+      for (i=0;i<4;i++) {
+        var p=left+3+13*(i%2), q=topY+4+Math.floor(i/2)*12+Math.round((p-left)/3);
+        var warm=['#57d4f6','#ffa36a','#f9d99d','#cda2ff'][i];
+        wall(p-1,q-1,12,10,1/3,dark);
+        wall(p,q,10,8,1/3,warm);
+        wall(p,q,10,1,1/3,cream);
+        box(p+4,q+2,1,7,'#653f67');
+        box(p+7,q+7,2,3,'#60345e');
+        box(p+6,q+6,4,1,cream);
+        glow(c,p+7,q+6,8,warm+'7d');
+        wall(p-1,q+8,12,2,1/3,'#2b2852');
+        wall(p-1,q+8,12,1,1/3,'#ed9f9e');
+        box(p+1,q+6,3,2,'#97505d');
+        box(p,q+5,4,1,'#40aa9f');
+        box(p+1,q+4,2,1,'#8cc4a2');
+      }
+      for (i=0;i<3;i++) {
+        var level=-14+i*11;
+        wall(14,level,6,6,-1/3,dark);
+        wall(15,level+1,4,4,-1/3,i===1?'#ffba77':'#8a839f');
+        line(10,level+8,21,level+4,'#a48cb3');
+      }
+      // 楼下灯箱、门厅与地面反光。
+      wall(-18,topY+29,23,7,1/3,shade);
+      wall(-17,topY+30,9,6,1/3,'#fac48c');
+      wall(-6,topY+34,10,6,1/3,'#9c719d');
+      box(-14,1,1,6,shade);
+      for (i=0;i<5;i++) wall(-19+i*5,-3+i*5/3,5,2,1/3,i%2?'#ffc78c':'#df7180');
+      wall(-20,7,14,1,1/3,'#f2a988');
+      wall(-18,10,8,1,1/3,'#b68198');
+      lamp(-25,-4); tree(21,12,16);
+      // 平顶、猫耳水箱与屋顶天线。
+      wall(-22,-31,15,3,-1/3,'#f5a4ae');
+      wall(-8,-36,32,6,1/3,'#84749f');
+      wall(-8,-36,32,1,1/3,'#fbc6bd');
+      wall(-22,-31,32,2,1/3,'#e5bfd1');
+      wall(10,-21,14,2,-1/3,'#a98cc0');
+      box(-12,-39,12,9,dark);
+      box(-11,-38,10,7,'#4f4985');
+      box(-12,-41,2,3,'#f6a8ac'); box(-2,-41,2,3,'#f6a8ac');
+      box(-10,-36,2,2,cream); box(-4,-36,2,2,cream);
+      box(-7,-34,2,1,'#eea6a4');
+      box(12,-40,1,14,edge); box(9,-38,7,1,'#f7bfa5');
+      box(10,-35,5,1,'#c9abce');
+      glow(c,12,-40,6,'#f574b888'); box(12,-40,1,1,cream);
+      box(2,-31,4,4,'#247b7b'); box(3,-32,2,2,'#64bab0');
+      box(1,-28,6,2,'#d07878');
+    } else if (id==='roof') {
       // 暮色中的天台。天空电波、双色格构塔、天线和两侧的城市窗灯。
       glow(c,-8,-13,38,'#ff82408c');
       for (i=0; i<10; i++) {
@@ -218,7 +275,7 @@
         var rx=i*13%60-30, ry=i*19%37-33;
         line(rx,ry,rx-1,ry+3,'#99bafa7d');
       }
-    } else {
+    } else if (coast) {
       glow(c,2,-8,38,'#5ed4d762');
       tree(-12,3,36); tree(-2,4,33); tree(5,4,34);
       for (i=0; i<4; i++) {
@@ -266,16 +323,15 @@
     c.scale(dpr,dpr);
     sea(c,w,h,small);
     var scale=Math.min(small ? 1.22 : 1.8,h/285,w/223);
-    var route=points.slice().sort(function (a,b) {
-      var order=['roof','room','coast'];
-      return order.indexOf(a.id)-order.indexOf(b.id);
-    });
-    route.forEach(function (p,i) {
-      if (!i) return;
-      var from=route[i-1], ax=from.x*w, ay=from.y*h, bx=p.x*w, by=p.y*h;
-      var bend=by>ay && p.id==='room' ? -Math.min(w*.23,133) : Math.min(20,h*.05);
+    // 以 Side B 为换乘点。只有同时到过路线两端，才会在图上落笔。
+    var room=points.find(function (p) { return p.id==='room'; });
+    if (room) points.forEach(function (p) {
+      if (p===room) return;
+      var ax=room.x*w, ay=room.y*h, bx=p.x*w, by=p.y*h;
+      var bend=p.id==='roof' ? -Math.min(w*.23,133) : 0;
+      var rise=p.id==='flat' ? Math.min(96,h*.23) : Math.min(45,h*.12);
       c.beginPath(); c.moveTo(ax,ay);
-      c.quadraticCurveTo((ax+bx)/2+bend,(ay+by)/2-45,bx,by);
+      c.quadraticCurveTo((ax+bx)/2+bend,(ay+by)/2-rise,bx,by);
       stroke(c,'#13133466',4);
       c.setLineDash([5,6]); stroke(c,'#ffc98fbf',1.65); c.setLineDash([]);
     });

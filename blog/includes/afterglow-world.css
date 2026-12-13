@@ -32,6 +32,8 @@ html[data-scene="afterglow"] .af-home #af-world {
     transition:background .15s,border-color .15s; touch-action:manipulation; white-space:nowrap }
   & :is(.aw-hud,.aw-book) button:has(> svg:only-child) { padding:0 }
   & .aw-controls button:has(> span) { padding-inline:14px }
+  &[data-place=coast] .aw-controls button:not(:has(span)) { touch-action:none; -webkit-touch-callout:none }
+  &[data-place=coast] .aw-controls button:active { background:#265789; border-color:var(--blue) }
   & :is(.aw-hud,.aw-book) button:is(:hover,:focus-visible,[aria-pressed=true]) { background:#143557eb; border-color:var(--blue); color:var(--ice) }
   & :is(.aw-hud,.aw-book) svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none }
   & #aw-count { font:500 13px var(--mono) }
@@ -40,6 +42,16 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-caption p { margin:4px 0 0; line-height:1.7; font-size:14px }
   & .aw-controls { position:absolute; bottom:max(env(safe-area-inset-bottom),var(--pad)); right:var(--pad); flex-wrap:wrap; justify-content:end; max-width:54vw }
   & .aw-points { pointer-events:none }
+  & .aw-pan[inert] .aw-points button { visibility:hidden }
+  & .aw-figures { position:absolute; width:6%; height:auto; left:53.1%; bottom:48.8%; image-rendering:pixelated;
+    border-bottom:3px solid #91523c; box-shadow:0 3px 0 #4a2837; filter:drop-shadow(1px 3px 3px #100c2299) }
+  & .aw-visit[data-view=figures] {
+    width:min(460px,100%); color:var(--ice); background:#13253c; border:1px solid #98bcd85c; border-radius:18px; padding:20px;
+    & header { display:flex; align-items:center; justify-content:space-between; padding:0 }
+    & button { border:1px solid #98bcd84a; border-radius:50%; min-width:38px; height:38px; color:var(--ice); font-size:22px; padding:0 }
+    & canvas { width:100%; height:auto; image-rendering:pixelated; border-bottom:3px solid #91523c }
+    & p { margin:12px 0 0; color:var(--soft); font-size:14px }
+  }
   & .aw-points button { position:absolute; pointer-events:auto; width:48px; height:48px; padding:0; transform:translate(-50%,-50%); border-radius:50px; color:var(--ice) }
   & .aw-points button::before, & .aw-points button::after { content:''; position:absolute; border-radius:50%; width:19px; height:19px; background:#08182863; border:1px solid #d8eaf89c }
   & .aw-points button::after { width:7px; height:7px; background:var(--ice); box-shadow:0 0 8px #d8eaf8; border:none }
@@ -47,10 +59,26 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
   & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
   & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::before,
+  & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::after { display:none }
   & .aw-scope { pointer-events:none; display:grid; place-items:center; background:radial-gradient(circle closest-side,#08182800 85%,#081828ec 92%) }
   & .aw-scope span { width:min(87vw,87dvh); aspect-ratio:1; border-radius:50%; border:1px solid #d8eaf8ac; outline:6px double #08182888; display:grid; place-items:center }
   & .aw-scope span::before, & .aw-scope span::after { content:''; position:absolute; background:#d8eaf8cc; width:52px; height:1px; box-shadow:0 1px #08182866 }
   & .aw-scope span::after { transform:rotate(90deg) }
+  & .aw-scope:has(.aw-bay:not([hidden])) {
+    background:radial-gradient(ellipse at center,#213855c7,#070f20f7 76%);
+    & span { display:none }
+  }
+  & .aw-bay {
+    position:absolute; left:50%; top:48%; transform:translate(-50%,-50%);
+    height:min(48vw,78dvh); width:min(96vw,156dvh); overflow:hidden; border-radius:12% / 25%;
+    border:1px solid #98bcd89e; outline:5px double #98bcd84a; background:#0b1b33;
+  }
+  & .aw-bay canvas { position:absolute; top:0; height:100%; width:auto; max-width:none }
+  & .aw-bay::after { content:''; position:absolute; inset:0; box-shadow:inset 0 0 6vw #081125b5; border-radius:inherit }
+  @media (max-aspect-ratio:5/4) {
+    & .aw-bay { top:46%; height:min(60dvh,115vw); width:96vw; border-radius:32px }
+  }
   & .aw-overlay { display:grid; place-items:center; background:#050c1dcc; pointer-events:auto; padding:16px }
   & .aw-book, & .aw-machine { width:min(940px,100%); height:min(700px,100%); min-height:0; min-width:0; overflow:hidden; border-radius:20px; border:1px solid #5ba0e05c; background:var(--void); box-shadow:0 0 44px #5ba0e018 }
   & .aw-machine { width:min(850px,100%); height:min(570px,100%) }
@@ -82,7 +110,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-caption p { font-size:13px }
     & .aw-controls { width:100%; flex-wrap:nowrap; gap:5px; justify-content:space-between }
     & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
-    &[data-place=roof] .aw-controls button:has(> span) svg { display:none }
+    &:not([data-place=coast]) .aw-controls button:has(> span) svg { display:none }
     & .aw-overlay { padding:9px }
     & .aw-book header { padding:16px; gap:9px }
     & .aw-book footer { font-size:11px; padding:14px }
