@@ -87,9 +87,9 @@
         }
       }
     }
-    // 竖屏右上角也有岛，罗盘放在两列之间。位置不随探索进度变化。
-    var size=portrait ? Math.min(23,w*.058,h*.055) : Math.min(34,w*.038,h*.085);
-    compass(c,portrait ? w*.49 : w-1.6*size,1.65*size,size);
+    // 竖屏罗盘在首两列之间，位置不随探索进度变化。
+    var size=portrait ? Math.min(22,w*.052,h*.052) : Math.min(34,w*.038,h*.085);
+    compass(c,portrait ? w*.335 : w-1.6*size,1.65*size,size);
   }
 
   // 逻辑像素绘制，每座岛正中为 (0,0)，正下方留给地名。
@@ -126,9 +126,9 @@
       glow(c,x,y+1,7,'#ffac428c');
     }
     var coast = id==='coast', house=id==='room', flat=id==='flat';
-    var pier=id==='pier', tide=id==='tide';
+    var pier=id==='pier', tide=id==='tide', road=id==='road', beacon=id==='beacon', summit=id==='summit';
     var surface = {roof:'#726283',room:'#485776',flat:'#604e87',coast:'#36717a',
-      pier:'#296587',tide:'#258fa9'}[id];
+      pier:'#296587',tide:'#258fa9',road:'#347e93',beacon:'#286582',summit:'#294872'}[id];
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
       var face=i<0 ? '#4b496e' : '#242249';
@@ -142,8 +142,8 @@
         box(i,top+h+6,2,1,'#e6ad8580');
       }
     }
-    if (pier || tide) {
-      // 海水切面和浪花。两块近岸水域共用波纹，在水面上单独布置地标。
+    if (pier || tide || road || beacon) {
+      // 海水切面和浪花。近岸水域共用波纹，在水面上单独布置地标。
       for (i=0;i<35;i++) {
         var waveX=(i*17)%61-31, waterline=Math.abs(waveX)/3;
         var waveY=waterline-4+(i*29%107)/107*(22-waterline*2);
@@ -151,31 +151,53 @@
       }
     }
     if (pier) {
-      // 防波堤斜跨左侧，灯塔朝码头入口照明。
+      // 防波堤上的螃蟹食堂。青瓦山墙、木质立面和窗下的石台。
       wall(-31,6,22,4,-1/3,dark);
       wall(-31,5,22,2,-1/3,'#cb97a0');
       wall(-10,-2,13,4,1/3,'#655a84');
       wall(-10,-2,13,1,1/3,cream);
       for (i=-28;i<-10;i+=4) box(i,8-(i+31)/3,2,1,'#857086');
-      box(-22,-3,18,6,dark); box(-21,-3,16,5,shade);
-      box(-21,-3,16,1,'#c5bdd1'); box(-17,-2,3,4,'#8f7d9c');
-      for (i=0;i<23;i++) {
-        var flare=Math.floor(i/8), red=i>=6 && i<13;
-        box(-17-flare,-26+i,10+flare*2,1,dark);
-        box(-16-flare,-26+i,8+flare*2,1,red?'#b94355':'#989bbb');
-        box(-16-flare,-26+i,5+flare,1,red?'#ff7563':'#ffe8c9');
+      box(-29,-2,33,6,dark); box(-28,0,31,3,'#7c657d');
+      box(-29,-1,33,1,'#d6a18a'); box(-18,1,11,2,'#a48587');
+      box(-28,-21,31,20,dark); box(-27,-20,29,18,'#7f4844');
+      for (i=0;i<19;i++) {
+        box(-13-i,-38+i,1+2*i,1,'#733f43');
+        box(-19-i,-39+i,8,2,i%3 ? '#31617b' : '#6192a3');
+        box(-13+i,-39+i,4,2,'#38708a');
+        box(-13-i,-38+i,2,2,'#b2d2ce');
+        box(-12+i,-38+i,2,2,'#85b3bf');
       }
-      box(-14,-20,1,3,shade); box(-14,-12,1,3,shade);
-      box(-14,-7,3,4,shade);
-      box(-20,-28,16,3,dark); box(-19,-27,14,1,'#d06e67');
-      box(-17,-35,10,7,dark); box(-16,-35,8,6,'#ff9661');
-      box(-15,-34,6,4,cream); box(-13,-42,1,7,'#ae9fc2');
-      for (i=0;i<5;i++) box(-18+i,-36-i,12-2*i,1,i===0 ? dark : '#ed6c60');
-      for (i=-20;i<=-4;i+=4) box(i,-30,1,3,dark);
-      box(-20,-30,16,1,'#ead2b5');
-      for (i=0;i<34;i++) box(-10+i,-34-i/7,1,4+Math.floor(i/3),'rgba(255,218,121,'+(.5-i*.014)+')');
-      glow(c,-12,-32,12,'#ffe470ae');
-      glow(c,-12,-32,6,'#fff2bbce');
+      // 红蟹招牌。左右成对的钳子和步足围住蟹壳。
+      for (i=-1;i<=1;i+=2) {
+        var claw=-12+8*i;
+        line(-12+3*i,-24,claw,-28,'#ff633d');
+        box(claw-2,-29,5,2,'#f14735'); box(claw-1,-27,3,1,'#ff8053');
+        box(claw-2,-31,2,2,'#ff9060'); box(claw+1,-31,2,2,'#ff9060');
+        for (var leg=0;leg<2;leg++) {
+          line(-12+4*i,-24+leg*2,claw+i,-25+leg*2,'#ff8554');
+          line(claw+i,-25+leg*2,claw+3*i,-23+leg*2,'#fa4434');
+        }
+        box(-13+2*i,-29,2,2,cream); box(-12+2*i,-28,1,1,dark);
+      }
+      box(-17,-25,11,3,'#b83531'); box(-16,-26,9,4,'#f44a31');
+      box(-15,-22,7,1,'#ff7543'); box(-15,-27,7,2,'#ff9151');
+      box(-15,-26,3,1,cream);
+      // 木格窗、分片红布帘和门边的暖灯。
+      box(-31,-20,37,4,dark); box(-30,-20,35,2,'#37718a');
+      box(-30,-20,35,1,'#7cabb2'); box(-29,-17,33,1,'#edac72');
+      for (i=-26;i<=-5;i+=21) {
+        box(i,-15,7,10,dark); box(i+1,-14,5,8,'#ff994a');
+        box(i+1,-13,5,4,cream); box(i+3,-14,1,8,'#aa5442');
+        box(i,-10,7,1,'#aa5442'); glow(c,i+3,-10,8,'#ff993e80');
+      }
+      box(-18,-15,12,14,dark); box(-17,-12,10,8,'#fda24f');
+      box(-16,-10,8,3,cream); box(-17,-6,10,1,'#7a3e38');
+      box(-15,-4,2,3,'#ba6544'); box(-10,-4,2,3,'#ba6544');
+      for (i=-18;i<-6;i+=3) {
+        box(i,-16,3,6,'#a43142'); box(i,-16,2,7,'#ed4242'); box(i,-16,2,1,'#ff8762');
+      }
+      box(-29,-16,1,4,dark); box(-31,-13,5,6,'#ff9e36'); box(-30,-14,3,8,'#ffcb59');
+      box(-30,-12,3,4,cream); glow(c,-29,-10,8,'#ffb1409c');
       for (i=0;i<4;i++) box(-13+i%2,5+i*2,5-i,1,'#ffcb86');
       // 靠岸的小渔船。桅杆、桁索、舷窗与水下倒影。
       box(14,-21,1,21,dark); box(13,-21,1,19,'#d79a8c');
@@ -232,6 +254,167 @@
       }
       box(-19,9,10,1,'#258ba5'); box(-13,12,8,1,'#57cfd2'); box(-15,14,3,1,'#90dfe2');
       box(7,13,9,1,'#a9f3ec'); box(4,16,6,1,'#62d4d4');
+    } else if (road) {
+      // 隧道藏进山崖，弯道从洞口转向海边的护栏。
+      glow(c,-14,-10,34,'#fd9e5638');
+      tree(-15,-12,26); tree(-7,-10,24); tree(-24,-9,19);
+      for (i=-31;i<2;i++) {
+        var ridge=-29+Math.round(Math.abs(i+18)*.76)+Math.floor(Math.sin(i*1.2)*2);
+        box(i,ridge,1,6-ridge,i<-14?'#5e6081':'#393c61');
+        box(i,ridge,1,4,i<-14?'#478778':'#246569');
+        if (i%4===0) box(i,ridge+6,2,5,'#736989');
+      }
+      for (i=-13;i<=13;i++) {
+        var arch=Math.round(Math.sqrt(169-i*i));
+        box(-17+i,-7-arch,1,10+arch,'#91879d');
+        box(-17+i,-7-arch,1,1,'#edc3a3');
+        if (Math.abs(i)<=10) {
+          var bore=Math.round(Math.sqrt(100-i*i));
+          box(-17+i,-7-bore,1,9+bore,dark);
+          box(-17+i,-7-bore,1,2,'#714658');
+        }
+      }
+      box(-21,-22,8,3,'#2d746b'); box(-20,-21,6,1,'#c1eaae');
+      for (i=0;i<3;i++) {
+        box(-25+i*3,-10+i*3,2,1,cream);
+        box(-11-i*3,-10+i*3,2,1,cream);
+      }
+      // 弯道外的远海与帆影。
+      for (i=2;i<=29;i++) {
+        var horizon=-11+Math.round((i-2)*.25);
+        box(i,horizon,1,5-horizon,'#367f9a');
+        box(i,horizon,1,1,'#8eddda');
+        if (i%4===0) box(i,horizon+3,3,1,'#67c5ca');
+      }
+      for (i=0;i<7;i++) box(14-Math.floor(i/2),-16+i,1+Math.floor(i/2),1,'#ffdbb5');
+      box(10,-9,8,1,cream); box(11,-8,6,1,'#e98961');
+      line(4,-26,7,-24,'#f5cead'); line(7,-24,10,-26,'#f5cead');
+      line(14,-31,16,-30,'#ffdda9'); line(16,-30,18,-31,'#ffdda9');
+      glow(c,-18,-3,13,'#ff9a4b88');
+      for (i=-6;i<=5;i++) {
+        var lane=Math.round(3+(i+6)*.65);
+        box(-17-lane,i,2*lane,1,'#695e7c');
+        box(-17-lane,i,1,1,'#edc6b6');
+        if (i%4!==0) box(-17,i,1,1,'#ffc15c');
+      }
+      for (i=-27;i<=28;i++) {
+        var curve=Math.round(4+Math.cos(i*.19)-Math.max(0,i-6)*.18);
+        var width=Math.min(10,16-Math.round(Math.abs(i)/3)-curve);
+        box(i,curve,1,width+1,dark);
+        box(i,curve,1,width,'#686284');
+        box(i,curve,1,1,'#ffdeab');
+        box(i,curve+width-1,1,1,'#b6aec0');
+        if (Math.abs(i)%7<4) box(i,curve+width/2,1,1,'#ffbe67');
+      }
+      for (i=4;i<=28;i+=6) box(i,1-i*.16,1,5,'#6d657e');
+      wall(2,0,28,2,-.16,'#936d7a'); wall(2,0,28,1,-.16,cream);
+      lamp(23,-10);
+      // 旧款旅行车。车顶绑着皮箱，侧窗映出海面，车头朝右。
+      box(-20,7,38,3,dark);
+      box(-18,-3,29,11,dark); box(-16,-6,24,3,dark);
+      box(-17,-3,27,9,'#d8654b'); box(-16,-5,24,3,'#ffc989');
+      box(-16,-2,26,6,'#522f4e');
+      for (i=0;i<3;i++) {
+        box(-15+i*8,-2,7,5,'#266281');
+        box(-15+i*8,-2,7,2,'#8ad6d6');
+        line(-14+i*8,1,-12+i*8,-1,'#c0e8df');
+      }
+      line(8,-4,12,2,'#ffe7ad');
+      box(-19,3,37,6,'#d64e40'); box(-18,3,35,2,'#ff9555');
+      box(-18,6,35,1,'#ffcb83'); box(-19,5,2,2,'#ff6256');
+      box(15,4,3,3,cream); box(16,8,4,2,'#a8baca');
+      glow(c,17,5,8,'#ffd3759e');
+      for (i=-12;i<=11;i+=23) {
+        box(i-3,8,7,4,dark); box(i-2,7,5,6,dark);
+        box(i-1,9,3,2,'#c9bbc3'); box(i,9,1,1,cream);
+      }
+      box(-14,-8,18,2,shade); box(-13,-12,13,5,'#8e4841');
+      box(-12,-12,11,2,'#ffb26e'); box(-10,-12,1,5,cream); box(-4,-12,1,5,cream);
+    } else if (beacon) {
+      // 岬角高处的白色灯塔。石阶和守塔人的小屋朝向背风面。
+      glow(c,0,-23,39,'#7099e850');
+      for (i=-26;i<=26;i++) {
+        var rock=Math.round(Math.abs(i)/4);
+        box(i,-5+rock,1,18-2*rock,i%7<3?'#4b4d73':'#353e61');
+        box(i,-6+rock,1,6,i<4?'#629081':'#387076');
+        box(i,-6+rock,1,1,'#9ac4a6');
+        if (i%5===0) box(i,12-rock,4,1,'#9ce3d8');
+      }
+      tree(21,4,25); tree(25,5,16);
+      box(7,-8,13,12,'#ded1c6'); box(8,-5,3,5,shade);
+      box(14,-6,4,4,'#ef915f'); box(15,-5,2,2,cream);
+      for (i=0;i<5;i++) box(5+i,-8-i,16-i*2,1,i===0?dark:'#b74c5a');
+      glow(c,15,-5,8,'#ffa54a66');
+      for (i=0;i<30;i++) {
+        var taper=Math.floor(i/8), stripe=i>=11 && i<18;
+        box(-8-taper,-26+i,14+taper*2,1,dark);
+        box(-7-taper,-26+i,12+taper*2,1,stripe?'#a9384f':'#999fc5');
+        box(-7-taper,-26+i,9+taper,1,stripe?'#f4524b':'#edebdd');
+        box(-6-taper,-26+i,2,1,stripe?'#ff9273':'#fff5ca');
+      }
+      box(-3,-22,2,4,'#435678'); box(-3,-20,2,1,cream);
+      box(-3,-6,2,3,'#435678'); box(-5,-1,6,5,shade);
+      box(-4,0,4,4,'#be6b50'); box(-3,0,2,2,cream);
+      for (i=0;i<4;i++) box(-6-i,4+i*2,9+i*2,2,i%2?'#847997':'#b9a5ad');
+      box(-12,-28,22,3,dark); box(-11,-28,20,1,'#aabae2');
+      box(-9,-38,16,10,'#413d61');
+      box(-8,-37,14,9,'#ff9837'); box(-6,-36,10,7,'#ffdd74');
+      for (i=-8;i<=6;i+=7) box(i,-37,1,9,'#a56250');
+      for (i=0;i<7;i++) {
+        var dome=Math.round(Math.sqrt(36-i*i)*1.4);
+        box(-1-dome,-38-i,dome*2+1,1,'#345274');
+        box(-1-dome,-38-i,dome+1,1,'#509598');
+        box(-1-dome,-38-i,2,1,'#e7c084');
+        box(-1+dome,-38-i,1,1,'#699ab6');
+      }
+      box(-11,-38,20,2,dark); box(-10,-38,18,1,'#95b1c6');
+      for (i=-11;i<=9;i+=4) box(i,-31,1,4,dark);
+      box(-12,-31,22,1,'#e6cca7');
+      for (i=0;i<32;i++) {
+        box(-6-i,-36-i/6,1,5+Math.round(i*.46),'rgba(255,228,145,'+(.64-i*.02)+')');
+      }
+      glow(c,-2,-33,19,'#ffae46bd'); glow(c,-3,-33,10,'#ffdc63cc');
+      box(-6,-35,8,4,'#fff5be'); box(-4,-36,4,6,'#fff9e1');
+      for (i=0;i<3;i++) box(-5+i,13+2*i,7-i*2,1,'#fbd088');
+    } else if (summit) {
+      // 山脊环抱湖面，向下折入水面的光带与彗星同色。
+      glow(c,0,-17,39,'#786bf687');
+      for (i=-31;i<=31;i++) {
+        var flank=Math.abs(i), peak=i<0?-20:17;
+        var high=-28+Math.round(Math.abs(i-peak)*.92+1.35*Math.sin(i*1.3))+(i>0?5:0);
+        var bank=Math.round(-6-flank*.15+Math.sin(i*.38));
+        box(i,high,1,9-high,i<peak?'#6b67a0':'#424679');
+        box(i,high,1,flank>13?3:1,i<peak?'#e2c9e8':'#989dda');
+        box(i,bank-4,1,6,'#245070');
+        var lake=13-Math.round(flank*.2);
+        box(i,bank,1,lake-bank,'#407cb3');
+        box(i,bank,1,4,'#5aa6c6');
+        box(i,bank,1,1,i%3?'#b7dffc':'#9194e3');
+        if (i%5===0) box(i,bank+3,4,1,'#7ebada');
+      }
+      tree(-27,8,20); tree(-21,8,16); tree(29,7,25); tree(22,8,17);
+      for (i=0;i<4;i++) {
+        box(-8+i%2,-5+i*2,9-i,1,'#83e2fc');
+        box(2-i,-4+i*2,7-i,1,'#cca4ff');
+      }
+      for (i=0;i<33;i++) {
+        var t=i/32, trail=-22-i*.67;
+        box(-8+i,trail,1,1+Math.round(4*(1-t)),'rgba(78,176,255,'+(.98-.76*t)+')');
+        box(-8+i,trail+2,1,1,'#c1f7ff');
+        box(-8+i,-20-i*.4,1,1+Math.round(2*(1-t)),'rgba(207,127,255,'+(.96-.75*t)+')');
+      }
+      glow(c,-8,-20,12,'#8fcaffdb'); glow(c,-8,-20,7,'#dbd9ffdf');
+      box(-11,-20,7,1,'#e9fbfc'); box(-8,-23,1,7,'#e9fbfc');
+      box(1,-39,1,3,cream); box(0,-38,3,1,cream);
+      box(28,-27,2,1,'#ace7f4'); box(-21,-32,2,1,'#91cee8');
+      // 观景台的木板、围栏与两端的小灯。
+      for (i=0;i<7;i++) box(-14-i,9+i,28+2*i,1,i%2?'#925c59':'#c98965');
+      box(-20,16,40,2,'#603e50');
+      box(-17,17,3,3,dark); box(14,17,3,3,dark);
+      for (i=-14;i<=14;i+=7) box(i,3,1,9,'#4a384e');
+      box(-14,3,29,2,'#744649'); box(-14,3,29,1,'#e8ac79');
+      line(-14,3,-21,10,'#dfab80'); line(14,3,21,10,'#dfab80');
+      lamp(-21,7); lamp(21,7);
     } else if (flat) {
       // 四户共享一座屋顶花园，四扇大窗有不同的灯色、绿植与家具。
       glow(c,2,-10,42,'#8b6cee77');
@@ -417,19 +600,25 @@
     c.scale(dpr,dpr);
     var portrait=w<390 || (small && h>w*.78);
     sea(c,w,h,small,portrait);
-    var scale=Math.min(small ? 1.22 : 1.8,h/295,w/(portrait ? 236 : 390));
+    // 三列三排，地名与点击区域在 afterglow-world.css 使用相同的缩放比例。
+    var scale=Math.min(1.55,h/350,w/315);
     // 把已知航线列清，禁止在缺站时将相邻地点直接连起来。
     var stops=Object.create(null);
     points.forEach(function (p) { stops[p.id]=p; });
-    var routes=[['room','roof'],['room','flat'],['room','coast'],['coast','pier'],['coast','tide']];
+    var routes=[['room','roof'],['room','flat'],['room','coast'],['coast','pier'],['coast','tide'],
+      ['pier','beacon'],['pier','road'],['road','summit']];
     routes.forEach(function (pair) {
       var from=stops[pair[0]], to=stops[pair[1]];
       if (!from || !to) return;
       var ax=from.x*w, ay=from.y*h, bx=to.x*w, by=to.y*h;
-      var bend=to.id==='roof' ? -w*.13 : portrait && to.id==='pier' ? w*.15 : 0;
-      var rise=to.id==='flat' ? Math.min(80,h*.14) : Math.min(44,h*.08);
       c.beginPath(); c.moveTo(ax,ay);
-      c.quadraticCurveTo((ax+bx)/2+bend,(ay+by)/2-rise,bx,by);
+      if (Math.abs(to.y-from.y)>.2) {
+        // 竖向路线绕开岛下的地名，最右一列向海图外沿弯曲。
+        var bow=(from.id==='room' ? -1 : 1)*Math.min(w*.196,h*.24);
+        c.bezierCurveTo(ax+bow,ay,bx+bow,by,bx,by);
+      } else {
+        c.quadraticCurveTo((ax+bx)/2,ay-Math.min(w*.13,h*.105),bx,by);
+      }
       stroke(c,'#13133466',4);
       c.setLineDash([5,6]); stroke(c,'#ffc98fbf',1.65); c.setLineDash([]);
     });

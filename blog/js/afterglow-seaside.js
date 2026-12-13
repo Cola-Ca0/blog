@@ -7,7 +7,10 @@
     ['fish','小银鱼','它从鱼钩上挣脱时，鳞片在手心印出一道光。你把那道光画在了纸上。'],
     ['crab','金色小蟹','栈桥上的小向导。往左横走三步，又折回来两步，像在给谁指路。'],
     ['key','上弦钥匙','小船的座板下，铜钥匙拴着一块校徽。齿纹和钟楼的锁孔一样。'],
-    ['letter','写给码头的信','“要是你路过西边的螃蟹食堂，请告诉他们，学校的钟又响了。明天放学，我还要一碗蟹粥。”']
+    ['letter','写给码头的信','“要是你路过西边的螃蟹食堂，请告诉他们，学校的钟又响了。明天放学，我还要一碗蟹粥。”'],
+    ['signal','灯塔透镜','一枚口袋大小的玻璃透镜。边沿刻着四组灯号，和旧电脑收件箱里的那封信一样。'],
+    ['bottle','漂流瓶','纸条被海水泡白了，只看得清几个字。「带到山顶，等彗星分开时，拍一张照片。」'],
+    ['star','彗星相片','快门按下的那一刻，湖面上也落下了一颗星。']
   ];
   function el(parent,tag,text) {
     var node=document.createElement(tag);
@@ -39,6 +42,8 @@
         });
         title.textContent=entry[1]; story.textContent=entry[2];
         if (entry[0]==='letter' && has('pier-delivered')) title.textContent+=' · 已送达';
+        if (entry[0]==='bottle' && has('star-post')) story.textContent='星光显出了后半句。「我没有赶上末班车。谢谢你，替我把这一晚带了回来。」';
+        if (entry[0]==='star' && has('star-post')) title.textContent+=' · 零点零七分';
       };
       if (seen[seen.length-1]===entry) btn.click();
     });
@@ -159,10 +164,12 @@
       point('boat','白色渔船',.329,.545,function () {
         say('渔船上的收音机',has('pier-delivered')?'“明天的校船照常出发。”':'“这里是汐见。今天最后一趟列车，开往旧学校。”');
       });
-      point('tower','防波堤灯塔',.941,.391,function () {say('灯塔','灯塔下有一条褪色的水位线。海的那一头，路灯还立在水里。');});
+      point('tower','防波堤灯塔',.941,.391,function () {api.go('beacon');});
       point('shell','岸边的海螺',.854,quay,function () { found('bag-shell');say('粉白海螺 · 已收入背包','壳里除了海浪声，还有很轻的一声报站。'); }).className='aw-treasure';
       point('rod','堤岸钓竿',.849,.732,fish);
       pull=api.tool('fish','钓鱼',fish);
+      api.tool('beacon','灯塔',function () { api.go('beacon'); });
+      api.tool('drive','公路',function () { api.go('road'); });
     } else {
       say('昔日的街道',has('pier-delivered')?'钟还在走。明天放学，有人会在码头等你。':has('bag-letter')?'要把信带回西堤的螃蟹食堂。':has('tide-bell')?'钟楼的指针转了起来，教室窗台上压着一封信。':'钟楼停在三点，海面下的台阶通往教室。拖动看看栈桥另一头。');
       point('clock','学校钟楼',.323,.159,schoolClock).className='aw-dial';

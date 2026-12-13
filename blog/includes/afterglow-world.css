@@ -88,8 +88,15 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-book h2 { font-size:23px }
   & #aw-progress { margin-left:auto; font:500 15px var(--mono) }
   & .aw-sea { position:relative; flex:1; min-height:0; overflow:hidden; container-type:size }
-  & .aw-stops button { position:absolute; transform:translate(-50%,-50%); margin-top:61px; border-radius:50px; background:#081828ef; font-size:14px; padding:0 16px; min-height:34px }
-  & .aw-stops button::before { content:''; position:absolute; bottom:100%; width:100%; height:115px }
+  & .aw-stops button {
+    position:absolute; transform:translate(-50%,-50%); margin-top:calc(min(42px,8.57cqw,7.72cqh) + clamp(14px,4cqh,18px));
+    border-radius:50px; background:#081828ef; font-size:14px; padding:0 14px;
+    min-width:min(108px,23.2cqw,20.9cqh); min-height:clamp(28px,8cqh,34px); max-width:31cqw;
+  }
+  & .aw-stops button::before {
+    content:''; position:absolute; bottom:100%; left:50%; transform:translateX(-50%);
+    width:100%; height:min(116px,23.2cqw,20.9cqh);
+  }
   & .aw-stops [aria-current] { border-color:var(--blue); background:#163e60 }
   & .aw-stops [aria-current]::after { content:'在此'; color:var(--soft); font-size:11px }
   & .aw-book footer { padding:12px 26px; font:13px/1.5 var(--mono); color:var(--soft); border-top:1px solid #5ba0e04a; display:flex; align-items:center; justify-content:space-between }
@@ -100,15 +107,31 @@ html[data-scene="afterglow"] .af-home #af-world {
   &[data-ride] .aw-pan { cursor:default }
   &[data-ride] :is(.aw-film,.aw-coast) { visibility:hidden }
   &[data-ride] .aw-hud { background:linear-gradient(#07101fd6,transparent 22%,transparent 60%,#081125e8) }
-  &:is([data-place=pier],[data-place=tide]) .aw-hud {
+  &[data-panorama]:not([data-ride]) .aw-hud {
     background:linear-gradient(#061329bc,transparent 19%,transparent 72%,#081325ed 98%)
   }
-  &:is([data-place=pier],[data-place=tide]) .aw-pan { background:#0c172b }
-  &:is([data-place=pier],[data-place=tide]) .aw-film::after {
+  &[data-panorama] .aw-pan { background:#0c172b }
+  &[data-panorama] .aw-film::after {
     content:''; position:absolute; inset:0; pointer-events:none;
     background:linear-gradient(#0c172b,transparent 10%,transparent 87%,#0c172b);
   }
   & .aw-surf { pointer-events:none }
+  & .aw-visit[data-view=rocks] {
+    width:min(760px,100%,145dvh); min-height:0; max-height:100%; overflow:auto;
+    border:1px solid #98bcd85e; border-radius:18px; background:#0a1c31; color:var(--ice);
+    & header, & footer { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px }
+    & strong { font-size:18px; letter-spacing:.06em }
+    & small { display:block; font:600 11px/1.6 var(--mono); letter-spacing:.12em; color:var(--soft) }
+    & button { background:#122c46; border:1px solid #98bcd84d; min-height:40px; min-width:40px; border-radius:22px; color:inherit; font-size:14px; cursor:pointer }
+    & button:is(:hover,:focus-visible) { border-color:var(--blue); background:#173e64 }
+    & header button { font-size:20px }
+    & footer button { padding:0 16px; flex-shrink:0 }
+    & footer > p:first-child { background:transparent; font-size:14px; margin:0; line-height:1.55 }
+    & section { position:relative }
+    & canvas { display:block; width:100%; height:auto; image-rendering:pixelated }
+    & section button { position:absolute; left:67.1875%; top:65%; transform:translate(-50%,-50%); background:transparent; border-color:#ffe4a6; box-shadow:0 0 12px #ffbe6059 }
+    & section button:is(:hover,:focus-visible) { background:#ffdea418; border-color:#ffda8e }
+  }
   & .aw-points button.aw-treasure {
     -webkit-tap-highlight-color:transparent;
     &::before, &::after { translate:0 -17px }
@@ -161,7 +184,15 @@ html[data-scene="afterglow"] .af-home #af-world {
     &[data-place=coast] .aw-controls button:has(> span) svg { display:none }
     & .aw-book small { font-size:9px }
     & #aw-progress { font-size:13px }
-    & .aw-stops button { margin-top:50px; font-size:13px; padding:0 12px }
+    & .aw-stops button { font-size:12px; padding:0 6px }
+    & .aw-stops [aria-current]::after { display:none }
+    &[data-place=pier] .aw-controls button:has(> span) { padding-inline:3px; flex:auto }
+    & .aw-visit[data-view=rocks] :is(header,footer) { padding:12px }
+    & .aw-visit[data-view=rocks] footer > p:first-child { font-size:13px }
+    & .aw-bag { padding:13px }
+    & .aw-bag nav { gap:5px; margin-block:10px }
+    & .aw-bag nav button { padding:8px 0; font-size:12px }
+    & .aw-bag canvas { width:min(19vw,11dvh) }
   }
   @media (max-width:379px) {
     & .aw-controls button:has(> span) { padding-inline:6px; font-size:12px }
@@ -182,12 +213,15 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-book h2 { font-size:17px }
     & .aw-book small, & .aw-book footer { display:none }
     & .aw-sea { min-height:225px }
-    & .aw-stops button { margin-top:35px; min-height:28px; font-size:12px }
-    & .aw-stops button::before { height:70px }
+    & .aw-stops button { min-height:27px; font-size:12px }
+    & .aw-visit[data-view=rocks] { width:min(98%,123dvh) }
+    & .aw-visit[data-view=rocks] :is(header,footer) { padding:5px 14px }
+    & .aw-visit[data-view=rocks] footer > p:first-child { font-size:12px }
+    & .aw-visit[data-view=rocks] small { display:none }
     & .aw-bag { width:min(720px,100%); padding:12px 18px }
-    & .aw-bag nav { grid-template-columns:repeat(6,1fr); margin:10px 0 }
-    & .aw-bag nav button { padding:6px 0 }
-    & .aw-bag canvas { width:min(64px,11vw) }
+    & .aw-bag nav { margin:8px 0; gap:5px }
+    & .aw-bag nav button { display:flex; justify-content:center; padding:3px 0; font-size:12px }
+    & .aw-bag canvas { width:min(52px,7vw) }
     & .aw-bag article { min-height:0 }
   }
   @media (max-width:540px) and (orientation:portrait), (max-width:409px) {
@@ -195,8 +229,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-book small { font-size:8px; letter-spacing:.07em }
     & .aw-book { overflow:auto }
     & .aw-sea { min-height:360px }
-    & .aw-stops button { margin-top:clamp(38px,11cqh,49px); min-height:32px; padding-inline:10px }
-    & .aw-stops button::before { height:clamp(65px,calc(30cqh - 36px),100px) }
+    & .aw-stops button { min-height:32px; padding-inline:6px }
   }
   @media (prefers-reduced-motion:reduce) { & * { transition:none!important; animation:none!important } }
 }
