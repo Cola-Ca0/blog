@@ -128,9 +128,19 @@
     c.fillStyle='#ffdeb0'; c.fillText('←  06        08  →',x,249);
     fill(c,metal,x-56,204,113,3);fill(c,edge,x-56,203,113,1);
   }
-  function station() {
-    var c=sheet(2400,480),r=random(162),i,x,y;
-    // Seawall and steel rails.
+  function trackside() {
+    var c=sheet(2400,197),x;
+    c.translate(0,-150);
+    // The contact wire stays put when the pantographs slide under it.
+    fill(c,metal,0,181,2400,1);
+    for(x=0;x<2400;x+=477) {
+      for(var j=0;j<477;j++) {
+        var y=156+20*sin(j*Math.PI/477);
+        fill(c,'#39335a',x+80+j,y,1,1);
+        if(j%79===0)fill(c,'#39335a',x+80+j,y,1,182-y);
+      }
+      fill(c,metal,x+80,154,4,19);fill(c,edge,x+80,154,1,19);
+    }
     fill(c,'#6c5575',0,296,2400,2);
     for(x=0;x<2400;x+=28) fill(c,'#574966',x,298,4,8);
     for(x=0;x<2400;x+=24) {
@@ -139,6 +149,23 @@
     }
     fill(c,'#41375c',0,307,2400,3); fill(c,edge,0,307,2400,1);
     fill(c,'#47395a',0,325,2400,2);
+    return c.canvas;
+  }
+  function pierSign(c) {
+    // Sunlit enamel blade on the last lamp post, with the same arrows on the paving.
+    fill(c,shadow,24,224,117,40);fill(c,'#f8cd9b',25,225,115,36);
+    fill(c,'#24606a',27,227,111,32);
+    c.fillStyle='#ffedbc';c.textAlign='center';c.font='bold 14px Microsoft YaHei';
+    c.fillText('海滨码头',98,243);c.font='bold 9px Consolas';c.fillText('P I E R',98,254);
+    line(c,'#ffe1a3',37,242,56,242,3);
+    for (var d=-1;d<=1;d+=2) {
+      line(c,'#ffe1a3',36,242,44,242+d*7,3);
+      for(var j=0;j<3;j++)line(c,'#ffcf80',17+j*16,374,26+j*16,374+d*6,3);
+    }
+    fill(c,edge,23,223,119,2);
+  }
+  function station() {
+    var c=sheet(2400,480),r=random(162),i,x,y;
     gradient(c,347,133,['#a47982','#876275','#604a68','#302c50']);
     for(x=-40;x<2400;x+=62) {
       line(c,'#4e3c5888',x,347,x-56,480);
@@ -157,6 +184,7 @@
       }
     }
     [402,1070,1870,2270].forEach(function (sx) { sign(c,sx); });
+    pierSign(c);
     // Timber canopy, ticket notice and bench.
     [155,1340,2010].forEach(function (p) {
       fill(c,'#39304b',p,182,211,12);
@@ -229,23 +257,162 @@
     for(i=0;i<4;i++) fill(p,metal,20,145+i*44,18,4);
     return {pole:p.canvas, grass:c.canvas};
   }
-  function carriage(c,x) {
-    for(var i=0;i<4;i++,x+=123) {
-      fill(c,shadow,x-4,285,126,4);fill(c,metal,x+9,259,103,9);
-      fill(c,'#67485d',x+7,258,105,3);
-      fill(c,metal,x,264,121,29);fill(c,'#be6259',x+1,265,119,25);
-      fill(c,'#eea874',x+1,266,119,15);fill(c,'#fcd596',x+1,282,119,2);
-      for(var j=0;j<11;j++) {
-        var d=x+4+j*10;
-        fill(c,'#68465a',d,268,9,12);
-        fill(c,(j+i)%4?'#ffcd79':'#f29a61',d+1,269,7,9);
-        if(j%3===1) fill(c,'#654460',d+3,275,3,4);
-        if(j===1||j===9) fill(c,metal,d-1,267,1,22);
-        fill(c,'#ffab6444',d,299,8,7);
-      }
-      fill(c,edge,x+1,285,3,3); fill(c,shadow,x+10,292,9,4);fill(c,shadow,x+97,292,9,4);
-      if(!i) fill(c,'#ffebac',x+117,284,4,4);
+  var enamel='#17535a', green='#206e69', ivory='#f7d69c', steel='#53455b';
+  function trainWindow(c,x,seat) {
+    // Interior lights, the sunset reflected in the upper pane and hanging straps.
+    fill(c,steel,x,247,29,45);fill(c,'#926c6a',x+1,248,27,43);
+    fill(c,dark,x+2,249,25,41);fill(c,'#d68265',x+3,250,23,38);
+    fill(c,'#ffc281',x+3,252,23,29);fill(c,'#ffd996',x+4,252,21,3);
+    fill(c,'#e89b70',x+3,274,23,5);fill(c,'#955c61',x+3,282,23,6);
+    fill(c,'#ac6760',x+10,253,1,9);
+    oval(c,'#8c5e60',x+10,263,3,3);oval(c,'#ffbd7d',x+10,263,2,2);
+    if(seat%5===1 || seat%5===2) {
+      var u=x+(seat%2?10:17);
+      oval(c,'#524060',u,277,5,6);oval(c,'#51425f',u,287,8,5);
+      fill(c,'#ffc292',u-3,271,5,1);
     }
+    line(c,'#fff2ba7d',x+20,251,x+3,276,2);
+    line(c,'#ffdfad54',x+24,252,x+8,275,1);
+    fill(c,steel,x+2,259,25,2);fill(c,'#ffe4ab',x,292,29,1);
+  }
+  function slidingDoors() {
+    var c=sheet(48,89);
+    for(var i=0;i<2;i++) {
+      var x=i*24;
+      fill(c,shadow,x,0,24,89);fill(c,ivory,x+1,1,22,86);
+      fill(c,green,x+1,52,22,35);fill(c,enamel,x+1,55,22,32);
+      fill(c,'#478373',x+1,58,2,28);fill(c,steel,x+3,7,18,40);
+      fill(c,metal,x+4,8,16,38);fill(c,'#e8976e',x+5,9,14,36);
+      fill(c,'#ffcd88',x+5,11,14,23);
+      line(c,'#fff0b691',x+17,12,x+5,32,1);
+      fill(c,'#a45958',x+6,28,12,4);fill(c,ivory,x+8,29,8,1);
+      fill(c,'#9fa9a1',x+(i?3:19),48,2,9);
+      fill(c,'#ffd993',x+1,86,22,1);
+    }
+    return c.canvas;
+  }
+  function doorway(c,x) {
+    fill(c,shadow,x-27,241,54,95);
+    fill(c,'#9c5f59',x-24,244,48,89);
+    fill(c,'#ffc584',x-22,250,44,66);
+    fill(c,'#fbdf97',x-16,247,32,3);
+    fill(c,steel,x-16,255,32,50);
+    fill(c,'#7f6580',x-15,256,30,44);
+    fill(c,'#e5987b',x-15,272,30,28);
+    if(x===1200)oval(c,'#ffdc8a',x+4,283,6,6);
+    else fill(c,'#ffa368',x-15,279,30,5);
+    fill(c,'#97587a',x-15,284,30,15);
+    fill(c,'#ffc390',x-15,285,30,1);fill(c,'#ffc390',x-5,289,13,1);
+    fill(c,'#9a555a',x-23,304,46,13);fill(c,'#eb906d',x-23,305,46,2);
+    fill(c,'#c87c66',x-22,317,44,15);
+    for(var d=-1;d<=1;d+=2) {
+      fill(c,'#814854',x+d*18,250,3,76);fill(c,'#ffe495',x+d*18,250,1,76);
+      line(c,'#ffca82',x+7*d,317,x+17*d,331,2);
+    }
+    fill(c,metal,x-1,255,2,48);fill(c,'#ffdd9a',x-24,332,48,2);
+    fill(c,'#a47867',x-25,335,50,3);fill(c,shadow,x-25,338,50,2);
+    fill(c,shadow,x-5,235,10,5);fill(c,'#e46c43',x-4,236,8,3);
+  }
+  function collector(c,x) {
+    // Twin pantographs against the contact wire.
+    for(var d=-1;d<=1;d+=2) {
+      line(c,metal,x+d*6,183,x+d*25,197,2);
+      line(c,metal,x+d*25,197,x+d*10,214,2);
+      line(c,'#bf7e79',x+d*7,183,x+d*25,196);
+      fill(c,steel,x+d*10-4,214,8,6);
+    }
+    fill(c,metal,x-23,182,46,2);fill(c,'#fcbb85',x-19,181,38,1);
+    fill(c,metal,x-32,219,64,4);
+  }
+  function trainLayer() {
+    var c=sheet(2400,170),doors=[];
+    c.translate(0,-180);
+    for(var i=0;i<5;i++) {
+      var x=20+i*472;
+      if(i<4) {
+        fill(c,shadow,x+458,243,22,90);
+        for(var r=0;r<4;r++)fill(c,steel,x+464+r*3,248,1,79);
+      }
+      fill(c,shadow,x+22,330,419,17);
+      for(var b=0;b<2;b++) {
+        var wheel=x+55+b*350;
+        oval(c,metal,wheel,341,17,14);oval(c,steel,wheel,342,9,8);
+      }
+      if(!(i%2))collector(c,x+113);
+      // Rounded roof edge, air intakes, gutters and continuous body panels.
+      for(var k=0;k<3;k++) {
+        var vent=x+168+k*87;
+        fill(c,metal,vent,211,65,12);fill(c,'#84677a',vent+1,212,63,9);
+        fill(c,'#eeac86',vent+2,212,61,1);
+        for(var q=0;q<10;q++)fill(c,steel,vent+6+q*5,215,3,5);
+      }
+      for(var row=0;row<18;row++) {
+        var cut=round(18*Math.pow(1-row/17,2));
+        fill(c,row<2?'#f6a77e':row<5?'#ac716c':row<12?'#755770':steel,x+cut,220+row,464-2*cut,1);
+      }
+      fill(c,metal,x,237,464,103);
+      fill(c,green,x+2,237,460,100);fill(c,ivory,x+2,240,460,56);
+      fill(c,'#fce9ba',x+2,240,460,2);fill(c,'#dea077',x+2,294,460,2);
+      fill(c,enamel,x+2,300,460,36);
+      fill(c,'#d9bc83',x+2,328,460,2);fill(c,'#3e8274',x+2,334,460,2);
+      for(var panel=0;panel<2;panel++) {
+        var start=x+113+panel*156;
+        for(var j=0;j<3;j++)trainWindow(c,start+32*j,i*3+j+panel);
+        fill(c,'#337264',start,305,93,1);fill(c,'#31695e',start,322,93,1);
+      }
+      trainWindow(c,x+12,i);trainWindow(c,x+426,i+2);
+      for(var p=0;p<3;p++) {
+        var center=x+80+p*156;
+        doorway(c,center);doors.push(center);
+        fill(c,shadow,center-23,235,10,10);
+        c.textAlign='center';c.fillStyle=ivory;c.font='bold 8px Consolas';c.fillText(i+1,center-18,243);
+      }
+      var emblem=x+157;
+      oval(c,'#e8c589',emblem,314,12,7);oval(c,enamel,emblem,314,10,6);
+      for(j=-8;j<9;j++)fill(c,'#edce8f',emblem+j,313+2*sin(j*.55),1,2);
+      c.font='bold 10px Consolas';c.fillStyle=ivory;
+      c.fillText('SHIOMI  '+(301+i),x+317,317);
+      if(i===0||i===4) {
+        var front=i===0?x+4:x+455;
+        fill(c,shadow,front-2,239,4,98);
+        fill(c,steel,front-3,292,10,12);fill(c,i?'#e56357':'#ffe6a3',front-2,294,8,7);
+        fill(c,shadow,front-5,326,13,7);
+        if(!i) {
+          var beam=c.createRadialGradient(front,298,2,front,298,49);
+          beam.addColorStop(0,'#ffcb7bb5');beam.addColorStop(1,'#ffae5b00');
+          fill(c,beam,front-48,250,96,96);
+        }
+      }
+    }
+    var light=sheet(88,24);
+    for(var n=0;n<24;n++) {
+      light.globalAlpha=.48*(1-n/24);
+      fill(light,'#ffbd6a',20-n*.8,n,48+n*1.6,1);
+    }
+    return {body:c.canvas,leaf:slidingDoors(),doors:doors,light:light.canvas};
+  }
+  function drawTrain(c,run,t,still,cam,w) {
+    var age=still||run.open?run.duration+2:Math.max(0,t-run.start);
+    // Constant braking to zero, a short pause, then the paired leaves retract.
+    var left=clampIndex(1-age/run.duration,1);
+    var tx=round(run.distance*left*left)-round(cam);
+    var phase=clampIndex((age-run.duration-.28)/.82,1);
+    var slide=round(12-12*cos(phase*Math.PI)), width=24-slide;
+    var cars=run.cars;
+    c.drawImage(cars.body,tx,180);
+    for(var j=0;j<cars.doors.length;j++) {
+      var x=tx+cars.doors[j];
+      if(x<-27||x>w+27)continue;
+      if(width) {
+        c.drawImage(cars.leaf,slide,0,width,89,x-24,244,width,89);
+        c.drawImage(cars.leaf,24,0,width,89,x+slide,244,width,89);
+      }
+      if(age>=run.duration) {
+        fill(c,width?'#ffb652':'#99f6d3',x-4,236,8,3);
+        if(slide)fill(c,'#ffdd8f',x-slide,336,slide*2,2);
+      }
+    }
+    return phase;
   }
   // All poses share the platform's pixel grid. These little cels are rasterised
   // only when the station opens. Transparent dots keep the moving layers separate.
@@ -525,8 +692,9 @@
     return {traveller:traveller,kitten:kitten};
   }
   window.afCoast=function (canvas,api) {
-    var sky=skyLayer(), hills=islands(), deck=station(), front=foreground(), c=canvas.getContext('2d');
-    var x=1180,target=x, heading=1, cam=0, w=0, h=480, last=-1, trainStart=-90, trainT=-1, cat=1260;
+    var sky=skyLayer(), hills=islands(), rail=trackside(), deck=station(), front=foreground(), c=canvas.getContext('2d');
+    var x=api.fromPier?216:api.fromTide?1224:1180,target=x, heading=1, cam=0, w=0, h=480, last=-1, cat=x+80;
+    var service=null, leaving=false;
     var actors=cast(), ready=false, keyDir=0, track=0, blend=0;
     var paws=0, catFacing=-1, moving=false, speed=142, greeted=-10;
     function limit(v) { return Math.max(110,Math.min(2300,v)); }
@@ -567,7 +735,8 @@
       w=canvas.width=Math.min(1270,Math.max(240,round(ratio*h)));
       canvas.height=h; c.imageSmoothingEnabled=false;
     }
-    function inspect() {
+    function inspect(shortcut) {
+      if (shortcut && service && service.open) { train(); return; }
       var near=function(pos){ return Math.abs(pos-x)<75; };
       if (Math.abs(cat-x)<88 && !api.has('k10')) {
         api.found('k10'); api.caption('站长','摸了摸它的头。脖子上的红牌写着「不许喂饭」。它决定陪你走一段。');
@@ -581,7 +750,22 @@
       } else if (near(cat)) {
         api.caption('站长','它蹭了蹭你的鞋带，又抬头看看远处的灯塔。');
         greeted=last;
-      } else api.caption('风从海上来','往右走有值班的小猫和候车亭。靠近以后再看看。');
+      } else if (x<190) api.caption('海滨码头','沿着地上的箭头再往左走几步，就到栈桥了。');
+      else api.caption('风从海上来','往右走有值班的小猫和候车亭，往左走到尽头是海滨码头。');
+    }
+    function train() {
+      if (service) {
+        if (service.open) api.board();
+        return;
+      }
+      // The camera can move independently of the train. Fix both ends of its
+      // journey in station coordinates and keep the doors open until boarding.
+      var distance=cam+w+24;
+      service={cars:trainLayer(),start:Math.max(0,last),distance:distance,
+        duration:Math.max(2.4,Math.sqrt(distance/100)),open:false};
+      api.found('l06');
+      api.caption('海上列车','汽笛从右边传来。等车门打开，就可以上车了。');
+      api.draw();
     }
     function draw(t,still) {
       var dt=last<0 ? 0 : Math.max(0,Math.min(.1,t-last)); last=t;
@@ -614,12 +798,18 @@
         line(c,'#463656',bx-4,by+sin(t*4+i)*2,bx,by+2);
         line(c,'#463656',bx,by+2,bx+4,by+sin(t*4+i)*2);
       }
-      if(!still) trainT=t-trainStart;
-      if (trainT>=0 && trainT<14) {
-        var tx=still?w*.4:round((trainT/14)*(w+540)-520);
-        carriage(c,tx);
-      }
+      c.drawImage(rail,-round(cam),150);
+      var doorsOpen=service&&drawTrain(c,service,t,still,cam,w);
       c.drawImage(deck,-round(cam),0);
+      if(doorsOpen) {
+        c.globalAlpha=doorsOpen;
+        var cars=service.cars;
+        for(i=0;i<cars.doors.length;i++) {
+          var dx=cars.doors[i]-round(cam);
+          if(dx>-44&&dx<w+44)c.drawImage(cars.light,dx-44,347);
+        }
+        c.globalAlpha=1;
+      }
       // Separate ground lines let her pass the cat without moving a sitting cat.
       actors.traveller(c,x-cam,371,t,track,blend,heading);
       actors.kitten(c,round(cat-cam),401,t,paws,moving,catFacing);
@@ -642,7 +832,17 @@
       c.drawImage(front.grass,-offset,0);
       if(!ready) {
         ready=true;
-        api.caption('开往海上的列车','点地面或用 A / D 走动。靠近小猫、站牌和售货机，按 E 看看。');
+        if (api.fromPier) api.caption('回到汐见站','往右是站台和候车亭，海风还跟在你身后。');
+        else if (api.fromTide) api.caption('回到汐见站','站台上的钟还停在黄昏。往左走到尽头，就能到海滨码头。');
+        else api.caption('开往海上的列车','点地面或用 A / D 走动，按 E 查看。向左走到尽头是海滨码头。');
+      }
+      if (x===110 && !leaving) {
+        leaving=true;keyDir=0;target=x;
+        api.pier();return;
+      }
+      if (x>110) leaving=false;
+      if (doorsOpen===1 && !service.open) {
+        service.open=true;api.ready();
       }
     }
     function move(pos) { keyDir=0; target=limit(pos); api.draw(); }
@@ -666,10 +866,7 @@
       position:function () { return {x:x,cat:cat}; },
       step:function (dir) { move(x+dir*76); },
       walk:function (at) { move(cam+at*w); },
-      train:function () {
-        trainStart=last-520/(w+540)*14-.65;trainT=1;
-        api.found('l06');api.caption('海上列车','车窗里有人朝这边招手。海风把汽笛声吹得很远。');api.draw();
-      },
+      train:train,
       dispose:function () { canvas.width=1; canvas.height=1; }
     };
   };

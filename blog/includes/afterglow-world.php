@@ -7,6 +7,13 @@ $awFiles = [
     'bay' => $afAsset('assets/images/afterglow-bay.webp'),
     'chart' => $afAsset('js/afterglow-chart.js'),
     'coast' => $afAsset('js/afterglow-coast.js'),
+    'carriage' => $afAsset('js/afterglow-carriage.js'),
+    'seaside' => $afAsset('js/afterglow-seaside.js'),
+    'souvenirs' => $afAsset('js/afterglow-souvenirs.js'),
+    'pierAvif' => $afAsset('assets/images/afterglow-pier.avif'),
+    'pierWebp' => $afAsset('assets/images/afterglow-pier.webp'),
+    'tideAvif' => $afAsset('assets/images/afterglow-tide.avif'),
+    'tideWebp' => $afAsset('assets/images/afterglow-tide.webp'),
     'flat' => $afAsset('js/afterglow-flat.js'),
     'pixels' => $afAsset('js/afterglow-flat-pixels.js'),
     'flatStyle' => $cssV('afterglow-flat.css'),
@@ -23,10 +30,12 @@ $awFiles = [
     <div class="aw-film">
       <img class="aw-picture" alt="" draggable="false">
       <canvas class="aw-weather" width="1086" height="362" aria-hidden="true"></canvas>
+      <canvas class="aw-surf" hidden width="1200" height="471" aria-hidden="true"></canvas>
       <canvas class="aw-detail" width="320" height="256" hidden aria-hidden="true"></canvas>
       <div class="aw-points"></div>
     </div>
     <canvas class="aw-coast" hidden aria-hidden="true"></canvas>
+    <canvas class="aw-carriage" hidden aria-hidden="true"></canvas>
     <div class="aw-scope" hidden aria-hidden="true">
       <span></span>
       <div class="aw-bay" hidden><canvas width="1024" height="512"></canvas></div>
@@ -42,6 +51,7 @@ $awFiles = [
       </nav>
     </header>
     <div class="aw-caption" role="status" aria-atomic="true"><strong></strong><p></p></div>
+    <div class="aw-rail" hidden aria-hidden="true"><i></i></div>
     <div class="aw-controls"></div>
   </div>
   <div class="aw-overlay" hidden>
@@ -51,9 +61,10 @@ $awFiles = [
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
       </header>
       <div class="aw-sea"><canvas aria-hidden="true"></canvas><div class="aw-stops"></div></div>
-      <footer><span></span><span>选择已发现的地点传送</span></footer>
+      <footer><span></span><button type="button" data-act="bag" hidden>旅行背包</button><span>选择已发现的地点传送</span></footer>
     </section>
     <div class="aw-machine" hidden></div>
     <section class="aw-visit" aria-label="合租日常" hidden></section>
+    <section class="aw-bag" aria-label="旅行背包" hidden></section>
   </div>
 </dialog>

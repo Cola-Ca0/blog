@@ -2,14 +2,20 @@
 (function () {
   'use strict';
   var places = {
-    roof: ['电台天台','ROOFTOP FM',.245,.235,.255,.16],
-    room: ['雨夜房间','SIDE B',.315,.69,.265,.615],
-    coast:['汐见站','SHIOMI',.74,.67,.745,.765],
-    flat: ['合租公寓','AFTER HOURS',.635,.213,.725,.305]
+    roof: ['电台天台','ROOFTOP FM',.16,.21,.245,.155],
+    room: ['雨夜房间','SIDE B',.20,.68,.255,.46],
+    coast:['汐见站','SHIOMI',.50,.68,.735,.485],
+    flat: ['合租公寓','AFTER HOURS',.465,.235,.715,.185],
+    pier: ['海滨码头','WEST PIER',.768,.22,.735,.79],
+    tide: ['水没小镇','HIGH WATER',.82,.68,.255,.765]
   };
   var skies = {dusk:'黄昏',night:'夜晚',morning:'清晨'};
   var forecasts = {calm:'晴空',lantern:'天灯',meteor:'流星雨',aurora:'极光',rain:'阵雨'};
   var icons = {
+    bag:'M4 20V10a8 8 0 0 1 16 0v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM8 21v-7h8v7M9 9h6',
+    pier:'M2 13l3 1 4-1 3 1 3-1 4 1 3-1M3 18l3 1 3-1 3 1 3-1 3 1 3-1M6 11l1-6h10l1 6M9 5V2h6v3',
+    fish:'M4 5l4 7-4 7 4-3c6 5 12-1 14-4-2-3-8-9-14-4zM17 11h.5',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
     door:'M3 21h18M6 21V3h12v18M14 12h1',
     friends:'M10 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0M2 19v-1a5 5 0 0 1 10 0v1M15 6a3 3 0 1 1 0 6m1 2a5 5 0 0 1 6 5',
     chat:'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM7 9h10m-10 4h6',
@@ -36,6 +42,8 @@
     var weather = $('.aw-weather'), points = $('.aw-points'), controls = $('.aw-controls');
     var overlay = $('.aw-overlay'), book = $('.aw-book'), machine = $('.aw-machine'), shore = $('.aw-coast');
     var visit = $('.aw-visit'), files = JSON.parse(world.dataset.files), ratio;
+    var bag=$('.aw-bag'), surf=$('.aw-surf'), carriage=$('.aw-carriage'), rail=$('.aw-rail');
+    var seaside, trip, service, from;
     var bay=$('.aw-bay'), vista=bay.querySelector('canvas'), portImage, portX=.5;
     var figures;
     function loadFigures() {
@@ -87,6 +95,11 @@
       $('.aw-caption p').textContent = description;
     }
     function label() {
+      if (trip) {
+        $('#aw-air').textContent='SHIOMI LINE  /  01';
+        $('#aw-place').textContent='海上列车';
+        return;
+      }
       $('#aw-air').textContent = places[place][1] + (place==='roof' ? ' / '+skies[sky] : '');
       $('#aw-place').textContent = lens>=0 ? '望远镜' : places[place][0];
       $('#aw-count').textContent = count();
@@ -108,6 +121,9 @@
       return el;
     }
     function still() { return paused || reduced.matches; }
+    function rename(el,text) {
+      el.lastChild.textContent=text; el.title=text; el.setAttribute('aria-label',text);
+    }
     // Sample held directions, never queue a destination for OS key repeats.
     // If two keys are held the newest wins until released.
     var held = new Map(), direction = 0, animation = 0;
@@ -159,22 +175,31 @@
       refresh();
     }
     function projection() {
-      if (place==='coast' || !place) return;
+      if (trip || place==='coast' || !place) return;
       var zoom = lens>=0 ? 4.6 : 1;
       // A wide display can show all four roommates and the items at both ends.
-      var minHeight = place==='flat' ? height*.78
+      var minHeight = seaside ? height*(width<700 ? .68 : .86) : place==='flat' ? height*.78
         : Math.min(height,Math.max(width*.67,height*.78));
       filmHeight = Math.max(width/ratio,minHeight) * zoom;
       filmWidth = filmHeight * ratio;
       film.style.height = filmHeight+'px';
       film.style.width = filmWidth+'px';
       var top = lens>=0 ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.45;
+      if (seaside) top=filmHeight>height ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.39;
+      if (place==='pier') {
+        // Keep the shell on the quay within reach, even on very wide displays.
+        var shoreLimit=controls.getBoundingClientRect().top-25-seaside.quay*filmHeight;
+        top=filmHeight>height ? clamp(height/2-view.y*filmHeight,Math.min(height-filmHeight,shoreLimit),0)
+          : Math.min(top,shoreLimit);
+      }
       var left = clamp(width/2-view.x*filmWidth,width-filmWidth,0);
       film.style.transform = 'translate3d('+left+'px,'+(top-height/2)+'px,0)';
       if (!bay.hidden) positionBay();
     }
     function draw() {
       if (!place || !world.open || place==='flat') return;
+      if (trip) { trip.draw(); return; }
+      if (seaside) { seaside.draw(tick); return; }
       if (coast) { coast.draw(tick,still()); return; }
       if (lens===0 && !bay.hidden) {
         window.afBay(vista,portImage,sky,air,tick,darkAt!==null);
@@ -188,7 +213,7 @@
       tick += Math.min(.09,(now-last)/1000);
       last = now;
       draw();
-      if (coast) animation=requestAnimationFrame(frame);
+      if (coast || trip) animation=requestAnimationFrame(frame);
       else timer=setTimeout(frame,58);
     }
     function refresh() {
@@ -197,7 +222,7 @@
       projection(); draw();
       if (!still() && place!=='flat') {
         last=performance.now();
-        if (coast) animation=requestAnimationFrame(frame);
+        if (coast || trip) animation=requestAnimationFrame(frame);
         else timer=setTimeout(frame,58);
       }
     }
@@ -219,8 +244,9 @@
       var seq = ++serial, img = new Image(), source, channel;
       loading = true;
       world.setAttribute('aria-busy','true');
+      var water=target==='pier'||target==='tide';
       if (target!=='coast') {
-        channel = target==='flat' ? {avif:files.flatAvif, cover:files.flatWebp}
+        channel = target==='flat'||water ? {avif:files[target+'Avif'], cover:files[target+'Webp']}
           : document.querySelector('[data-channel="'+(target==='room'?'sideb':time)+'"]').dataset;
         source = channel.avif;
         img.src = source;
@@ -232,6 +258,7 @@
         img.src=source;
         return img.decode();
       });
+      if (water) arrival=Promise.all([arrival,load('seaside')]);
       if (target==='flat') {
         loadFigures();
         arrival=Promise.all([arrival,load('flat'),load('pixels'),load('flatStyle')]);
@@ -239,26 +266,36 @@
       arrival.then(function () {
         if (seq!==serial) return;
         if (coast) coast.dispose();
-        coast = null; lens = -1; current = -1; darkAt = null;
+        clearRide(); from=place; coast=seaside=service=null;
+        lens = -1; current = -1; darkAt = null;
         place = target;
         if (target==='roof') sky = time;
         world.dataset.place = target;
-        weather.hidden = target==='flat';
-        ratio = target==='flat' ? img.naturalWidth/img.naturalHeight : 3;
+        weather.hidden = target==='flat'||water;
+        surf.hidden=!water;
+        ratio = target==='flat'||water ? img.naturalWidth/img.naturalHeight : 3;
         world.removeAttribute('data-dim');
         bay.hidden = detail.hidden = scope.hidden = true; points.hidden=false; shore.hidden = target!=='coast'; film.hidden = !shore.hidden;
         drag = null;
         view = {x:target==='room' ? .67 : (width<650 ? .754 : .70),y:.5};
         if (target==='flat') view.x=.19;
+        if (water) view.x=target==='pier' ? (width<700 ? .312 : .49) : (width<700 ? .303 : .45);
         air = sky==='morning' ? 'calm' : sky==='night' ? 'meteor' : 'lantern';
         if (target==='coast') {
-          coast = window.afCoast(shore,{caption:caption,found:found,has:has,draw:draw,still:still});
+          coast = window.afCoast(shore,{caption:caption,found:found,has:has,draw:draw,still:still,
+            fromPier:from==='pier',fromTide:from==='tide',pier:pier,board:board,
+            ready:function () {
+              rename(service,'上车');
+              caption('车门开了','按 E 或点「上车」坐到窗边。这趟车会开到海的另一边。');
+            }
+          });
         } else picture.src=source;
         label();
         setup();
         found(target); resize();
       }).catch(function () {
         if (seq!==serial) return;
+        if (trip) trip.failed=true;
         caption('信号中断','画面没有加载成功，可以再试一次。');
         if (!place) { controls.replaceChildren(); tool('right','重试',function () { loadScene(target,time); }); }
       }).finally(function () {
@@ -277,11 +314,21 @@
         return;
       }
       if (place==='coast') {
+        tool('pier','码头',pier);
         arrow(-1,'向左走');
         arrow(1,'向右走');
         tool('lens','看看',function () { coast.inspect(); });
-        tool('train','等车',function () { coast.train(); });
+        service=tool('train','等车',function () { coast.train(); });
         tool('room','回家',room);
+        return;
+      }
+      if (place==='tide' || place==='pier') {
+        seaside=window.afSeaside(surf,place,{
+          found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
+          board:board,station:beach,still:still,bag:openBag,cycle:cycle,
+          clock:function () { return tick; },
+          focus:function (x,y) { view={x:x,y:y||.5}; projection(); }
+        });
         return;
       }
       if (place==='roof') {
@@ -353,6 +400,98 @@
     function roof() { loadScene('roof',sky); }
     function room() { loadScene('room'); }
     function beach() { loadScene('coast'); }
+    function pier() { loadScene('pier'); }
+    function openBag() {
+      if (loading || (active && active!=='map')) return;
+      var seq=++serial;
+      loading=true;
+      Promise.all([load('seaside'),load('souvenirs')]).then(function () {
+        if (seq!==serial || !world.open) return;
+        layer('bag');
+        clean=window.afBag(bag,has,back);
+      }).catch(function () {
+        if (seq!==serial) return;
+        if (active) back();
+        caption('背包没拉开','再试一次吧。');
+      }).finally(function () { if (seq===serial) loading=false; });
+    }
+    function clearRide() {
+      if (!trip) return;
+      trip=null; rail.hidden=carriage.hidden=true;
+      carriage.width=carriage.height=1;
+      delete world.dataset.ride;
+    }
+    function cancelRide() {
+      clearRide();
+      if (place==='coast') {
+        setup(); rename(service,'上车');
+        caption('又回到了站台','车门还开着。');
+      } else setup();
+      label(); refresh();
+    }
+    function board() {
+      if (trip || loading || active) return;
+      stopWalking();
+      var seq=++serial, home=place==='tide', destination=home?'coast':'tide';
+      loading=true;
+      caption('检票','票上有一点海水的味道。');
+      load('carriage').then(function () {
+        if (seq!==serial || !world.open) return;
+        found('k11'); found('bag-ticket');
+        var render=window.afCarriage(carriage,{cat:has('k10')});
+        var since=tick, progress=0, segment=-1;
+        var scenes=[
+          ['汐见站','最后一扇车门关上了。站牌和长椅往后退去。'],
+          ['越过防波堤','岸边的屋顶渐渐远了，海水刚好盖住枕木。'],
+          ['浅海线',has('k10')?'站长把尾巴绕在脚边，眼睛一直追着水上的光。':'车厢里安静下来，只听得到轮子压过接缝的声音。'],
+          ['旧街口','路牌只露出半截。顺着电线望过去，能看见一座钟楼。'],
+          ['水没小镇','海水一直漫到了学校的走廊。']
+        ];
+        if (home) {
+          scenes.reverse();
+          scenes[0][1]='钟楼落在了身后。窗外，旧时的街道藏在海面下。';
+          scenes[1][1]='电线杆越来越矮，最后一个屋顶也消失了。';
+          scenes[3][1]='车窗染上了晚霞，防波堤的另一头传来汽笛。';
+          scenes[4][1]='熟悉的站牌又出现了。';
+        }
+        function arrive() {
+          if (!trip || loading) return;
+          progress=1; segment=-1; trip.failed=true;
+          trip.draw();
+          rename(skip,'重试到站');
+          loadScene(destination);
+        }
+        function advance() {
+          if (loading || !trip) return;
+          progress=Math.min(1,progress+.25);
+          since=tick-progress*18;
+          if (progress===1) arrive();
+          else draw();
+        }
+        trip={advance:advance,failed:false,draw:function () {
+          if (!still() && !trip.failed) progress=clamp((tick-since)/18,0,1);
+          var index=Math.min(4,Math.floor(progress*4.45));
+          if (index!==segment) {
+            segment=index;
+            caption(scenes[index][0],scenes[index][1]);
+          }
+          render(home?1-progress:progress,tick,still());
+          rail.firstElementChild.style.transform='scaleX('+progress+')';
+          if (progress===1 && !trip.failed) arrive();
+        }};
+        world.dataset.ride=''; carriage.hidden=rail.hidden=false;
+        controls.replaceChildren();
+        tool('left','折返',function () { if (!loading) cancelRide(); });
+        tool('bag','背包',openBag);
+        tool('right','下一段',advance);
+        var skip=tool('train','到站',arrive);
+        label(); refresh();
+      }).catch(function () {
+        if (seq!==serial) return;
+        if (trip) cancelRide();
+        caption('列车临时停靠','刚才没能上车，可以再试一次。');
+      }).finally(function () { if (seq===serial) loading=false; });
+    }
     function neighbours() { loadScene('flat'); }
     function souvenirs() {
       var gifts=['g01','g02','g03'].map(has);
@@ -394,20 +533,25 @@
       el.setAttribute('aria-label',name);
       el.style.left = x*100+'%'; el.style.top = y*100+'%';
       if (has(key)) el.setAttribute('data-seen','');
-      var item = {x:x,el:el};
+      var item = {x:x,y:y,el:el};
       scenes.push(item); scenes.sort(function (a,b) { return a.x-b.x; });
       el.onfocus = function () {
         current = scenes.indexOf(item);
+        // Moving a half-visible target between pointerdown and click loses the click.
+        if (!el.matches(':focus-visible')) return;
         var b = el.getBoundingClientRect();
-        if (b.left<12 || b.right>width-12) { view.x=x; projection(); }
+        if (b.left<12 || b.right>width-12 || b.top<0 || b.bottom>height) {
+          view.x=x; if (seaside) view.y=y; projection();
+        }
       };
+      return el;
     }
     function cycle(n) {
       if (!scenes.length) return;
       if (current<0 && n<0) current = 0;
       current = (scenes.length+current+n)%scenes.length;
       var obj = scenes[current];
-      view.x=obj.x; projection();
+      view.x=obj.x; if (seaside) view.y=obj.y; projection();
       obj.el.focus({preventScroll:true});
       caption(obj.el.getAttribute('aria-label'),'再点一下亮点，或按 Enter 查看。');
     }
@@ -473,7 +617,8 @@
     }
     function paintChart() {
       if (active!=='map') return;
-      var canvas=$('.aw-sea canvas'), mobile=canvas.clientWidth<520;
+      var canvas=$('.aw-sea canvas');
+      var mobile=canvas.clientWidth<390 || (canvas.clientWidth<520 && canvas.clientHeight>canvas.clientWidth*.78);
       var markers=Object.keys(places).filter(has).map(function (id) {
         var rule=places[id], k=mobile?4:2;
         var el=$('[data-stop="'+id+'"]');
@@ -489,6 +634,7 @@
       hud.inert=pan.inert=true;
       machine.hidden=type!=='computer'; book.hidden=type!=='map';
       visit.hidden=type!=='visit';
+      bag.hidden=type!=='bag';
       refresh();
     }
     function back() {
@@ -499,7 +645,7 @@
         var r=lastFocus.getBoundingClientRect();
         if (r.left<12 || r.right>width-12) lastFocus=controls.firstElementChild;
       }
-      overlay.hidden=book.hidden=machine.hidden=visit.hidden=true;
+      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=true;
       hud.inert=pan.inert=false;
       active=null;
       if (world.open) {
@@ -510,6 +656,7 @@
     function map() {
       if (!place || loading) return;
       layer('map');
+      $('[data-act=bag]').hidden=!has('coast');
       var stops=$('.aw-stops');
       stops.replaceChildren();
       $('#aw-progress').textContent='已发现 '+count();
@@ -517,7 +664,7 @@
       Object.keys(places).filter(has).forEach(function (id) {
         var el=button(stops,places[id][0],function () {
           back();
-          if (id!==place) {
+          if (id!==place || trip) {
             if (lens>=0) leaveLens();
             loadScene(id,sky);
           }
@@ -551,10 +698,12 @@
     }
     $('[data-act=back]').onclick=back;
     $('[data-act=map]').onclick=map;
+    $('[data-act=bag]').onclick=openBag;
     $('[data-act=exit]').onclick=function () { world.close(); };
     overlay.onclick=function (e) { if (e.target===overlay) back(); };
     function leave() {
       if (active) back();
+      else if (trip) cancelRide();
       else if (lens>=0) leaveLens();
       else world.close();
     }
@@ -567,6 +716,8 @@
       if (k==='escape') { e.preventDefault(); if (!e.repeat) leave(); return; }
       if (k==='m' && !e.repeat) { if (active) back(); else map(); return; }
       if (active) return;
+      if (k==='b' && has('coast') && !e.repeat) { openBag(); return; }
+      if (trip) { if (k==='e'&&!e.repeat) trip.advance(); return; }
       var dir=k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0;
       if (dir) {
         e.preventDefault();
@@ -576,10 +727,13 @@
         }
         else if (lens>=0) lensAt((lens+dir+3)%3);
         else cycle(dir);
-      } else if (coast && (k==='e'||k==='w'||k==='arrowup')) coast.inspect();
+      } else if (!e.repeat && (k==='e'||k==='w'||k==='arrowup')) {
+        if (coast) coast.inspect(true);
+        else if (seaside && current>=0) scenes[current].el.click();
+      }
     });
     pan.onpointerdown=function (e) {
-      if (!e.isPrimary || e.button!==0 || e.target.closest('button') || !place) return;
+      if (trip || loading || !e.isPrimary || e.button!==0 || e.target.closest('button') || !place) return;
       drag={x:e.clientX,y:e.clientY,base:view.x,baseY:view.y,port:portX};
       pan.setPointerCapture(e.pointerId);
     };
@@ -592,6 +746,10 @@
       var min=Math.min(.5,width/(filmWidth*2));
       view.x=clamp(drag.base+(drag.x-e.clientX)/filmWidth,min,1-min);
       if (lens>=0) view.y=clamp(drag.baseY+(drag.y-e.clientY)/filmHeight,0,1);
+      if (seaside && filmHeight>height) {
+        var minY=height/(filmHeight*2);
+        view.y=clamp(drag.baseY+(drag.y-e.clientY)/filmHeight,minY,1-minY);
+      }
       projection();
     };
     pan.onpointerup=function (e) {
@@ -607,7 +765,7 @@
       serial++; loading=false; clearTimeout(timer); cancelAnimationFrame(animation); stopWalking();
       if (active) back();
       if (coast) coast.dispose();
-      place=coast=drag=null;
+      clearRide(); place=coast=seaside=service=drag=null;
       controls.replaceChildren(); points.replaceChildren(); points.hidden=false;
       picture.removeAttribute('src');
       var pen=weather.getContext('2d');

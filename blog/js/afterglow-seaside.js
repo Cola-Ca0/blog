@@ -1,0 +1,218 @@
+/* Travel keepsakes use the existing local discovery set. They never expire. */
+(function () {
+  'use strict';
+  var items=[
+    ['ticket','海上车票','汐见站的末班车。验票钳留下两个小孔，正好能穿一根绳子。'],
+    ['shell','粉白海螺','捡自堤岸的钓竿旁。贴近耳朵，能听到电车过桥的声音。'],
+    ['fish','小银鱼','它从鱼钩上挣脱时，鳞片在手心印出一道光。你把那道光画在了纸上。'],
+    ['crab','金色小蟹','栈桥上的小向导。往左横走三步，又折回来两步，像在给谁指路。'],
+    ['key','上弦钥匙','小船的座板下，铜钥匙拴着一块校徽。齿纹和钟楼的锁孔一样。'],
+    ['letter','写给码头的信','“要是你路过西边的螃蟹食堂，请告诉他们，学校的钟又响了。明天放学，我还要一碗蟹粥。”']
+  ];
+  function el(parent,tag,text) {
+    var node=document.createElement(tag);
+    if (text) node.textContent=text;
+    parent.appendChild(node);
+    return node;
+  }
+  window.afBag=function (panel,has,close) {
+    var head=el(panel,'header'), titles=el(head,'div'), seen=items.filter(function (entry) { return has('bag-'+entry[0]); });
+    el(titles,'small','SHIOMI   /   '+seen.length+' OF '+items.length);
+    el(titles,'h2','旅行背包');
+    var back=el(head,'button','×');
+    back.type='button'; back.setAttribute('aria-label','收好背包'); back.onclick=close;
+    var grid=el(panel,'nav'), note=el(panel,'article');
+    grid.setAttribute('aria-label','沿途收藏');
+    note.setAttribute('role','status');
+    var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','车门打开后，上车就能留下一张票。码头的钓竿附近也有东西。');
+    items.forEach(function (entry) {
+      var can=has('bag-'+entry[0]), btn=el(grid,'button'), icon=el(btn,'canvas');
+      btn.type='button'; btn.disabled=!can; icon.setAttribute('aria-hidden','true');
+      icon.width=64; icon.height=48;
+      el(btn,'span',can?entry[1]:'未发现');
+      if (!can) return;
+      window.afSouvenir(icon,entry[0]);
+      btn.setAttribute('aria-pressed','false');
+      btn.onclick=function () {
+        Array.prototype.forEach.call(grid.children,function (b) {
+          if (!b.disabled) b.setAttribute('aria-pressed',String(btn===b));
+        });
+        title.textContent=entry[1]; story.textContent=entry[2];
+        if (entry[0]==='letter' && has('pier-delivered')) title.textContent+=' · 已送达';
+      };
+      if (seen[seen.length-1]===entry) btn.click();
+    });
+    back.focus({preventScroll:true});
+    return function () { panel.replaceChildren(); };
+  };
+
+  // Wave glints occupy only open water. Each strip follows the illustrated shoreline.
+  var water={
+    pier:[[.46,.68,.63,.75],[.58,.76,.55,.73],[.67,.91,.58,.705],[.305,.40,.76,.802]],
+    tide:[[.18,.46,.695,.915],[.554,.69,.585,.667],[.717,.84,.69,.743],[.47,.75,.875,.995]]
+  };
+  function shimmer(c,area,t) {
+    var spans=water[area];
+    for (var i=0;i<122;i++) {
+      var band=spans[i%spans.length], a=Math.sin(t*(1+i%5*.27)+i*7.9);
+      var x=(band[0]+(band[1]-band[0])*(i*157%419)/419)*1200;
+      var y=(band[2]+(band[3]-band[2])*(i*79%211)/211)*471;
+      if (a<=.1) continue;
+      c.fillStyle=area==='pier'?'#ffe9ab':'#dbfeff'; c.globalAlpha=a*a*.8;
+      c.fillRect(x+Math.sin(t+i)*4,y,1+i%7,1);
+      if (i%11===0 && a>.83) c.fillRect(x+Math.sin(t+i)*4+1,y-2,1,5);
+    }
+    c.globalAlpha=1;
+  }
+  function ripple(c,x,y,r,opacity) {
+    c.save(); c.strokeStyle='#fdf6de'; c.globalAlpha=opacity; c.lineWidth=1.2;
+    c.beginPath(); c.ellipse(x,y,r,r*.22,0,0,Math.PI*2); c.stroke(); c.restore();
+  }
+  function flash(c,x,y,r,a) {
+    var g=c.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'#fff3bd');g.addColorStop(.36,'#ffdd86a9');g.addColorStop(1,'#ffbe5800');
+    c.save(); c.globalAlpha=a; c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2);c.restore();
+  }
+  function tickClock(c,seconds) {
+    // Local time on this clock only advances after the missing key has been found.
+    c.save(); c.translate(388,75); c.transform(.78,.225,0,1,0,0);
+    c.strokeStyle='#795445';c.lineWidth=1.4;c.fillStyle='#fff5db';
+    c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fill();c.stroke();
+    c.fillStyle='#253551'; c.textAlign='center';c.textBaseline='middle';c.font='bold 7px Georgia';
+    for(var j=0;j<60;j++) {
+      var u=j*Math.PI/30;
+      if (j%5===0) c.fillText(String(j/5||12),Math.sin(u)*24,-Math.cos(u)*24);
+      else c.fillRect(Math.sin(u)*28,-Math.cos(u)*28,.8,.8);
+    }
+    function hand(angle,len,w,col) {
+      c.save(); c.rotate(angle*Math.PI*2); c.fillStyle=col;
+      c.fillRect(-w/2,-len,w,len+3); c.restore();
+    }
+    hand((3+seconds/3600)/12,15,2.7,'#253551');
+    hand(seconds/3600,22,1.7,'#253551');
+    hand(seconds/60,23,.76,'#ad493b');
+    c.restore();
+  }
+  window.afSeaside=function (canvas,place,api) {
+    var c=canvas.getContext('2d'), has=api.has, found=api.found, say=api.caption;
+    var pier=place==='pier', quay=.918, fishAt=null, bite=false, pull, rings=null, began=api.clock();
+    function point(id,name,x,y,action) {
+      return api.point(place+'-'+id,name,x,y,function () {
+        if (fishAt!==null && action!==fish) resetLine();
+        action(); api.draw();
+      });
+    }
+    function resetLine() {
+      fishAt=null; bite=false; api.rename(pull,'钓鱼');
+    }
+    function watchFloat() {
+      if (bite) return;
+      bite=true; api.rename(pull,'收线');
+      say('鱼漂沉了','现在收线！');
+    }
+    function fish() {
+      if (fishAt===null) {
+        api.focus(.825,.58);
+        fishAt=api.clock(); bite=false;
+        say('抛竿','等鱼漂往下一沉，再点「收线」。');
+        api.rename(pull,'提竿');
+        if (api.still()) watchFloat();
+      } else if (!bite) {
+        resetLine();say('太早啦','只钓到了一圈水纹。等红色鱼漂沉下去再试试。');
+      } else {
+        resetLine(); found('bag-fish');
+        say('小银鱼 · 已收入背包','鱼扑通一声跳回海里。背包里留下了一张银鱼速写。');
+      }
+      api.draw();
+    }
+    function diner() {
+      found('h13');
+      if (has('bag-letter')) {
+        var again=has('pier-delivered');
+        found('pier-delivered');
+        say('高性能螃蟹食堂',again?'窗边那张桌子已经摆了两副碗筷。':'老板读完信，掀开锅盖。“放学了啊。那就再煮一碗。”');
+      } else say('高性能螃蟹食堂','今天的黑板上写着「等学校的钟再响一次，蟹粥就开锅」。');
+    }
+    function boat() {
+      if (!has('bag-crab')) { say('白色小船','座板卡住了。栈桥上有只小螃蟹，正朝这边挥钳子。');return; }
+      found('bag-key');
+      say('上弦钥匙 · 已收入背包','小蟹从座板下面推出一把黄铜钥匙。柄上刻着钟楼的图案。');
+    }
+    function schoolClock() {
+      api.focus(.322,.24);
+      if (!has('bag-key')) say('三点整','钟停了。钟楼下面画着一只小船，旁边歪歪扭扭地写着「钥匙在值日生那里」。');
+      else {
+        if (!has('tide-bell')) began=api.clock();
+        found('tide-bell');rings=api.clock();
+        say('放学铃','黄铜钥匙正好合适。秒针动了，走廊下的水面荡开三圈波纹。去教室窗边看看。');
+      }
+      api.draw();
+    }
+    function classroom() {
+      if (!has('tide-bell')) {say('海边教室','课桌上还放着半张课程表，最后一行写着「放学后取信」。');return;}
+      found('bag-letter');
+      say('窗台上的信 · 已收入背包','收件人写着「西堤，高性能螃蟹食堂」。带回海滨码头吧。');
+    }
+    if (pier) {
+      say('西堤的晚饭',has('bag-letter')&&!has('pier-delivered')?'那封信要送到红布帘下面的螃蟹食堂。':'左边的食堂冒着热气。拖到右边，防波堤上还有一根钓竿。');
+      point('shop','螃蟹食堂',.129,.344,diner);
+      point('boat','白色渔船',.329,.545,function () {
+        say('渔船上的收音机',has('pier-delivered')?'“明天的校船照常出发。”':'“这里是汐见。今天最后一趟列车，开往旧学校。”');
+      });
+      point('tower','防波堤灯塔',.941,.391,function () {say('灯塔','灯塔下有一条褪色的水位线。海的那一头，路灯还立在水里。');});
+      point('shell','岸边的海螺',.854,quay,function () { found('bag-shell');say('粉白海螺 · 已收入背包','壳里除了海浪声，还有很轻的一声报站。'); }).className='aw-treasure';
+      point('rod','堤岸钓竿',.849,.732,fish);
+      pull=api.tool('fish','钓鱼',fish);
+    } else {
+      say('昔日的街道',has('pier-delivered')?'钟还在走。明天放学，有人会在码头等你。':has('bag-letter')?'要把信带回西堤的螃蟹食堂。':has('tide-bell')?'钟楼的指针转了起来，教室窗台上压着一封信。':'钟楼停在三点，海面下的台阶通往教室。拖动看看栈桥另一头。');
+      point('clock','学校钟楼',.323,.159,schoolClock).className='aw-dial';
+      point('class','海边教室',.121,.569,classroom);
+      point('stairs','水下台阶',.175,.812,function () {say('水下台阶','最下面一级已经看不清了。两条小鱼从扶手间穿过去。');});
+      point('boat','白色小船',.619,.769,boat);
+      point('mirror','旧路口的反光镜',.878,.461,function () {say('旧路口','镜子里还有一条通学路。沿电线杆走到底，曾经是车站。');});
+      point('crab','栈桥的小蟹',.804,.754,function () {
+        found('bag-crab');say('金色小蟹 · 已收入背包','它爬进背包，又从侧袋探出头。钳尖指向了旁边的小白船。');
+      }).className='aw-treasure';
+      api.tool('clock','钟楼',schoolClock);
+    }
+    api.tool('bag','背包',api.bag);
+    api.tool('train',pier?'回车站':'返程',pier?api.station:api.board);
+    api.tool('pin','',function () { api.cycle(1); },'下一个物件');
+    function draw(t) {
+      if (!c) return;
+      c.clearRect(0,0,1200,471);shimmer(c,place,t);
+      if (pier) {
+        flash(c,1129,179,15,Math.pow(Math.max(0,Math.sin(t*1.4)),8));
+        if (!has('bag-shell')) flash(c,1025,431,11,.58+.4*Math.sin(t*3));
+        if (fishAt!==null) {
+          var elapsed=t-fishAt;
+          if (api.still()||elapsed>=2.45) watchFloat();
+          // Cast into the blue strip between the sunset reflection and the rod.
+          var x=972+2*Math.sin(t),y=316+Math.sin(t*4)*1.5+(bite?11:0);
+          c.strokeStyle='#f7f1dee6'; c.lineWidth=.9;
+          c.beginPath();c.moveTo(1128,269);c.quadraticCurveTo(1048,257,x,y);c.stroke();
+          ripple(c,x,y+2,10+6*Math.sin(t*4),.78);
+          c.fillStyle='#492c4f';c.fillRect(x-4,y-11,8,13);
+          c.fillStyle='#fb4b43';c.fillRect(x-3,y-10,6,11);c.fillStyle='#fff4d1';c.fillRect(x-3,y-6,6,3);
+          if (bite) {
+            flash(c,x,y-25,18,.7);
+            c.fillStyle='#fff3b6';c.fillRect(x-2,y-34,4,11);c.fillRect(x-2,y-20,4,4);
+          }
+        }
+      } else {
+        tickClock(c,has('tide-bell')?t-began:0);
+        if (has('tide-bell')&&!has('bag-letter')) flash(c,146,267,17,.77+.19*Math.sin(t*3));
+        if (has('bag-crab')&&!has('bag-key')) flash(c,743,360,14,.75+.24*Math.sin(t*3));
+        for(var i=0;i<3;i++) {
+          var f=(t*.38+i*.32)%1;
+          ripple(c,616,411,4+f*18,.5*(1-f));
+          if (rings!==null) {
+            var r=t-rings-i*.52;
+            if(r>=0&&r<1.65) ripple(c,378,325,6+100*r,.66-r*.4);
+          }
+        }
+      }
+    }
+    return {draw:draw,quay:quay};
+  };
+}());

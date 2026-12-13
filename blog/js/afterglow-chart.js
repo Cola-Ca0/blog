@@ -41,7 +41,7 @@
     }
     c.restore();
   }
-  function sea(c,w,h,small) {
+  function sea(c,w,h,small,portrait) {
     var g = c.createLinearGradient(0,0,w*.55,h);
     g.addColorStop(0,'#17142f'); g.addColorStop(.53,'#18284b'); g.addColorStop(1,'#0c1733');
     c.fillStyle = g; c.fillRect(0,0,w,h);
@@ -87,8 +87,9 @@
         }
       }
     }
-    var size = small ? 23 : 34;
-    compass(c,w-1.8*size,1.76*size,size);
+    // 竖屏右上角也有岛，罗盘放在两列之间。位置不随探索进度变化。
+    var size=portrait ? Math.min(23,w*.058,h*.055) : Math.min(34,w*.038,h*.085);
+    compass(c,portrait ? w*.49 : w-1.6*size,1.65*size,size);
   }
 
   // 逻辑像素绘制，每座岛正中为 (0,0)，正下方留给地名。
@@ -125,20 +126,113 @@
       glow(c,x,y+1,7,'#ffac428c');
     }
     var coast = id==='coast', house=id==='room', flat=id==='flat';
+    var pier=id==='pier', tide=id==='tide';
+    var surface = {roof:'#726283',room:'#485776',flat:'#604e87',coast:'#36717a',
+      pier:'#296587',tide:'#258fa9'}[id];
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
       var face=i<0 ? '#4b496e' : '#242249';
       box(i,top,1,h+6,dark);
       box(i,top+h,1,4,i%6 ? face : shade);
       box(i,top+h-1,1,2,i<0 ? edge : '#454274');
-      box(i,top,1,h,coast ? '#36717a' : house ? '#485776' : flat ? '#604e87' : '#726283');
+      box(i,top,1,h,surface);
       box(i,top,1,1,'#9aa5db');
       if (d<32 && i%6===0) {
         box(i,top+h+2,2,1,cream);
         box(i,top+h+6,2,1,'#e6ad8580');
       }
     }
-    if (flat) {
+    if (pier || tide) {
+      // 海水切面和浪花。两块近岸水域共用波纹，在水面上单独布置地标。
+      for (i=0;i<35;i++) {
+        var waveX=(i*17)%61-31, waterline=Math.abs(waveX)/3;
+        var waveY=waterline-4+(i*29%107)/107*(22-waterline*2);
+        box(waveX,waveY,2+i%4,1,i%3 ? '#79d9d78f' : '#c7fbf589');
+      }
+    }
+    if (pier) {
+      // 防波堤斜跨左侧，灯塔朝码头入口照明。
+      wall(-31,6,22,4,-1/3,dark);
+      wall(-31,5,22,2,-1/3,'#cb97a0');
+      wall(-10,-2,13,4,1/3,'#655a84');
+      wall(-10,-2,13,1,1/3,cream);
+      for (i=-28;i<-10;i+=4) box(i,8-(i+31)/3,2,1,'#857086');
+      box(-22,-3,18,6,dark); box(-21,-3,16,5,shade);
+      box(-21,-3,16,1,'#c5bdd1'); box(-17,-2,3,4,'#8f7d9c');
+      for (i=0;i<23;i++) {
+        var flare=Math.floor(i/8), red=i>=6 && i<13;
+        box(-17-flare,-26+i,10+flare*2,1,dark);
+        box(-16-flare,-26+i,8+flare*2,1,red?'#b94355':'#989bbb');
+        box(-16-flare,-26+i,5+flare,1,red?'#ff7563':'#ffe8c9');
+      }
+      box(-14,-20,1,3,shade); box(-14,-12,1,3,shade);
+      box(-14,-7,3,4,shade);
+      box(-20,-28,16,3,dark); box(-19,-27,14,1,'#d06e67');
+      box(-17,-35,10,7,dark); box(-16,-35,8,6,'#ff9661');
+      box(-15,-34,6,4,cream); box(-13,-42,1,7,'#ae9fc2');
+      for (i=0;i<5;i++) box(-18+i,-36-i,12-2*i,1,i===0 ? dark : '#ed6c60');
+      for (i=-20;i<=-4;i+=4) box(i,-30,1,3,dark);
+      box(-20,-30,16,1,'#ead2b5');
+      for (i=0;i<34;i++) box(-10+i,-34-i/7,1,4+Math.floor(i/3),'rgba(255,218,121,'+(.5-i*.014)+')');
+      glow(c,-12,-32,12,'#ffe470ae');
+      glow(c,-12,-32,6,'#fff2bbce');
+      for (i=0;i<4;i++) box(-13+i%2,5+i*2,5-i,1,'#ffcb86');
+      // 靠岸的小渔船。桅杆、桁索、舷窗与水下倒影。
+      box(14,-21,1,21,dark); box(13,-21,1,19,'#d79a8c');
+      box(15,-20,6,1,'#ff9572'); box(15,-19,4,1,'#e15e6f');
+      line(13,-15,2,2,'#ebc9b1'); line(15,-13,26,4,'#9b92b2');
+      box(9,-7,10,10,shade); box(9,-7,10,8,'#ffdaa2');
+      box(7,-8,13,2,'#ad4452');
+      box(10,-5,3,4,shade); box(15,-5,3,4,shade);
+      box(10,-5,2,2,'#63c3cd'); box(15,-5,2,2,'#63c3cd');
+      wall(2,1,16,5,1/3,dark); wall(2,1,16,2,1/3,cream);
+      wall(4,5,14,2,1/3,'#dc5864');
+      wall(18,6,11,4,-1/3,shade); wall(18,6,11,1,-1/3,'#ffa373');
+      wall(16,11,11,1,-1/3,'#a8e4d6'); box(6,11,7,1,'#66dbdf');
+      box(9,13,7,1,'#fac582'); box(8,15,4,1,'#78c2cc');
+    } else if (tide) {
+      // 教学楼底层淹在潮面下。蓝白瓷砖、成排长窗和屋顶方形水塔。
+      var surf=function (k) { return 6+Math.round(k*.18)+Math.round(Math.sin(k*.52)); };
+      c.save(); c.beginPath(); c.moveTo(-27,-44);
+      for (i=-27;i<28;i++) c.lineTo(i,surf(i));
+      c.lineTo(27,-44); c.closePath(); c.clip();
+      wall(-25,-19,38,28,1/3,'#b3d4dc');
+      wall(13,-6,13,27,-1/3,'#637fa3');
+      for (i=0;i<3;i++) {
+        var rowY=-16+i*9;
+        for (var bay=0;bay<5;bay++) {
+          var bx=-23+bay*7, by=rowY+Math.round((bx+25)/3);
+          wall(bx,by,6,6,1/3,'#365c86');
+          wall(bx+1,by+1,5,3,1/3,bay===2&&i===1 ? '#f6c27b' : '#6aaaba');
+          box(bx+3,by+1,1,5,'#456385');
+        }
+        wall(-25,rowY+6,38,2,1/3,'#f3ebd5');
+        wall(13,rowY+19,13,2,-1/3,'#9eb6ca');
+        wall(16,rowY+12,6,5,-1/3,'#365c86');
+      }
+      wall(-26,-20,14,4,-1/3,'#d7edf2');
+      wall(-12,-25,38,6,1/3,'#99b5c6'); wall(-12,-25,38,1,1/3,cream);
+      wall(-26,-21,39,3,1/3,'#f8ebd6'); wall(13,-8,14,3,-1/3,'#9eb9ca');
+      for (i=0;i<3;i++) box(1+8*i,-24,2,9+3*i,'#4d7091');
+      line(2,-24,9,-14,'#5b6587'); line(2,-17,9,-23,'#5b6587');
+      wall(-1,-37,13,14,1/3,'#f7edd5'); wall(12,-33,8,14,-1/3,'#91b4ca');
+      wall(-1,-37,8,3,-1/3,'#fdf2db'); wall(7,-40,13,6,1/3,'#becdd8');
+      wall(3,-37,10,2,1/3,'#edf3ea'); wall(13,-34,6,2,-1/3,'#b4d2df');
+      wall(-1,-37,13,1,1/3,'#8faec2'); wall(-1,-31,13,1,1/3,'#8faec2');
+      wall(12,-27,8,1,-1/3,'#5482a3'); box(5,-35,1,13,'#a6bdcd');
+      box(-17,-32,1,10,shade); box(-21,-30,9,1,'#95c5ce');
+      c.restore();
+      // 一条水平波纹截断底层。画倒影时收进菱形海岸线。
+      for (i=-25;i<26;i++) {
+        var lineY=surf(i);
+        var depth=19-Math.round(Math.abs(i)/3)-lineY;
+        box(i,lineY,1,depth,'#2489a5');
+        box(i,lineY,1,1,i%8?'#aaf5ee':'#48b8c8');
+        if (depth>3) box(i,lineY+2,1,Math.min(5,depth-2),i%4?'#83c8cf':'#4ca8b9');
+      }
+      box(-19,9,10,1,'#258ba5'); box(-13,12,8,1,'#57cfd2'); box(-15,14,3,1,'#90dfe2');
+      box(7,13,9,1,'#a9f3ec'); box(4,16,6,1,'#62d4d4');
+    } else if (flat) {
       // 四户共享一座屋顶花园，四扇大窗有不同的灯色、绿植与家具。
       glow(c,2,-10,42,'#8b6cee77');
       tree(24,6,30); tree(-24,9,21);
@@ -321,15 +415,19 @@
     var c=canvas.getContext('2d');
     if (!c) return;
     c.scale(dpr,dpr);
-    sea(c,w,h,small);
-    var scale=Math.min(small ? 1.22 : 1.8,h/285,w/223);
-    // 以 Side B 为换乘点。只有同时到过路线两端，才会在图上落笔。
-    var room=points.find(function (p) { return p.id==='room'; });
-    if (room) points.forEach(function (p) {
-      if (p===room) return;
-      var ax=room.x*w, ay=room.y*h, bx=p.x*w, by=p.y*h;
-      var bend=p.id==='roof' ? -Math.min(w*.23,133) : 0;
-      var rise=p.id==='flat' ? Math.min(96,h*.23) : Math.min(45,h*.12);
+    var portrait=w<390 || (small && h>w*.78);
+    sea(c,w,h,small,portrait);
+    var scale=Math.min(small ? 1.22 : 1.8,h/295,w/(portrait ? 236 : 390));
+    // 把已知航线列清，禁止在缺站时将相邻地点直接连起来。
+    var stops=Object.create(null);
+    points.forEach(function (p) { stops[p.id]=p; });
+    var routes=[['room','roof'],['room','flat'],['room','coast'],['coast','pier'],['coast','tide']];
+    routes.forEach(function (pair) {
+      var from=stops[pair[0]], to=stops[pair[1]];
+      if (!from || !to) return;
+      var ax=from.x*w, ay=from.y*h, bx=to.x*w, by=to.y*h;
+      var bend=to.id==='roof' ? -w*.13 : portrait && to.id==='pier' ? w*.15 : 0;
+      var rise=to.id==='flat' ? Math.min(80,h*.14) : Math.min(44,h*.08);
       c.beginPath(); c.moveTo(ax,ay);
       c.quadraticCurveTo((ax+bx)/2+bend,(ay+by)/2-rise,bx,by);
       stroke(c,'#13133466',4);
