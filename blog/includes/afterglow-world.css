@@ -118,11 +118,17 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-book footer { padding:12px 26px; font:13px/1.5 var(--mono); color:var(--soft); border-top:1px solid #5ba0e04a; display:flex; align-items:center; justify-content:space-between }
   & .aw-book footer button { min-height:34px; font-size:13px; padding:0 12px }
   & .aw-carriage { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
+  &[data-place=road] .aw-carriage, &[data-place=shrine] .aw-carriage, &[data-place=vista] .aw-carriage { image-rendering:auto }
   & .aw-rail { position:absolute; height:3px; left:0; right:0; bottom:0; background:#98bcd845 }
   & .aw-rail i { display:block; height:100%; background:var(--blue); transform-origin:left }
   &[data-ride] .aw-pan { cursor:default }
   &[data-ride] :is(.aw-film,.aw-coast) { visibility:hidden }
   &[data-ride] .aw-hud { background:linear-gradient(#07101fd6,transparent 22%,transparent 60%,#081125e8) }
+  &[data-ride][data-place=road] .aw-hud {
+    background:linear-gradient(#07101fa8,transparent 22%,transparent 75%,#08112547),
+      radial-gradient(ellipse 49% 26% at 0% 100%,#050e22ed,transparent),
+      radial-gradient(ellipse 49% 26% at 100% 100%,#050e22cb,transparent)
+  }
   &[data-panorama]:not([data-ride]) .aw-hud {
     background:linear-gradient(#061329bc,transparent 19%,transparent 72%,#081325ed 98%)
   }

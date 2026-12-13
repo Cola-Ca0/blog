@@ -19,7 +19,7 @@
   var panoramas={
     pier:['seaside',.49,.312],tide:['seaside',.45,.303],
     road:['headland',.49,.27],beacon:['headland',.53,.628],summit:['headland',.5,.5],
-    street:['city',.5,.553],lane:['city',.5,.748],shrine:['city',.53,.657],vista:['city',.5,.54]
+    street:['city',.5,.553],lane:['city',.5,.775],shrine:['city',.53,.657],vista:['city',.5,.54]
   };
   function inCity(id) { return !!panoramas[id] && panoramas[id][0]==='city'; }
   var skies = {dusk:'黄昏',night:'夜晚',morning:'清晨'};
@@ -483,6 +483,11 @@
       } else setup();
       label(); refresh();
     }
+    function scenery(name) {
+      var sky=new Image();
+      sky.src=files[name];
+      return sky.decode().then(function () { return sky; });
+    }
     function board() {
       if (trip || loading || active) return;
       stopWalking();
@@ -494,9 +499,12 @@
       if (lift) caption('检票','把靛色的车票对折，塞进窗边的票夹。');
       else if (drive) caption('发动旅行车','收好地图。下一站，山顶。');
       else caption('检票','票上有一点海水的味道。');
-      load(lift?'skyride':drive?'passage':'carriage').then(function () {
+      var assets=lift?[load('skyride'),scenery('skyline')]:
+        drive?[load('passage'),scenery('coastline'),scenery('starlake'),load('dashboard')]:[load('carriage')];
+      Promise.all(assets).then(function (loaded) {
         if (seq!==serial || !world.open) return;
-        var render=lift?window.afSkyride(carriage):drive?window.afPassage(carriage):window.afCarriage(carriage,{cat:has('k10')});
+        var render=lift?window.afSkyride(carriage,loaded[1]):
+          drive?window.afPassage(carriage,loaded[1],loaded[2]):window.afCarriage(carriage,{cat:has('k10')});
         if (lift) found('bag-pass');
         else if (drive) found('f13');
         else { found('k11'); found('bag-ticket'); }
@@ -544,7 +552,8 @@
         }
         trip={drive:drive,lift:lift,advance:advance,failed:false,draw:function () {
           if (!still() && !trip.failed) progress=clamp((tick-since)/duration,0,1);
-          var index=Math.min(4,Math.floor(progress*4.45));
+          var index=drive?(progress<.13?0:progress<56/221?1:progress<152/221?2:progress<.89?3:4)
+            :Math.min(4,Math.floor(progress*4.45));
           if (index!==segment) {
             segment=index;
             caption(scenes[index][0],scenes[index][1]);

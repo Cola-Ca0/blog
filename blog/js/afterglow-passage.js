@@ -1,495 +1,560 @@
-/* 山口 · 驾驶席。公路和隧道使用同一组以米为单位的路桩坐标。 */
+/* Afterglow · 山口。用米制坐标求视线与拱壁、路面的交点，近景不会越过洞口。 */
 (function () {
   'use strict';
-  var min=Math.min,max=Math.max,round=Math.round,floor=Math.floor,sin=Math.sin,cos=Math.cos,abs=Math.abs;
-  var entry=60, exit=140, length=206;
+  var sin=Math.sin,cos=Math.cos,pi=Math.PI,min=Math.min,max=Math.max,abs=Math.abs;
+  var entry=56, exit=152, end=221, radius=4.8, eye=1.62, lane=-1.63;
+  var period=12, lightAt=4.72, half=eye+pi*radius/2;
+  // One unwrapped 12 m bay. The low ten bits of a texel address run along the road.
+  var stride=1024, rows=768, step=stride/period;
   function random(seed) {
-    return function () { seed=Math.imul(seed,1664525)+1013904223>>>0; return seed/4294967296; };
+    return function () {seed=Math.imul(seed,1664525)+1013904223>>>0;return seed/4294967296;};
   }
-  function plate(w,h) {
-    var el=document.createElement('canvas');
-    el.width=w; el.height=h;
-    return el.getContext('2d');
+  function clamp(x) {return max(0,min(1,x));}
+  function plate(w,h,read) {
+    var s=document.createElement('canvas');
+    s.width=w; s.height=h;
+    return s.getContext('2d',{willReadFrequently:!!read});
   }
-  function block(c,color,x,y,w,h) {
-    c.fillStyle=color; c.fillRect(round(x),round(y),round(w),round(h));
+  function box(c,color,x,y,w,h) {c.fillStyle=color;c.fillRect(x,y,w,h);}
+  function gradient(c,h,colors) {
+    var g=c.createLinearGradient(0,0,0,h);
+    colors.forEach(function (color,i) {g.addColorStop(i/(colors.length-1),color);});
+    return g;
   }
-  function poly(c,color,p) {
-    c.fillStyle=color; c.beginPath(); c.moveTo(round(p[0]),round(p[1]));
-    for(var j=2;j<p.length;j+=2) c.lineTo(round(p[j]),round(p[j+1]));
-    c.closePath(); c.fill();
+  function glow(c,x,y,w,h,color) {
+    c.save();c.translate(x,y);c.scale(w,h);
+    var g=c.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,color);g.addColorStop(.42,color.slice(0,7)+'30');g.addColorStop(1,color.slice(0,7)+'00');
+    box(c,g,-1,-1,2,2);c.restore();
   }
-  function band(c,y,h,colors) {
-    var g=c.createLinearGradient(0,y,0,y+h);
-    colors.forEach(function (color,i) { g.addColorStop(i/(colors.length-1),color); });
-    block(c,g,0,y,c.canvas.width,h);
-  }
-  function glow(c,color,x,y,r) {
-    var g=c.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,color); g.addColorStop(1,color.slice(0,7)+'00');
-    block(c,g,x-r,y-r,r*2,r*2);
-  }
-  function circle(c,color,x,y,r) {
-    for(var j=-r;j<=r;j++) {
-      var d=round(Math.sqrt(r*r-j*j));
-      block(c,color,x-d,y+j,2*d+1,1);
+  function grit(c,r,dust) {
+    var img=c.getImageData(0,0,c.canvas.width,c.canvas.height), a=img.data;
+    for(var i=0;i<a.length;i+=4) {
+      var n=(r()+r()-1)*dust;
+      a[i]+=n; a[i+1]+=n; a[i+2]+=n;
     }
+    c.putImageData(img,0,0);
   }
-  function clamp(v) { return max(0,min(1,v)); }
-  // 延续海滨公路的蓝调时刻。左侧留出月牙，霞光沿山脊向上照亮积云。
-  function evening(c,w,level,moon) {
-    var r=random(42), y0=round(level*.317), x,y,i;
-    glow(c,'#ffeecc39',moon,y0,18);
-    for(y=-9;y<=9;y++) for(x=-9;x<=9;x++) {
-      if(x*x+y*y<=81 && (x+2)*(x+2)+(y+2)*(y+2)>94)
-        block(c,'#fff2c9',moon+x,y0+y,1,1);
+  function texels(c) {
+    // Distant ribs are narrower than a screen pixel. Prefilter along the road
+    // to keep seams and tile joints from sparkling as the camera advances.
+    var raw=new Uint32Array(c.getImageData(0,0,stride,rows).data.buffer);
+    var small=plate(stride/8,rows);
+    small.imageSmoothingQuality='high';
+    small.drawImage(c.canvas,0,0,stride/8,rows);
+    return [raw,new Uint32Array(small.getImageData(0,0,stride/8,rows).data.buffer)];
+  }
+  function lining() {
+    var c=plate(stride,rows,true), r=random(74), lamp=lightAt*rows/half, j,x,y;
+    box(c,gradient(c,rows,['#302332','#734338','#966347','#523237','#603539','#392533','#1d1729','#16162b']),0,0,stride,rows);
+    // Water stains, formwork and glazed tile below the curved concrete vault.
+    for(j=0;j<420;j++) {
+      x=r()*stride;y=r()*rows;
+      box(c,j%2?'#25182914':'#f8bc7510',x,y,1+r()*14,15+r()*158);
     }
-    for(i=0;i<w*.08;i++) block(c,'#f2d4ee99',r()*w,level*.47*r(),1,1);
-    var colors=['#ffb88b','#ff9584','#ef808c','#db7191','#bd6592','#975c91'];
-    // 背光云团相叠，左上缘染橙，靠海一侧拖出碎云。
-    function wisp(cx,cy,rx,ry,shade) {
-      for(var u=-rx;u<=rx;u++) {
-        var half=ry*Math.sqrt(1-u*u/(rx*rx));
-        var center=cy-.18*u+sin(u*.27)+r()*2;
-        for(var v=round(-half-r()*1.5);v<half;v++) {
-          var hue=shade+u/rx+2*v/ry+sin(.24*u+.41*v)*.5+r()*.9;
-          block(c,colors[min(5,max(0,floor(hue)))],cx+u,center+v,1,1);
-        }
+    for(y=58;y<202;y+=14) {
+      box(c,'#2f182a70',0,y,stride,1);
+      for(x=0;x<stride;x+=32) {
+        box(c,'#42233373',x,y,1,14);
+        box(c,'#ffd298',x+1,y+1,30,.75);
+        box(c,j++%2?'#47383816':'#ffcc9921',x,y,32,14);
       }
     }
-    for(i=0;i<3;i++) {
-      var cx=moon+137+i*142, cy=level*(.575-i*.115);
-      wisp(cx,cy,102,10,3);
-      for(var j=0;j<13;j++) {
-        var u=j/12, height=round((6+21*r())*sin(u*Math.PI)+4);
-        wisp(cx-83+147*u,cy+15-24*u-height*.7,round(height+r()*15),height,2);
-      }
-      wisp(cx+25,cy-7,81,8,2.6);
-      wisp(cx-14,cy+6,59,4,3);
+    for(x=0;x<stride;x+=512) {
+      box(c,'#140e1ecb',x,0,3,rows);box(c,'#ec934940',x+4,0,2,rows);
+      for(y=235;y<rows;y+=90) box(c,'#170f21',x+6,y,4,4);
     }
-    for(i=0;i<26;i++) {
-      x=moon-242+372*r(); y=level*(.63+.08*r())-.09*(x-moon);
-      wisp(x,y,round(r()*35+12),1+round(2*r()),3);
+    [40,48,202,219,lamp-30,lamp+28,604].forEach(function (v) {
+      box(c,'#201625',0,v-4,stride,10);box(c,'#b16942',0,v+3,stride,2);
+      box(c,'#593637',0,v-1,stride,2);
+      for(x=0;x<stride;x+=128) box(c,'#261f28',x,v-5,4,13);
+    });
+    for(x=128;x<stride;x+=256) {
+      box(c,'#2e1f28',x-15,17,30,11);box(c,'#f7bd64',x-9,22,18,4);
     }
-    for(i=0;i<w*.21;i++) {
-      x=r()*w; y=level*(.72+.21*r());
-      block(c,i%3?'#94588e64':'#ffbb8b77',x,y,3+24*r(),1);
-    }
+    box(c,'#302334',183,76,47,84);box(c,'#753335',186,79,41,77);
+    box(c,'#ca4f34',189,81,36,61);box(c,'#29202b',190,124,34,16);
+    box(c,'#ffaf80',196,132,22,3);
+    glow(c,206,147,46,23,'#fa5a27ac');
+    glow(c,512,lamp-90,508,460,'#ff9f2fa6');
+    glow(c,512,156,367,189,'#ffb54481');
+    for(x=441;x<=583;x+=71) box(c,'#35222c',x,lamp-40,7,80);
+    box(c,'#241828',418,lamp-18,188,36);
+    box(c,'#995934',420,lamp-14,184,30);
+    glow(c,512,lamp,257,139,'#ff9129cc');
+    glow(c,512,lamp,152,54,'#ffcf71e6');
+    box(c,'#ffbb46',429,lamp-13,166,26);box(c,'#fff6cd',432,lamp-9,160,18);
+    grit(c,r,15);
+    return texels(c);
   }
-
-  function fishingLights(c,w,level) {
-    var r=random(794);
-    for(var x=18;x<w;x+=37+r()*75) {
-      var y=round(level+6+r()*16), n=r()>.45?2:1;
-      block(c,'#2a3960',x-5,y,9,2); block(c,'#314167',x-1,y-9,1,10);
-      for(var j=0;j<n;j++) {
-        var lamp=x-3+j*6;
-        glow(c,'#ffa257c2',lamp,y-2,7);
-        block(c,'#ffedb0',lamp,y-3,2,2);
-        for(var k=0;k<11;k++)
-          block(c,k<4?'#ffbd789c':'#ffb98559',lamp-1+r()*3,y+2+k*1.9,1+r()*3,1);
-      }
+  function asphalt(mode) {
+    var c=plate(stride,rows,true), r=random(922),inside=mode===1,night=mode===2;
+    var colors=inside?['#261e2a','#503335','#30232d','#48313a','#2e2534']:
+      night?['#0d162c','#203053','#141c30','#283051','#11192d']:
+        ['#392d44','#5d485a','#393445','#474059','#23253c'];
+    box(c,gradient(c,rows,colors),0,0,stride,rows);
+    var j,x,y;
+    for(j=0;j<2300;j++) {
+      x=r()*stride; y=r()*rows;
+      box(c,j%3?'#1013291c':'#f6c79b16',x,y,3+r()*58,r()*2);
     }
+    // A drainage channel, paint and metal studs, all fixed in road coordinates.
+    for(var d=-1;d<=1;d+=2) {
+      c.save();
+      if(d===1) {c.translate(0,rows);c.scale(1,-1);}
+      box(c,'#151626',0,0,stride,61);box(c,inside?'#875338':'#424156',0,0,stride,49);
+      box(c,inside?'#d19160':'#7b7a91',0,45,stride,3);
+      box(c,inside?'#d3ae81':'#bac0d0',0,91,stride,9);
+      for(x=0;x<stride;x+=128) {
+        box(c,'#1b1829',x,0,2,48);
+        box(c,'#f5d19b',x,74,8,5);
+      }
+      for(x=28;x<108;x+=6)box(c,'#161220',x,16,4,28);
+      [177,297].forEach(function (center) {
+        for(var i=0;i<90;i++) box(c,'#0b0c1924',r()*stride,center-15+r()*30,r()*256,1);
+      });
+      if(inside) {
+        glow(c,512,148,501,254,'#fb922d55');
+        glow(c,512,137,330,51,'#ff943676');
+      }
+      // Rough damp highlights break up the reflected light along the lanes.
+      for(j=0;j<1100;j++) {
+        x=inside?512+(r()+r()-1)*467:r()*stride;
+        y=inside?143+(r()+r()-1)*59:208+(r()+r()-1)*142;
+        box(c,night?'#8faeee28':inside?'#ffb95148':'#ffbc9433',x,y,r()*4+1,r()*9+1);
+      }
+      c.restore();
+    }
+    box(c,'#322434',0,376,stride,16);
+    box(c,night?'#cb8239':'#ec953e',0,378,stride,12);
+    for(j=0;j<1800;j++)box(c,'#2c253842',r()*stride,377+r()*14,1+r()*3,1);
+    for(x=40;x<stride;x+=256)box(c,'#ffdc8d',x,380,10,7);
+    grit(c,r,10);
+    return texels(c);
   }
-
-  // 群山和云层各自有固定种子，逐帧只改变朝向。
-  function landscape(w,h,level,night,moon) {
-    var c=plate(w,h),r=random(night?194:79),i,j,x,y;
-    band(c,0,level+22,night?['#080d2e','#111e59','#2e478f','#6497d3','#c8b2d8']:
-      ['#253f86','#384f95','#55589a','#855c97','#cd7092','#ffa086','#955f91']);
-    if(night) {
-      // 从山脊向上延伸的稀疏星带，有一条暗尘带穿过。
-      for(i=0;i<1200;i++) {
-        y=r()*level;
-        x=w*.63-y*.64+(r()+r()+r()-1.5)*104;
-        glow(c,i%4?'#7799ff0d':'#d891ff0c',x,y,r()*28+2);
-      }
-      for(i=0;i<w*4;i++) {
-        y=r()*level; x=i%2 ? r()*w : w*.63-y*.64+(r()+r()+r()-1.5)*87;
-        if(!floor(r()*83)) {
-          glow(c,'#80cbff92',x,y,6); block(c,'#d0e8ffbb',x-2,y,5,1); block(c,'#d0e8ffbb',x,y-2,1,5);
-        }
-        block(c,['#98caff8a','#fcf0d8','#c7d8ffa8','#9daadf66'][i%4],x,y,1,1);
-      }
-    } else {
-      evening(c,w,level,moon);
-    }
-    // 云底平坦，顶缘被霞光照亮。
-    for(i=0;i<(night?7:0);i++) {
-      var x0=r()*w, y0=level-49-r()*level*.53, broad=50+r()*140;
-      for(j=-broad;j<broad;j++) {
-        x=round(x0+j);
-        var d=max(0,round((9+sin(x*.049+i)*9+cos(x*.17)*2+sin(x*.4)+r()*3)*(1-j*j/broad/broad)));
-        if(!d) continue;
-        y=y0-d+sin(x*.02)*3+sin(x*.16)*.7;
-        block(c,'#302b6166',x,y,1,d);
-        block(c,'#6d77ba5e',x,y+d*.67,1,d*.3);
-        if(r()>.12) block(c,'#c798d75a',x,y+d,1,r()>.8?2:1);
+  // Colour and branch structure are deterministic, never re-randomised between frames.
+  function grove(index) {
+    var c=plate(220,300,true),r=random(index+162),warm=index<4;
+    function leaves(x,y,size) {
+      var colors=warm?['#151f32','#273140','#2c4940','#526341','#8e7c43','#deb95e']:
+        ['#081326','#0d1d33','#152641','#1d3a56','#2f5272','#617e98'];
+      for(var j=0;j<95;j++) {
+        var a=r()*2*pi,m=r()*size,u=cos(a)*m,v=sin(a)*m*.77;
+        var i=min(5,max(0,Math.floor(1.6+r()*1.8-(u+v)/size*2.7)));
+        box(c,colors[i],x+u,y+v,r()*5+1,r()*3+1);
       }
     }
-    for(i=0;i<(night?3:1);i++) {
-      var ridge=night?['#4a5399','#30386e','#1c2950']:['#464677'];
-      for(x=0;x<w;x++) {
-        var a=x+198*i, amp=night?1.16:.91;
-        var rise=abs(sin(a*.008)*38+cos(a*.019)*11+sin(a*.061)*4+cos(a*.17)*1.7);
-        y=round(level+17*i-(night?29:-4)-amp*rise*(night?1:.32)+r()*3);
-        block(c,ridge[i],x,y,1,h-y);
-        if(night && i===0 && rise>35) block(c,'#87a6d3',x,y,1,1+max(0,cos(a*.064)*4+r()*3));
-        if(i>1) block(c,night?'#142349':'#4c2d56',x,y-r()*3,1,5);
-      }
-    }
-    // 海面在弯道左侧打开，到山顶后还能看到海湾对岸的灯。
-    band(c,level+1,h-level,night?['#395183','#172851','#131d3e','#0f162a']:
-      ['#45548a','#37447a','#253568','#171f42']);
-    for(i=0;i<w*4;i++) {
-      x=r()*w; y=level+2+r()*h*.48;
-      var tint=r()>.67?'#b78fba51':'#8a9bdc38';
-      block(c,night?'#7da1ca29':tint,x,y,2+r()*(y-level)*.07,1);
-    }
-    if(!night) fishingLights(c,w,level);
-    if(night) for(i=0;i<w*2;i++) {
-      x=r()*w; y=level-5+sin(x*.017)*4+r()*9;
-      if(sin(x*.024)<-.45) continue;
-      block(c,i%2?'#fec487':'#f3e4bb',x,y,2,1);
-      if(i%4===0) {
-        glow(c,'#ff894f70',x,y,5);
-        for(j=0;j<9;j++) block(c,'#ffc5966b',x+r()*2,level+6+j*1.5,1+r()*2,1);
-      }
+    box(c,'#111b2a',103,88,10,212);
+    for(var j=0;j<360;j++) {
+      var y=232-j*.56, width=min(82,(y-18)*(.33+.24*(index%4))),x=109+(r()*2-1)*width;
+      leaves(x,y+abs(110-x)*.23,8+r()*18);
     }
     return c.canvas;
   }
-  function pines() {
-    var c=plate(84,145),r=random(378);
-    block(c,'#171429',40,12,5,133); block(c,'#3b3040',40,20,1,124);
-    for(var i=11;i>=0;i--) {
-      var y=4+i*9,span=5+i*2.5;
-      for(var side=-1;side<=1;side+=2) {
-        var broad=span*(.7+.39*r()), yy=y+4*r();
-        for(var j=0;j<broad;j++) {
-          var dy=j*.41+sin(j*.3)*1.8, x=42+side*j;
-          block(c,'#0f1b32',x,yy+dy,1,5+r()*8+12*(1-j/broad));
-          block(c,side<0?'#293858':'#1d2d44',x,yy+dy-2*r(),1,4+r()*5);
-          if(side<0 && r()>.71) block(c,'#5e5573',x,yy+dy-1,1,2);
-        }
+  function stone(night) {
+    var c=plate(896,480,true),r=random(147),x,y,i,j;
+    box(c,gradient(c,480,night?['#35536c','#243951','#1a2a42','#111b32']:['#835e58','#67535d','#554555','#352d40']),0,0,896,480);
+    for(i=0;i<2400;i++) {
+      x=r()*896;y=r()*480;
+      box(c,i%2?'#14182e10':'#edbd8710',x,y,1+r()*15,4+r()*108);
+    }
+    for(y=0;y<480;y+=80) {
+      box(c,'#0a112577',0,y,896,2);box(c,'#f6d3b32a',0,y+2,896,1);
+      for(x=y%160?0:-64;x<896;x+=128) {
+        box(c,'#1b142884',x,y,2,80);box(c,'#111528',x+47,y+38,6,6);
+        box(c,'#f5b27a52',x+47,y+44,6,1);
       }
     }
+    for(i=0;i<300;i++) {
+      x=r()*896;
+      var len=(1+sin(x*.028)*.48+cos(x*.063)*.21)*(r()*100+8);
+      for(j=0;j<len;j+=2) {
+        var q=x+sin(j*.15)*2+j*.08;
+        box(c,night?'#0a1729':'#1e262e',q,j,4,8);
+        box(c,night?'#233954':r()>.8?'#9c8444':'#414637',q+r()*8-5,j,4+r()*4,3);
+      }
+    }
+    grit(c,r,34);
     return c.canvas;
   }
-  // 转向连续的右弯、直线隧道、左弯。透视消失点随切线转动。
-  function bend(s) {
-    return s<entry ? .0057*(entry-s)*(entry-s) : s<exit?0:40*(cos((s-exit)/60)-1);
+  function cliff(trees) {
+    var c=plate(1400,960,true),r=random(113);
+    c.beginPath();c.moveTo(0,960);
+    for(var x=0;x<1400;x+=4) {
+      var y=max(160+sin(x*.026)*26,835-Math.sqrt(x)*27)+sin(x*.08)*12+r()*19;
+      c.lineTo(x,y);
+    }
+    c.lineTo(1400,960);c.closePath();c.clip();
+    box(c,gradient(c,960,['#1f3536','#243240','#453753','#2f2841']),0,0,1400,960);
+    for(var j=0;j<7800;j++) {
+      x=r()*1400;y=r()*960;
+      var size=r()*64+9;
+      c.fillStyle=['#d59b744f','#16213475','#613e4e9b','#1d303b7d'][j%4];
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+size*.35,y-18);c.lineTo(x+size,y-20);
+      c.lineTo(x+size*.8,y+size*.7);c.lineTo(x-9,y+size*.6);c.fill();
+    }
+    for(j=0;j<460;j++) {
+      x=r()*1400;y=r()*836;
+      if(y>552 && sin(x*.016)+.3<r())continue;
+      size=15+r()*97;
+      c.drawImage(trees[j%4],x,y,size,size*1.3);
+    }
+    grit(c,r,19);
+    return c.canvas;
   }
-  function tangent(s) {
-    return s<entry ? .0114*(s-entry) : s<exit?0:-40/60*sin((s-exit)/60);
+  function face() {
+    var c=plate(1408,880,true),r=random(69),x,y,i;
+    box(c,gradient(c,880,['#514559','#745966','#403747']),0,0,1408,880);
+    for(i=0;i<690;i++) {
+      x=r()*1408;y=r()*880;
+      box(c,i%3?'#18152526':'#eeb37622',x,y,r()*16,20+r()*142);
+    }
+    for(x=0;x<1408;x+=88) {
+      box(c,'#221d2d6e',x,0,2,880);
+      for(y=0;y<880;y+=88) {
+        box(c,'#20162770',x,y,88,1);
+        box(c,'#31212f',x+9,y+10,3,3);
+        box(c,'#f7bc9740',x+8,y+13,5,1);
+      }
+    }
+    box(c,'#211e2e',0,19,1408,18);box(c,'#efb785',0,12,1408,6);
+    var a=radius*96,base=880-eye*96;
+    for(i=0;i<5;i++) {
+      var q=a+[68,60,46,28,3][i];
+      c.fillStyle=['#3d3544','#af8275','#624858','#412f3a','#1d1723'][i];
+      c.beginPath(); c.arc(704,base,q,pi,2*pi);
+      c.lineTo(704+q,880);c.lineTo(704-q,880);c.fill();
+    }
+    box(c,'#2a2536',534,69,340,73);box(c,'#c09879',538,70,332,2);
+    c.font='600 41px "Microsoft YaHei", sans-serif';c.textAlign='center';c.fillStyle='#ffe4b8';
+    c.fillText('汐  见  隧  道',704,121);
+    for(var d=-1;d<=1;d+=2) {
+      x=704+d*562;
+      box(c,'#281d2d',x-30,588,60,292);
+      for(y=597;y<850;y+=68) {
+        c.fillStyle='#e7a449';c.beginPath();c.moveTo(x-29,y);c.lineTo(x+29,y+29);
+        c.lineTo(x+29,y+59);c.lineTo(x-29,y+30);c.fill();
+      }
+      glow(c,x,541,108,95,'#ffd2729c'); box(c,'#fff1af',x-24,534,48,12);
+    }
+    for(i=0;i<2400;i++) {
+      x=r()*1408;
+      var spread=abs(704-x)/704;
+      y=r()*r()*(38+spread*spread*235+sin(x*.057)*30);
+      box(c,['#24312d','#3c472f','#495436','#7c7241','#c28654'][i%5],x,y,r()*13,r()*10);
+    }
+    grit(c,r,29);
+    return c.canvas;
   }
-  window.afPassage=function (canvas) {
-    var c=canvas.getContext('2d'),tree=pines(),w,h,level,focal,dusk,night,glass;
-    var oldWidth,oldHeight,position,heading,axis;
+
+  // A level camera ends its approach on the tunnel axis before entering.
+  // Both bends meet the straight with the same position and heading.
+  function bend(z) {
+    if(z<40)return .0036*(z-40)*(z-40);
+    var a=max(0,z-exit-6);
+    return 56*(cos(min(a,99)/74)-1)-max(0,a-99)*.736;
+  }
+  function slope(z) {
+    return z<40?.0072*(z-40):-56/74*sin(min(99,max(0,z-exit-6))/74);
+  }
+  var materials;
+  function prepare() {
+    if(!materials) {
+      var trees=[0,1,2,3,4,5,6,7].map(grove);
+      materials={
+        road:[asphalt(0),asphalt(1),asphalt(2)],wall:lining(),gate:face(),
+        stone:[stone(false),stone(true)],cliff:cliff(trees),trees:trees
+      };
+    }
+    return materials;
+  }
+  window.afPassage=function (canvas,dusk,lake) {
+    var c=canvas.getContext('2d'),m=prepare(),w,h,cx,level,focal;
+    var layer,img,pixels,offset,depth,glass,ready,dirty,sw,sh;
+    var z,axis,sn,cs,angle,painted;
     function resize() {
       var cw=canvas.clientWidth,ch=canvas.clientHeight;
-      if(!cw || !ch) return false;
-      if(oldWidth===cw && oldHeight===ch) return true;
-      oldWidth=cw; oldHeight=ch;
-      h=round(min(700,max(448,256*ch/cw))); w=round(h*cw/ch);
-      canvas.width=w; canvas.height=h; c.imageSmoothingEnabled=false;
-      level=round(h*.49); focal=min(h*.88,w*.85);
-      var wide=w+round(focal*1.6);
-      var moon=round(w*.255-(w-wide)*.5+focal*tangent(0)*.68);
-      dusk=landscape(wide,h,level,false,moon); night=landscape(wide,h,level,true);
-      glass=dashboard(w,h);
+      if(!cw||!ch)return false;
+      if(cw===sw&&ch===sh)return true;
+      sw=cw;sh=ch;painted=null;
+      var density=min(1.6,Math.sqrt(810000/(cw*ch)),1600/cw,1120/ch);
+      w=canvas.width=Math.round(cw*density);h=canvas.height=Math.round(ch*density);
+      focal=min(w*.88,h*.89);level=h*.468;cx=w/2;
+      layer=plate(w,h,true);img=layer.createImageData(w,h);pixels=new Uint32Array(img.data.buffer);
+      offset=new Uint32Array(w*h);depth=new Float32Array(w*h);ready=0;dirty=null;
+      glass=window.afDashboard(w,h);
       return true;
     }
-    function project(s) {
-      var dz=max(.75,s-position), k=focal/dz;
-      return {x:w*.5+(bend(s)-axis-dz*heading)*k,y:level+k*1.66,k:k};
+    function project(x,y,s) {
+      var dx=x-axis,dz=s-z;
+      var dist=dx*sn+dz*cs,k=focal/max(.05,dist);
+      return {x:cx+(dx*cs-dz*sn)*k,y:level+(eye-y)*k,k:k,dist:dist};
     }
-    function strip(a,b,l,u,r,v,color) {
-      poly(c,color,[a.x+l*a.k,a.y-u*a.k,a.x+r*a.k,a.y-v*a.k,
-        b.x+r*b.k,b.y-v*b.k,b.x+l*b.k,b.y-u*b.k]);
+    function landscape(picture,night) {
+      var waterline=night?.625:.552;
+      var width=max(w*1.32,(.89*h-level)/(1-waterline)*picture.width/picture.height,h*1.024*picture.width/picture.height);
+      var height=width*picture.height/picture.width;
+      var x=min(0,max(w-width,(w-width)*(night?.58:.46)-angle*focal*.83));
+      var y=level-height*waterline;
+      box(c,night?'#112452':'#243461',0,h*.88,w,h*.12);
+      c.drawImage(picture,x,y,width,height);
     }
-    function horizon(image) {
-      c.drawImage(image,round((w-image.width)*.5-focal*heading*.68),0);
-    }
-
-    // 按屏幕行反求路面距离。车道标线、路肩和灯带共享同一深度。
-    function asphalt(from,to) {
-      var near=min(h,round(level+focal*1.66/max(.8,from-position)));
-      var far=round(level+focal*1.66/max(.8,to-position));
-      for(var y=far;y<near;y++) {
-        var scale=(y-level)/1.66, dz=focal/scale, z=position+dz;
-        var x=round(w*.5+(bend(z)-axis-dz*heading)*scale);
-        var tunnel=clamp((z-entry+4)/8)*clamp((exit-z+5)/10), lit=cos((z-entry)*Math.PI/4), bright=lit*.5+.5;
-        var d=round(3.53*scale), shoulder=round(.69*scale);
-        var road=z<entry-3?'#393249':'#22263f';
-        block(c,'#17182e',x-d-shoulder,y,2*(d+shoulder),1);
-        block(c,road,x-d,y,2*d,1);
-        if(tunnel) {
-          c.globalAlpha=tunnel*(.16+bright*.24);
-          block(c,'#c7653d',x-d,y,2*d,1); c.globalAlpha=1;
-        }
-        var beam=clamp(1-abs(dz-8)/24);
-        if(beam>0) {
-          c.globalAlpha=.1*beam;
-          block(c,'#f9d698',x-d,y,2*d,1);
-          c.globalAlpha=.032*beam;
-          for(var j=0;j<7;j++) {
-            var cone=(dz*.068+1.74-j*.21)*scale;
-            var lo=max(x-d,w*.5-cone), hi=min(x+d,w*.5+cone);
-            if(hi>lo) block(c,'#ffe1ad',lo,y,hi-lo,1);
+    // Intersect each ray with the floor, vertical skirt or half-cylinder.
+    // In the straight these intersections move only along z, so cache their UVs.
+    function trace(x0,x1,y0,y1,origin,sine,cosine) {
+      var rr=radius*radius-origin*origin;
+      for(var y=y0;y<y1;y++) {
+        var v=(level-y-.5)/focal,ground=v<0?-eye/v:0;
+        for(var x=x0;x<x1;x++) {
+          var u=(x+.5-cx)/focal, ux=u*cosine+sine, uz=cosine-u*sine;
+          var i=y*w+x,d,col;
+          if(v>0) {
+            d=(Math.sqrt(radius*radius*ux*ux+rr*v*v)-origin*ux)/(ux*ux+v*v);
+            var arc=Math.atan2(d*v,abs(origin+d*ux));
+            col=rows+min(rows-1,((eye+radius*arc)*rows/half)|0);
+          } else {
+            d=((ux>=0?radius:-radius)-origin)/ux;
+            if(d<ground) col=rows+max(0,((eye+d*v)*rows/half)|0);
+            else {d=ground;col=min(rows-1,((.5+(origin+d*ux)/(radius*2))*rows)|0);}
           }
-          c.globalAlpha=1;
-        }
-        block(c,'#ed9d4d',x-round(scale*.07),y,max(1,scale*.14),1);
-        var size=max(1,round(.115*scale));
-        for(var side=-1;side<=1;side+=2) {
-          block(c,tunnel?'#ffe1b0':'#d5cbcd',x+side*(d-size)-floor(size*.5),y,size,1);
-          block(c,tunnel?'#975341':'#765b69',x+side*(d+round(.38*scale)),y,size,1);
-          if(tunnel) {
-            c.globalAlpha=bright*tunnel*.53;
-            block(c,'#ec894c',x+side*scale*2.87-scale*.15,y,scale*.4,1);
-            c.globalAlpha=1;
-          }
-        }
-        if(dz<44) {
-          var seed=floor(z*7.33);
-          for(var k=1;k<4;k++) block(c,'#151d322f',x+sin(seed*k)*d*.91,y,1+scale*.07,1);
+          depth[i]=d*uz;
+          offset[i]=col*stride+((d*uz*step)&1023);
         }
       }
     }
-
-    function chevron(p,side) {
-      var size=p.k, x=p.x+4.6*size*side, y=p.y-2.1*size;
-      block(c,'#28223b',x,y,.1*size,2.1*size);
-      block(c,'#292644',x-.46*size,y-.55*size,.92*size,1.06*size);
-      block(c,'#ffc36f',x-.41*size,y-.5*size,.82*size,.96*size);
-      c.save(); c.translate(round(x),round(y)); c.scale(-side*size,size);
-      c.fillStyle='#53283a'; c.beginPath();
-      c.moveTo(-.32,-.41); c.lineTo(-.07,-.41); c.lineTo(.31,-.01);
-      c.lineTo(-.07,.37); c.lineTo(-.32,.37); c.lineTo(.04,-.01); c.fill();
-      c.restore();
+    function flush(y0,y1) {
+      layer.putImageData(img,0,0,0,y0,w,y1-y0);
+      c.drawImage(layer.canvas,0,y0,w,y1-y0,0,y0,w,y1-y0);
     }
-    function verge(from,to) {
-      if(from>=to) return;
-      var ridge=from>=exit;
-      for(var s=floor(to/4)*4;s+4>from;s-=4) {
-        var b=project(min(to,s+4)), a=project(max(from,s));
-        if(a.k>focal/.77 && b.k>focal/.77) continue;
-        // 外弯是临崖的金属护栏，内弯有高矮不一的山松。
-        var side=ridge?-1:1;
-        if(ridge) {
-          strip(a,b,-4.35,0,-12,1.3,'#17263b');
-          strip(a,b,-7,.28,-17,2.4,'#142335');
-          strip(a,b,-4.43,.05,-5.17,.18,'#263747');
-        }
-        if(s>from && s<to) {
-          var span=a.k*(4.1+sin(s)*1.7);
-          var foot=a.y-(ridge?.16:3.25)*a.k;
-          c.drawImage(tree,round(a.x+side*a.k*(7+sin(s))-.5*span),round(foot-1.94*span),
-            max(1,round(span)),max(2,round(span*2)));
-          c.drawImage(tree,round(a.x+side*a.k*(9.1+cos(s))-.57*span),round(foot-2.38*span),
-            max(1,round(span*1.2)),max(2,round(span*2.4)));
-        }
-        if(s>from && s%12===0 && s<exit+92 && s<to-1 && s>position+1 && s<position+60) chevron(a,-side);
-        for(var i=-1;i<=1;i+=2) {
-          strip(a,b,i*4.03,0,i*4.69,0,'#292438');
-          if(!ridge && i>0) {
-            strip(a,b,4.54,0,6.33,4.1,'#4d354f');
-            strip(a,b,4.58,.08,6.2,3.9,'#64455b');
-            strip(a,b,6.14,3.66,6.55,4.54,'#25233c');
-            strip(a,b,6.5,4.45,9.4,7.8,'#243340');
-            strip(a,b,6.2,4.01,6.44,4.04,'#f29f75');
-            strip(a,b,4.76,.51,4.84,.62,'#392e42');
-            strip(a,b,5.16,1.45,5.24,1.5,'#392e42');
-            if(s>=from) {
-              var joint=project(s+.055);
-              strip(a,joint,4.55,0,6.31,4,'#4c3951');
-              strip(a,joint,6.25,3.94,6.58,4.8,'#22333b');
-            }
-            if(s%16===4 && s>=from) {
-              var top=a.y-a.k*7.8, poleX=a.x+4.82*a.k;
-              block(c,'#2d2340',poleX,top,.15*a.k,7.8*a.k);
-              block(c,'#2d2340',poleX-.68*a.k,top+.38*a.k,1.35*a.k,.18*a.k);
-              block(c,'#d58770',poleX,top,max(1,.024*a.k),7.8*a.k);
-            }
-            for(var wire=0;wire<3;wire++) {
-              var high=7.6-wire*.29;
-              strip(a,b,4.8,high,4.8,high+.026,'#1d2136');
-            }
-            continue;
-          }
-          strip(a,b,i*4.15,.48,i*4.15,.78,'#53485e');
-          strip(a,b,i*4.15,.78,i*4.15,.83,ridge?'#8298ba':'#efa88d');
-          strip(a,b,i*4.15,.52,i*4.15,.59,'#1a1b33');
-          if(s<from) continue;
-          var px=a.x+4.15*a.k*i, sw=max(1,a.k*.15);
-          block(c,'#332f47',px-sw*.5,a.y-.86*a.k,sw,.86*a.k);
-          block(c,'#fdb25f',px-sw*.5,a.y-.82*a.k,sw,max(1,.13*a.k));
-        }
-      }
-    }
-    // 断面由两边的排水沟、直壁和椭圆拱构成。入口、灯位和衬砌共用这条轮廓。
-    var contour=[[-4.75,0],[-4.75,3.05]];
-    for(var i=1;i<=14;i++) contour.push([-4.75*cos(Math.PI*i/14),3.05+3.4*sin(Math.PI*i/14)]);
-    contour.push([4.75,0]);
-    function arch(p,extra) {
-      c.beginPath();
-      for(var j=0;j<contour.length;j++) {
-        var x=p.x+p.k*contour[j][0]*(1+extra/4.75);
-        var y=p.y-p.k*contour[j][1]*(1+extra/6.45);
-        if(j) c.lineTo(round(x),round(y)); else c.moveTo(round(x),round(y));
-      }
-      c.closePath();
-    }
-    function portal(p) {
-      var x=p.x, y=p.y, k=p.k;
-      var profile=[-16,0,-15,1,-13,1.4,-12,4.8,-11,5,-10,7,-9,7.4,-7,10.2,-6,10.4,-4,13,-2,12.8,0,14,3,14,6,17,12,19,25,16,50,0];
-      var points=[];
-      for(var j=0;j<profile.length;j+=2) points.push(x+profile[j]*k,y-profile[j+1]*k);
-      poly(c,'#2d2948',points);
-      poly(c,'#4b3559',[x-16*k,y,x-12*k,y-4.8*k,x-11*k,y-5*k,x-10*k,y-7*k,x-9*k,y-7.4*k,x-12*k,y]);
-      for(j=0;j<18;j++) {
-        block(c,'#ffc085a0',x-k*(11.8+j*.39+sin(j)),y+k*.13*(j%4),k*.58,1);
-      }
-      for(j=-10;j<15;j++) {
-        var height=13+j*.44+sin(j*3.7);
-        c.drawImage(tree,round(x+(j-1)*k),round(y-height*k),round(3*k),round(7*k));
-      }
-      block(c,'#73516a',x-7.2*k,y-8.1*k,14.4*k,8.1*k);
-      block(c,'#d98b77',x-7.4*k,y-8.1*k,14.8*k,.21*k);
-      block(c,'#493953',x-7.4*k,y-7.9*k,14.8*k,.32*k);
-      block(c,'#25233c',x-1.55*k,y-7.76*k,3.1*k,.61*k);
-      for(j=-1;j<=1;j++) {
-        block(c,'#f8d9a6',x+(j*.62-.17)*k,y-7.58*k,.32*k,.12*k);
-        block(c,'#f8d9a6',x+(j*.62-.08)*k,y-7.58*k,.15*k,.28*k);
-      }
-      arch(p,.9); c.fillStyle='#ac766f'; c.fill();
-      arch(p,.76); c.fillStyle='#634859'; c.fill();
-      arch(p,.35); c.fillStyle='#35273d'; c.fill();
-      for(var side=-1;side<=1;side+=2) {
-        var x0=x+side*5.34*k;
-        block(c,'#1d1f36',x0-.32*k,y-2.81*k,.64*k,2.81*k);
-        for(j=0;j<4;j++) {
-          var y0=y-(.43+j*.66)*k;
-          poly(c,'#ffb95f',[x0-.32*k,y0,x0+.32*k,y0+.28*k,x0+.32*k,y0+.53*k,x0-.32*k,y0+.25*k]);
-        }
-        block(c,'#e2f7aa',x0-.32*k,y-3.75*k,.64*k,.23*k);
-        glow(c,'#92f2ceab',x0,y-3.66*k,1.24*k);
-      }
+    function mix(a,b,f) {
+      var t=(f*256)|0;
+      var rb=((a&0xff00ff)*(256-t)+(b&0xff00ff)*t)>>>8;
+      var g=((a&0xff00)*(256-t)+(b&0xff00)*t)>>>8;
+      return 0xff000000|(rb&0xff00ff)|(g&0xff00);
     }
     function tunnel() {
-      if(position>=exit-1) return;
-      var first=max(entry,position+.8), a,b,j,s,side;
-      // 深色底层遮住洞外远山，出口轮廓内保留前方路面。
-      arch(project(exit),0);
-      c.rect(0,0,w,h); c.fillStyle='#201629'; c.fill('evenodd');
-      var palette=['#824332','#5d3437','#412533','#322132','#291f30','#241a28','#2d202a','#211828'];
-      for(s=exit-4;s+4>first;s-=4) {
-        a=project(max(s,first)); b=project(s+4);
-        for(j=1;j<contour.length;j++) {
-          var left=contour[j-1],right=contour[j],idx=min(j-1,contour.length-1-j);
-          strip(a,b,left[0],left[1],right[0],right[1],palette[idx]);
-          if(s>=first && s%8===4) strip(a,project(s+.09),left[0],left[1],right[0],right[1],'#190f21');
+      if(z>=exit)return;
+      var x0=0,y0=0,x1=w,y1=h;
+      if(z<40) {
+        // Amortise the outer rows of the straight projection while the entrance
+        // is small. Only its central band needs retracing at the end of the bend.
+        var next=min(h,ready+Math.ceil(h/24));
+        if(ready<next)trace(0,w,ready,next,lane,0,1);
+        ready=next;
+        var left=project(-radius,0,entry), right=project(radius,0,entry),scale=max(left.k,right.k);
+        x0=max(0,Math.floor(left.x)-2);x1=min(w,Math.ceil(right.x)+2);
+        y0=max(0,Math.floor(level-radius*scale)-2);y1=min(h,Math.ceil(level+eye*scale)+2);
+        dirty=dirty?[min(x0,dirty[0]),max(x1,dirty[1]),min(y0,dirty[2]),max(y1,dirty[3])]:[x0,x1,y0,y1];
+        trace(x0,x1,y0,y1,axis,sn,cs);
+      } else if(ready<h || dirty) {
+        if(ready<h)trace(0,w,ready,h,lane,0,1);
+        if(dirty)trace(dirty[0],dirty[1],dirty[2],min(ready,dirty[3]),lane,0,1);
+        ready=h;dirty=null;
+      }
+      var base=rows*stride,road=m.road[1],wall=m.wall;
+      var shift=Math.floor((z-entry)*step), limit=exit-z;
+      pixels.fill(0,y0*w,y1*w);
+      for(var y=y0;y<y1;y++) for(var i=y*w+x0,last=y*w+x1;i<last;i++) {
+        if(depth[i]>=limit)continue;
+        var addr=offset[i],tex=(addr&~1023)|((addr+shift)&1023);
+        var material=addr<base?road:wall;
+        if(addr>=base)tex-=base;
+        var mip=depth[i]>12?1:0;
+        if(mip)tex>>=3;
+        var color=material[mip][tex], station=depth[i]+z;
+        if(addr<base && station<entry+6)color=mix(m.road[0][mip][tex],color,clamp((station-entry)/6));
+        if(addr<base && station>exit-6)color=mix(m.road[2][mip][tex],color,clamp((exit-station)/6));
+        pixels[i]=color;
+      }
+      flush(y0,y1);
+      // The bulb, halo, wall wash and road highlights use the same lamp station.
+      for(var s=entry+period/2;s<exit;s+=period) {
+        if(s<=z+1)continue;
+        var a=(lightAt-eye)/radius;
+        for(var side=-1;side<=1;side+=2) {
+          var p=project(side*radius*cos(a),eye+radius*sin(a),s);
+          if(p.dist<=0 || p.y<-p.k*1.9)continue;
+          glow(c,p.x,p.y,p.k*1.89,p.k*1.52,'#ff922b79');
+          glow(c,p.x,p.y,.9*p.k,.55*p.k,'#ffbd477a');
+          glow(c,p.x,p.y,1.32*p.k,.068*p.k,'#ffe49b7a');
         }
-        for(side=-1;side<=1;side+=2) {
-          var wall=4.75*side;
-          strip(a,b,side*4.14,0,wall,0,'#995036');
-          strip(a,b,wall,0,wall,.65,'#442632');
-          strip(a,b,wall,.58,wall,.67,'#ee8749');
-          strip(a,b,wall,1.15,wall,1.2,'#522837');
-          strip(a,b,wall,1.21,wall,1.25,'#d56e37');
-          strip(a,b,wall,1.97,wall,2.02,'#693038');
-          strip(a,b,wall,2.7,wall,2.77,'#e37539');
-          strip(a,b,wall,2.8,wall,3.05,'#39212f');
-          strip(a,b,side*3.8,5.02,side*3.4,5.38,'#110f20');
-          strip(a,b,side*3.69,5.13,side*3.64,5.19,'#a25a3f');
-          if(s>=first && s%16===0) {
-            strip(a,project(s+.6),wall,1.28,wall,1.89,'#352031');
-            strip(a,project(s+.4),wall,1.4,wall,1.73,'#ffbe71');
+      }
+      var out=project(0,2,exit);
+      if(out.dist>1) {
+        c.save();c.globalAlpha=.5*clamp((out.dist-1)/13);
+        glow(c,out.x,out.y,out.k*7,out.k*6,'#899efe9e');c.restore();
+      }
+    }
+    // Inverse project the outdoor asphalt. This shares the camera and lane markings
+    // with the cylindrical interior, including at the exact planes of both portals.
+    function road(from,to,mode) {
+      if(to<=from)return;
+      var tex=m.road[mode],first=Math.ceil(level),last=min(h,Math.ceil(.88*h));
+      pixels.fill(0,w*first,w*last);
+      for(var y=first;y<last;y++) {
+        var d=eye*focal/(y+.5-level),s=z+cs*d,dx=d/focal;
+        if(s-abs(sn)*cx*dx>to || s+abs(sn)*cx*dx<from)continue;
+        var at=axis+sn*d;
+        for(var x=0;x<w;x++) {
+          var off=(x+.5-cx)*dx,zz=s-off*sn;
+          if(zz<from || zz>to)continue;
+          var lateral=at+off*cs-bend(zz);
+          if(abs(lateral)>=radius)continue;
+          var row=((lateral/radius*.5+.5)*rows)|0;
+          var texel=row*stride+(((zz-entry)*step)&1023);
+          pixels[y*w+x]=d>13?tex[1][texel>>3]:tex[0][texel];
+        }
+      }
+      flush(first,last);
+    }
+    function segment(a,b,l,u,r,v,color) {
+      var pts=[[l+bend(a),u,a],[l+bend(b),u,b],[r+bend(b),v,b],[r+bend(a),v,a]];
+      // Clip in camera space before dividing. In a bend the two sides cross the near
+      // plane at different times, even though their road station is identical.
+      var drawn=0;
+      c.beginPath();
+      function add(p) {
+        if(!drawn++) c.moveTo(p.x,p.y);else c.lineTo(p.x,p.y);
+      }
+      var prev=pts[3],q=project(prev[0],prev[1],prev[2]);
+      for(var j=0;j<4;j++) {
+        var next=pts[j],p=project(next[0],next[1],next[2]);
+        if((q.dist>.15)!==(p.dist>.15)) {
+          var f=(.15-q.dist)/(p.dist-q.dist);
+          add(project(prev[0]+(next[0]-prev[0])*f,prev[1]+(next[1]-prev[1])*f,prev[2]+(next[2]-prev[2])*f));
+        }
+        if(p.dist>.15)add(p);
+        q=p;prev=next;
+      }
+      if(drawn>2) {c.closePath();c.fillStyle=color;c.fill();}
+    }
+    function pole(x,s,ht,width,color) {
+      var foot=project(bend(s)+x,0,s);
+      if(foot.dist>.18)box(c,color,foot.x-width*foot.k/2,foot.y-ht*foot.k,max(1,width*foot.k),ht*foot.k);
+      return foot;
+    }
+    function warning(side,s) {
+      var p=pole(side*4.65,s,2.41,.077,'#303342');
+      if(p.dist<.2)return;
+      c.save();c.translate(p.x,p.y-2.12*p.k);c.scale(-side*p.k,p.k);
+      box(c,'#212238',-.36,-.43,.72,.86);box(c,'#ffb957',-.34,-.41,.68,.82);
+      c.fillStyle='#482b39';c.beginPath();
+      c.moveTo(-.25,-.36);c.lineTo(-.05,-.36);c.lineTo(.25,0);c.lineTo(-.05,.36);
+      c.lineTo(-.25,.36);c.lineTo(.05,0);c.fill();c.restore();
+    }
+    function retainingWall(side,s,night) {
+      // Constant-x courses join the exact ends of the shoulder. Divide strips
+      // in world space as they get closer so the stonework follows perspective.
+      var tile=m.stone[night?1:0],width=side*4.85;
+      var a=project(bend(s-2)+width,0,s-2),b=project(bend(s)+width,0,s);
+      if((a.dist<.1 && b.dist<.1) || (a.x<0 && b.x<0) || (a.x>w && b.x>w))return;
+      var cuts=min(256,Math.ceil(abs(b.x-a.x)/3)+1);
+      var src=(s%8)*112||896;
+      for(var j=1;j<=cuts;j++) {
+        var t=s-2+j*2/cuts;
+        b=project(bend(t)+width,0,t);
+        var scale=(a.k+b.k)*.5,top=level-(3.87-eye)*scale;
+        if(b.dist>.1)c.drawImage(tile,src-224+(j-1)*224/cuts,0,224/cuts,480,
+          min(a.x,b.x)-.6,top-.8,abs(a.x-b.x)+1.2,3.87*scale+1.6);
+        a=b;
+      }
+    }
+    function verge(from,to,night) {
+      var side=night?-1:1;
+      for(var s=to;s>from;s-=2) {
+        var a=max(from,s-2),b=s;
+        // Slope and trees stay beyond the road shoulder. The last joint meets
+        // the side of the entrance, leaving clearance for the inner arch.
+        segment(a,b,4.78*side,0,4.86*side,0,night?'#111a32':'#534054');
+        segment(a,b,4.83*side,3.8,10.5*side,7.2,night?'#0e1831':'#253141');
+        for(var j=0;j<2;j++) {
+          var t=s-j,tree=project(bend(t)+side*(7.6+sin(t)*.7),3.8,t);
+          if(tree.dist<.6||tree.x<-4*tree.k||tree.x>w+4*tree.k)continue;
+          var span=tree.k*(3.8+sin(t*.75)*1.26+sin(t*7.5)*1.31);
+          c.drawImage(m.trees[(night?4:0)+(t&3)],tree.x-span*.5,tree.y-span*1.32,span,1.44*span);
+        }
+        retainingWall(side,s,night);
+        segment(a,b,4.85*side,3.84,4.85*side,3.91,night?'#344466':'#ed9a72');
+        if(!night) {
+          if(s%16===0) {
+            var power=pole(4.56,s,7.8,.16,'#31273d');
+            if(power.dist>.2)box(c,'#212136',power.x-.56*power.k,power.y-7.36*power.k,1.12*power.k,.1*power.k);
           }
-          if(s%8===4 && s+2.4>first) {
-            var lamp=project(max(first,s)), tail=project(s+2.4);
-            strip(lamp,tail,side*3.76,5.06,side*3.44,5.34,'#ffa340');
-            strip(lamp,tail,side*3.7,5.11,side*3.49,5.29,'#fff0ae');
-            var center=project(s+1.2);
-            if(center.k<focal*.65) {
-              glow(c,'#ff84368a',center.x+side*3.6*center.k,center.y-5.19*center.k,1.9*center.k);
-              glow(c,'#ff7d3459',center.x+wall*center.k,center.y-2.3*center.k,2.58*center.k);
-              block(c,'#ffcf6a',center.x+wall*center.k,center.y-.95*center.k,
-                max(1,center.k*.08),max(1,center.k*.24));
-            }
+          for(j=0;j<2;j++) {
+            var high=7.34-j*.34;
+            segment(a,b,4.56,high,4.56,high+.025,'#202337');
           }
         }
+        var rail=-side*4.35;
+        if((night?s%20===0&&s>exit+6&&s<235:s%16===0&&s<entry-6))warning(-side,s);
+        var post=pole(rail,s,.91,.11,'#1c253c');
+        if(post.dist>.18) {
+          box(c,'#ecab66',post.x-.051*post.k,post.y-.9*post.k,max(1,.102*post.k),.093*post.k);
+          if(night)glow(c,post.x,post.y-.85*post.k,.24*post.k,.24*post.k,'#ffae5487');
+        }
+        segment(a,b,rail,.1,rail,.18,'#1c2337');
+        segment(a,b,rail,.54,rail,.76,night?'#334261':'#3f384d');
+        segment(a,b,rail,.59,rail,.65,'#162038');
+        segment(a,b,rail,.76,rail,.81,night?'#7f99b9':'#eda57e');
       }
     }
 
-    return function draw(progress,t,still) {
-      if(!resize()) return;
-      position=length*clamp(progress);
-      heading=tangent(position);
-      axis=bend(position)-1.22;
-      var near=position+.8, far=position+154, outside=near<entry;
-      if(outside) {
-        horizon(dusk);
-        var mouth=project(entry);
-        portal(mouth);
-        c.save(); arch(mouth,0); c.clip();
+    function portal() {
+      var a=project(-704/96,0,entry),b=project(704/96,0,entry),i;
+      var edge=project(-18,0,entry);
+      c.drawImage(m.cliff,edge.x,edge.y-edge.k*15,edge.k*31,edge.k*18);
+      for(i=-10;i<14;i++) {
+        var tree=project(i,i<-8?3:7.6+.23*i,entry);
+        var span=(3.65+sin(i*2.71)+sin(i*.62)*1.28)*tree.k;
+        if(tree.x+span>0 && tree.x-span<w)
+          c.drawImage(m.trees[i&3],tree.x-span/2,tree.y-span*1.35,span,span*1.47);
       }
-      horizon(night);
-      asphalt(max(near,exit),far);
-      verge(max(near,exit),far);
+      // Perspective-correct vertical strips on the approach, a single front
+      // projection once the car has straightened up.
+      if(!sn)c.drawImage(m.gate,a.x,a.y-880*a.k/96,b.x-a.x,880*a.k/96);
+      else {
+        var n=32;
+        for(i=0;i<n;i++) {
+          var p=project((i/n*1408-704)/96,0,entry);
+          var next=project(((i+1)/n*1408-704)/96,0,entry);
+          c.drawImage(m.gate,i*1408/n,0,1408/n,880,p.x,p.y-880*p.k/96,next.x-p.x+.6,880*p.k/96);
+        }
+      }
+    }
+    function opening() {
+      c.beginPath();
+      var p=project(-radius,0,entry);
+      c.moveTo(p.x,p.y);
+      for(var j=0;j<=64;j++) {
+        p=project(-radius*cos(j*pi/64),eye+radius*sin(j*pi/64),entry);
+        c.lineTo(p.x,p.y);
+      }
+      p=project(radius,0,entry); c.lineTo(p.x,p.y);
+      c.closePath();c.clip();
+    }
+    return function draw(progress) {
+      if(!resize() || progress===painted)return;
+      z=clamp(progress)*end;
+      axis=bend(z)+lane;angle=Math.atan(slope(z));cs=cos(angle);sn=sin(angle);
+      // Once even the corner rays fit through the mouth, avoid projecting
+      // a facade that is entirely behind the field of view.
+      var approach=z<entry && (entry-z)*max(cx,level,h-level)>focal*eye;
+      if(approach) {
+        landscape(dusk,false);
+        portal();
+        c.save();opening();
+      }
+      landscape(lake,true);
+      road(max(exit,z),322,2);
+      verge(max(exit,z-4),322,true);
       tunnel();
-      if(near<exit) asphalt(max(near,entry),exit);
-      if(outside) {
-        c.restore();
-        asphalt(near,entry);
-        verge(near,entry);
+      if(approach) {
+        c.restore();road(z,entry,0);verge(z-4,entry,false);
       }
-      // 车窗只映出极淡的沿途色温，不叠加全屏闪白。
-      c.drawImage(glass,0,0);
-      var warm=clamp((position-entry+6)/12)*clamp((exit-position+6)/12);
-      if(warm>0) {
-        c.globalAlpha=warm*(.4+.15*cos(position*Math.PI/4));
-        glow(c,'#ff904450',w*.3,h*.9,h*.4);
-        glow(c,'#ff693f42',w*.9,h*.86,h*.37);
-        c.globalAlpha=1;
-      }
+      var warm=clamp((z-entry+6)/10)*clamp((exit-z+6)/10);
+      var pulse=.5-.5*cos(2*pi*(z-entry)/period);
+      glass(c,warm,pulse,progress);
+      painted=progress;
     };
   };
-
-  function dashboard(w,h) {
-    var c=plate(w,h), t=round(.842*h), mid=round(w*.44), i;
-    var shadow='#0b1021', edge='#27273f', trim='#494561';
-    poly(c,shadow,[0,0,w,0,w,17,w*.8,9,w*.2,9,0,17]);
-    for(i=0;i<2;i++) {
-      c.save(); if(i) {c.translate(w,0);c.scale(-1,1);}
-      poly(c,shadow,[0,0,.092*w,0,0,h*.56]);
-      poly(c,edge,[0,0,.076*w,0,0,h*.46]);
-      poly(c,'#827097',[w*.079,0,w*.082,0,0,h*.51,0,h*.49]);
-      c.restore();
-    }
-    var light=c.createLinearGradient(0,t-8,0,t+24);
-    light.addColorStop(0,'#666183'); light.addColorStop(.3,'#282e4a'); light.addColorStop(1,'#121629');
-    poly(c,light,[0,t-2,w*.15,t-7,w*.84,t-7,w,t-2,w,h,0,h]);
-    block(c,'#847898',w*.15,t-7,w*.69,1);
-    for(i=0;i<2;i++) {
-      var wx=w*(i?.67:.23);
-      poly(c,shadow,[wx-w*.16,t-14,wx+w*.12,t-11,wx+w*.18,t-6,wx+w*.1,t-7,wx-w*.16,t-11]);
-    }
-    block(c,shadow,0,t+24,w,h-t-24);
-    for(i=0;i<2;i++) {
-      var cx=mid+94*i-47,cy=t+64;
-      circle(c,'#10132b',cx,cy,62); circle(c,trim,cx,cy,49); circle(c,shadow,cx,cy,46);
-      for(var j=0;j<=32;j++) {
-        var a=(j/32*1.16+.92)*Math.PI;
-        for(var k=0;k<(j%4?3:7);k++) block(c,j>26?'#eb654e':'#efae66',cx+cos(a)*(41-k),cy+sin(a)*(41-k),2,2);
-      }
-      poly(c,'#f85f39',[cx-3,cy,cx+(i?9:-18),cy-34,cx+4,cy]);
-      circle(c,edge,cx,cy,7);
-    }
-    c.beginPath(); c.arc(mid,t+154,158,Math.PI,Math.PI*2);
-    c.lineWidth=15; c.strokeStyle=shadow; c.stroke();
-    c.beginPath(); c.arc(mid,t+154,166,Math.PI,Math.PI*2);
-    c.lineWidth=2; c.strokeStyle=trim; c.stroke();
-    return c.canvas;
-  }
 }());

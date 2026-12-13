@@ -340,10 +340,10 @@
       point('whale','电线杆上的启事',.447,.597,function () {
         found('h04');say('寻找走失的大肥鱼','蓝头发，白围裙，出门时说只去买瓶汽水。右下角有一行新字，已在饭桌旁找到。');
       }).className='aw-treasure';
-      point('mirror','转角的凸面镜',.691,.41,function () {
+      point('mirror','转角的凸面镜',.611,.414,function () {
         say('镜子里的路','刚才那只猫趴在便利店的屋檐下。你一回头，它就不见了。');
       });
-      point('rail','红色扶手',.836,.532,climb);
+      point('rail','红色扶手',.816,.497,climb).className='aw-dial';
       api.tool('roof','上天台',climb);
       api.tool('city','回街口',function () {api.go('street');});
     } else if (place==='shrine') {
