@@ -15,7 +15,7 @@
     shift:['凌晨四点的咖啡','交班簿上多了枚红印，下一班的人说咖啡刚刚好。'],
     sky:['屋顶放晴','雨停之后，停在山脚的缆车又开始运转。'],
     bell:['旧钟重新走动','水边的镇子传来一声迟到的放学铃。'],
-    stars:['山顶收到一颗星','有人把湖面的彗星留在了一张相片里。']
+    stars:['糸守收到一颗星','有人在观景台拍下了彗星落在湖里的倒影。']
   };
   var markers={whale:'l17',visitor:'k13',tide:'l05',wire:'l13',letter:'l20',pixels:'l16'};
   function element(parent,tag,value) {
@@ -122,19 +122,28 @@
 /* One transmission, drawn on the different physical displays. */
 (function () {
   'use strict';
-  function screen(c,t,w,h,scale) {
-    c.fillStyle='#101e34';
+  function screen(c,t,w,h,scale,nightCity) {
+    c.fillStyle=nightCity?'#1e1746':'#101e34';
     c.fillRect(0,0,w,h);
-    c.fillStyle='#85eddd';
     c.textAlign='center';
-    c.font='bold '+scale+'px monospace';
-    c.fillText('STILL HERE?',w/2,h*.58);
+    if (nightCity) {
+      c.fillStyle='#fda8de'; c.fillRect(9,10,39,2); c.fillRect(151,10,39,2);
+      c.font='bold 13px monospace';
+      c.fillText('WELCOME TO',w/2,16);
+      c.font='italic 900 29px Arial, sans-serif';
+      c.fillStyle='#b73189'; c.fillText('NIGHT CITY',w/2+2,46);
+      c.fillStyle='#9ff7f8'; c.fillText('NIGHT CITY',w/2,44);
+    } else {
+      c.fillStyle='#85eddd';
+      c.font='bold '+scale+'px monospace';
+      c.fillText('STILL HERE?',w/2,h*.58);
+    }
     c.fillStyle='#66daca3a';
     c.fillRect(1,(t*12)%h,w-2,1.3);
     c.fillStyle='#0818284a';
     for (var y=0;y<h;y+=3) c.fillRect(0,y,w,1);
   }
-  window.afSignal=function (c,place,t,strength) {
+  window.afSignal=function (c,place,t,strength,nightCity) {
     if (!c || !strength) return;
     c.save();
     c.globalAlpha=strength;
@@ -148,7 +157,7 @@
       screen(c,t,67,25,9);
     } else if (place==='street') {
       c.transform(1,-.132,0,1,964,80);
-      screen(c,t,199,53,24);
+      screen(c,t,199,53,24,nightCity);
     }
     c.restore();
   };

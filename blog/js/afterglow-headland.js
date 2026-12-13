@@ -197,7 +197,7 @@
       if (state!==next) {
         state=next; title.textContent='塔下潮池 · '+next;
         if (!taken) note.textContent=available?'那抹绿色在闪光。点一下石径旁的玻璃瓶。':'礁石上的水痕还在。等潮水落下去，看看石头之间藏着什么。';
-        else note.textContent=api.has('star-post')?'瓶里的信已经读完了。石缝里只剩下海水。':'漂流瓶已收好。去山顶给彗星拍张照吧。';
+        else note.textContent=api.has('star-post')?'瓶里的信已经读完了。石缝里只剩下海水。':'漂流瓶已收好。去糸守观景台给彗星拍张照吧。';
       }
       if (document.activeElement===pick && !available) wait.focus({preventScroll:true});
       pick.hidden=!available;
@@ -228,7 +228,7 @@
     pick.onclick=function () {
       if (pick.hidden) return;
       api.found('bag-bottle');state='';show();
-      api.caption('漂流瓶 · 已收入背包','湿透的纸条上写着「到山顶去，等彗星分开时，拍一张照片」。');
+      api.caption('漂流瓶 · 已收入背包','湿透的纸条上写着「到糸守观景台去，等彗星分开时，拍一张照片」。');
     };
     close.onclick=back;close.focus({preventScroll:true});
     show();step();
@@ -287,12 +287,12 @@
       api.draw();
     }
     if (place==='road') {
-      say('最后一个弯道','旅行车停在路边。穿过右边的隧道，山顶就是看星星的好地方。');
+      say('最后一个弯道','旅行车停在路边。穿过右边的隧道，就能到糸守观景台。');
       point('boats','海上渔火',.141,.55,function () {say('海上渔火','船灯一盏盏亮了。往回走，码头的螃蟹食堂还开着。');});
       point('van','旧旅行车',.274,.604,api.board);
       point('pack','帆布背包',.309,.81,function () {
         found('road-journal');
-        say('公路旅行相册',has('g27')?'这就是房间那本手记里画的车。最后一张照片里，车顶落满了星星。':'一张旧照片背后写着「出隧道后，记得抬头」。');
+        say('公路旅行相册',has('g27')?'手记里那辆车停在航天发射中心外。车顶落满了星星。':'一张旧照片背后写着「航天发射中心。出隧道后，记得抬头。」');
       });
       point('tunnel','隧道入口',.775,.56,api.board);
       point('mirror','弯道反光镜',.882,.42,function () {say('最后的晚霞','镜子里有个看不见的弯道，拐过去还是黄昏。');});
@@ -312,11 +312,11 @@
       api.tool('pier','潮汐',api.rocks);
     } else {
       sky=document.createElement('canvas');sky.width=1200;sky.height=220;sky=sky.getContext('2d');
-      say('星湖之夜',has('bag-bottle')&&!has('star-post')?'纸条只剩一行字了。「等到两颗星在水里相遇，替我拍张照。」':'抬头看彗星分开。按下快门，可以把这一晚带回家。');
+      say('糸守之夜',has('bag-bottle')&&!has('star-post')?'纸条只剩一行字了。「等到两颗星在水里相遇，替我拍张照。」':'抬头看彗星分开。按下快门，可以把这一晚带回家。');
       point('scarf','长椅上的红围巾',.137,.787,function () {
-        say('长椅上的红围巾','书里夹着一段红绳。两头分别系着一张车票和一小片海蓝色的玻璃。');
+        say('长椅上的红围巾','书里的红绳一头系着海蓝色的玻璃，另一头是张旧车票。终点印着「纳尔维克 · NARVIK」。');
       });
-      point('lake','星湖倒影',.50,.730,function () {lookout(false);});
+      point('lake','糸守湖倒影',.50,.730,function () {lookout(false);});
       point('telescope','天文望远镜',.83,.562,function () {lookout(true);});
       point('camera','露营灯旁的快门线',.78,.841,takePhoto);
       api.tool('star','彗星',function () {lookout(false);});

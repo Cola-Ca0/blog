@@ -80,7 +80,7 @@
     for(i=0;i<1800;i++)box(c,i%3?'#6f412612':'#fff1ac47',r()*261-131,r()*234-117,1+2*r());
     var face='"Microsoft YaHei","PingFang SC",sans-serif';
     print(c,ink,'夜间交班簿',-108,-63,24,face);
-    print(c,'#704531','NIGHT / 12',39,-67,12);
+    print(c,'#704531','LSPD / 12',39,-67,12);
     box(c,'#864e32',-112,-52,224,2);box(c,'#864e32',-112,-48,224);
     ['停车场小票','接班咖啡','交班确认'].forEach(function (s,j) {
       var y=-23+j*44;

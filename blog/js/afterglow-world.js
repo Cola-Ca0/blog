@@ -10,7 +10,7 @@
     tide: ['水没小镇','HIGH WATER',.476,.145,.50,.145],
     beacon:['海边灯塔','LANTERN ROOM',.795,.145,.83,.145],
     road: ['海滨公路','COAST ROAD',.795,.785,.83,.785],
-    summit:['山顶观景台','STAR LAKE',.476,.785,.50,.785],
+    summit:['糸守观景台','ITOMORI',.476,.785,.50,.785],
     street:['雨夜街区','NEON CROSSING',.25,.655,.25,.655],
     lane:['电线坂','WIRE HILL',.25,.23,.25,.23],
     shrine:['废楼天台','SUN BREAK',.75,.23,.75,.23],
@@ -18,7 +18,7 @@
     records:['唱片店','SIDE 39',.25,.655,.25,.655],
     garage:['停车场','PARKING 404',.25,.23,.25,.23],
     fuel:['谢谢再来','THANK YOU, COME AGAIN',.75,.23,.75,.23],
-    duty:['老警局休息室','SHIFT CHANGE',.75,.655,.75,.655]
+    duty:['LSPD 休息室','SHIFT CHANGE',.75,.655,.75,.655]
   };
   var panoramas={
     pier:['seaside',.49,.312],tide:['seaside',.45,.303],
@@ -77,7 +77,7 @@
     var camera=$('.aw-camera'), shutter=$('[data-act=camera]'), paper=$('.aw-paper'), pixels=$('.aw-pixel');
     var cameraSpots=['street','lane','vista','fuel','records','garage'];
     var catHere=false, catAwake=-Infinity, letterHere=false;
-    var waveAt=null, tideButton, pixelAt=null, signalAt=null, relay=false;
+    var waveAt=null, tideButton, pixelAt=null, signalAt=null, relay=false, nightCity=false;
     var seaside, trip, service, from;
     var bay=$('.aw-bay'), vista=bay.querySelector('canvas'), portImage, portX=.5;
     var figures;
@@ -238,13 +238,14 @@
     function draw() {
       if (!place || !world.open) return;
       drawScene();
-      if (signalAt!==null && tick-signalAt>=9) signalAt=null;
+      var duration=nightCity?5:9;
+      if (signalAt!==null && tick-signalAt>=duration) signalAt=null;
       world.toggleAttribute('data-signal',signalAt!==null);
       if (trip || coast || lens>=0 || place==='flat') { pixels.hidden=true; return; }
       if (signalAt!==null) {
         var age=tick-signalAt;
         window.afSignal((place==='street'?surf:weather).getContext('2d'),place,tick,
-          still()?1:clamp(Math.min(age*2,9-age),0,1));
+          still()?1:clamp(Math.min(age*2,duration-age),0,1),nightCity);
       }
       if (pixelAt!==null) pixelFrame();
     }
@@ -374,7 +375,7 @@
         clearRide(); from=place; coast=seaside=service=null;
         lens = -1; current = -1; darkAt = null;
         place = target;
-        waveAt=tideButton=pixelAt=signalAt=null; pixels.hidden=true;
+        waveAt=tideButton=pixelAt=signalAt=null; pixels.hidden=true; nightCity=false;
         catHere=bringCat; catAwake=-Infinity;
         letterHere=place==='room' && news.pending();
         if (target==='roof') sky = time;
@@ -401,7 +402,14 @@
         } else picture.src=source;
         label();
         setup();
-        if (place==='street' && (relay || (has('l13') && Math.random()<.12))) signal();
+        if (place==='street') {
+          // The billboard's station break never replaces a message or the record shop cue.
+          if (relay || (has('l13') && Math.random()<.12)) signal();
+          else if (has('street') && !(has('bag-vinyl') && (!has('l14') || from==='records')) && Math.random()<.2) {
+            signalAt=tick; nightCity=true;
+            view.x=.84;
+          }
+        }
         found(target); resize();
       }).catch(function () {
         if (seq!==serial) return;
@@ -625,7 +633,7 @@
       var duration=lift?12:drive?8:18;
       loading=true;
       if (lift) caption('检票','把靛色的车票对折，塞进窗边的票夹。');
-      else if (drive) caption('发动旅行车','收好地图。下一站，山顶。');
+      else if (drive) caption('发动旅行车','收好地图。下一站，糸守观景台。');
       else caption('检票','票上有一点海水的味道。');
       var assets=lift?[load('skyride'),scenery('skyline')]:
         drive?[load('passage'),scenery('coastline'),scenery('starlake'),load('dashboard')]:[load('carriage')];
@@ -647,8 +655,8 @@
           ['海滨公路','车窗开了一道缝，海风吹进来。'],
           ['山口','前方的弯道尽头亮着一排灯。'],
           ['隧道里','电台失去了信号，只剩下轮胎的回声。'],
-          ['出山','又收到了电台。有人在倒数。'],
-          ['湖畔山顶','到啦。把车灯关掉，抬头看。']
+          ['出山','电台忽然清晰了。「这里是航天发射中心。三、二、一……」'],
+          [places.summit[0],'到啦。把车灯关掉，抬头看。']
         ]:[
           ['汐见站','最后一扇车门关上了。站牌和长椅往后退去。'],
           ['越过防波堤','岸边的屋顶渐渐远了，海水刚好盖住枕木。'],

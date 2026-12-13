@@ -301,7 +301,7 @@
       render();
       if (!api.still()) timer=setTimeout(animate,56);
     }
-    panel.querySelector('h2').textContent=valley?'山谷观测镜':'深夜咖啡馆';
+    panel.querySelector('h2').textContent=valley?'山谷观测镜':'喫茶リコリコ';
     close.setAttribute('aria-label',valley?'放下望远镜':'离开咖啡馆');
     close.onclick=back;
     if (valley) api.found('h06');
@@ -369,7 +369,7 @@
       api.draw();
     }
     if (place==='street') {
-      say(clear?'雨后的街角':'屋檐下的黑猫',clear?'橱窗起了一层薄雾。咖啡馆的店员正把伞一把把撑开晾干。':'黑猫甩了甩尾巴，像是要带路。左边的咖啡馆还没打烊。');
+      say(clear?'雨后的街角':'屋檐下的黑猫',clear?'橱窗起了一层薄雾。喫茶リコリコ的店员正把伞一把把撑开晾干。':'黑猫甩了甩尾巴，像是要带路。左边的喫茶リコリコ还没打烊。');
       if (has('bag-vinyl') && (!has('l14') || api.from==='records')) {
         say('街角的试音','唱针落下了。点亮右上方的跨街大屏，把演出接到这里。');
         api.focus(.84,.43);
@@ -377,7 +377,7 @@
       point('notice','街边公告栏',.027,.49,function () {
         found('h09'); say('往生堂业务推广','“第二位半价。”下面用铅笔补了一句，能不能先把上个月的广告费结了？');
       });
-      point('cafe','咖啡馆的门',.284,.53,cafe);
+      point('cafe','喫茶リコリコ的门',.284,.53,cafe);
       point('news','街角报摊',.22,.703,api.newspaper).className='aw-treasure';
       point('shop','便利店冷柜',.427,.596,function () {
         found('h02');found('h07');found('bag-soda');
@@ -407,7 +407,7 @@
     } else if (place==='lane') {
       var first=!has('bag-bell');
       found('k07');found('bag-bell');
-      say(first?'红绳金铃 · 已收入背包':'黄昏的岔路',first?'黑猫在花丛旁停下来。第一级台阶上留着一枚小金铃，红绳一直伸向楼顶。':'头顶的电线嗡嗡响。沿着红扶手往上走，就能回到天台。');
+      say(first?'红绳金铃 · 已收入背包':'须贺神社石阶',first?'黑猫停在须贺神社石阶旁。第一级台阶上，留着一枚系了红绳的小金铃。':'头顶的电线嗡嗡响。沿着红扶手往上走，就能回到天台。');
       point('book','长椅上的蓝皮书',.105,.78,function () {
         found('h20');say('《如何让 AI 少说废话》','翻开书，正文只有一句话。“先说结论。”');
       });
@@ -417,7 +417,7 @@
       point('mirror','转角的凸面镜',.611,.414,function () {
         say('镜子里的路','刚才那只猫趴在便利店的屋檐下。你一回头，它就不见了。');
       });
-      point('rail','红色扶手',.816,.497,climb).className='aw-dial';
+      point('rail','须贺神社石阶',.816,.497,climb).className='aw-dial';
       function pet() {
         found('pet-alley');
         api.focus(.455,.63);

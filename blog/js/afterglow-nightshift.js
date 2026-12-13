@@ -99,7 +99,7 @@
         printed=!printed;
         if (printed) {
           found('bag-slip');
-          api.caption('停车小票 · 已收入背包','穿过加油站，把小票带到老警局的交班室。');
+          api.caption('停车小票 · 已收入背包','穿过加油站，把小票带到 LSPD 休息室。');
           message('小票上印着 04:04。机器吐完纸，又若无其事地显示着 404。');
         } else message('小票收进了背包。去加油站，沿着亮灯的路往前走。');
         first.textContent=printed?'收好':'再取一张';
@@ -107,7 +107,7 @@
         render();
       };
       second.onclick=function () {
-        message(has('bag-slip')?'「替我把票带到老警局。穿过加油站，门还开着。」'
+        message(has('bag-slip')?'「替我把票带到 LSPD 休息室。穿过加油站，门还开着。」'
           :'「显示屏一直这样，别管它。按取票键就好。」落款是个星形印章。');
       };
     } else {
@@ -207,7 +207,7 @@
       api.tool('city','街口',street);
     } else if (place==='fuel') {
       found('e11');
-      say('4U 加油站','风把雨吹到棚里。沿右边亮着灯的小路走，就到老警局了。');
+      say('4U 加油站','风把雨吹到棚里。沿右边亮着灯的小路走，就到 LSPD 休息室了。');
       point('machine','蓝色售货机',.157,.56,function () {
         say('售罄','热咖啡下面亮着红灯。机身上贴了便签，「想喝的话，来休息室吧。」');
       });
@@ -216,14 +216,14 @@
           :'「谁路过停车场，帮我带一张出口小票。」小纸条被玻璃上的水汽打湿了。');
       });
       point('pump','旧加油机',.539,.554,function () {
-        say('空档','上一位客人把雨伞留在了这里。伞柄上贴着老警局的星形贴纸。');
+        say('空档','上一位客人把雨伞留在了这里。伞柄上贴着一颗印有 LSPD 的星星。');
       });
-      point('lamps','通往老警局的灯',.911,.552,duty);
+      point('lamps','通往 LSPD 休息室的灯',.911,.552,duty);
       api.tool('cup','休息室',duty);
       api.tool('drive','停车场',garage);
     } else {
       found('e12');
-      say(has('bag-patch')?'换班以后':'老警局的夜班',has('bag-patch')?'百叶窗后，海上的灯又亮了。':'咖啡机旁钉着交班公告。桌上的报纸下压着一枚星形徽章。');
+      say(has('bag-patch')?'换班以后':'LSPD 的夜班',has('bag-patch')?'百叶窗后，海上的灯又亮了。':'咖啡机旁钉着交班公告。桌上的报纸下压着一枚星形徽章。');
       point('door','走廊尽头',.103,.537,fuel);
       point('coffee','滴滤咖啡机',.345,.512,handover);
       point('board','交班公告',.519,.327,handover);
