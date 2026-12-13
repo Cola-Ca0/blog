@@ -201,6 +201,8 @@
 
   function cabin(c,api,status) {
     var player, context, gain, resume, on=false, serial=0, poured=-Infinity;
+    var winter=window.afNarvikWindow && window.afNarvikWindow(api.picture), tunedAt;
+    status.photoName=function () { return on && winter ? '纳尔维克 · 1940' : ''; };
     function sip() {
       api.focus(.406,.68);
       poured=api.clock();
@@ -247,8 +249,16 @@
     }
     function tuneIn() {
       var level=Number(document.getElementById('af-volume').value)/100;
-      if (!level) {
-        api.caption('收音机音量为零','回首页打开声音，再来听这首曲子。');
+      var silent=!api.cabinRadio || !level;
+      if (silent && !winter) {
+        api.caption('纳尔维克电台',level?'这台收音机没收到信号。':'回首页打开声音，再来听这首曲子。');
+        return;
+      }
+      on=true; tunedAt=api.clock();
+      api.rename(dial,'关电台');
+      dial.setAttribute('aria-pressed','true');
+      if (silent) {
+        api.caption('纳尔维克 · 1940',level?'没有收到声音，窗外却闪起了火光。':'电台音量为零。雪地里，一列人影经过窗前。');
         return;
       }
       if (!player) {
@@ -257,13 +267,9 @@
         player.loop=true;
         player.src=api.cabinRadio;
       }
-      api.focus(.55,.68);
       resume=window.afHoldStation();
       var attempt=++serial;
-      on=true;
-      api.rename(dial,'关电台');
-      dial.setAttribute('aria-pressed','true');
-      api.caption('纳尔维克电台','旋钮咔哒一声，刻度盘亮了起来。');
+      api.caption(winter?'纳尔维克 · 1940':'纳尔维克电台','旋钮咔哒一声，刻度盘亮了起来。');
       if (!gain) player.volume=level;
       else {
         gain.gain.cancelScheduledValues(context.currentTime);
@@ -282,7 +288,7 @@
           gain.gain.setValueAtTime(0,context.currentTime);
           gain.gain.linearRampToValueAtTime(level,context.currentTime+.38);
         }
-        api.caption('NARVIK FM','Battlefield V Legacy Theme');
+        api.caption(winter?'纳尔维克 · 1940':'NARVIK FM','Battlefield V Legacy Theme');
         api.draw();
       },failed);
     }
@@ -290,8 +296,7 @@
       if (on) {
         api.caption('收音机已关闭',resume?'天台的音乐从刚才停下的地方继续。':'旋钮咔哒一声，屋里又安静下来。');
         tuneOut(false);
-      } else if (api.cabinRadio) tuneIn();
-      else api.caption('纳尔维克电台','这台收音机没收到信号。旋钮旁贴着曲名「Battlefield V Legacy Theme」。');
+      } else tuneIn();
       api.draw();
     }
     function cat() {
@@ -312,6 +317,7 @@
     var dial=api.tool('disc','电台',radio);
     dial.setAttribute('aria-pressed','false');
     return function (t) {
+      if (on && winter) winter(c,t-tunedAt);
       c.save();
       c.beginPath();
       [[356,427],[438,568],[588,800],[814,936]].forEach(function (pane) {
@@ -339,6 +345,9 @@
 
   window.afFar=function (canvas,place,api) {
     var c=canvas.getContext('2d'), audio=null, disposed=false;
+    // Preserve fine window edges and distant silhouettes on large displays and in prints.
+    var glass=place==='cabin' && window.afNarvikWindow;
+    if (glass) { canvas.width=2001; canvas.height=786; c.scale(2001/1200,786/471); }
     var status={storm:false,age:-1}, volume=document.getElementById('af-volume');
     var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api,status);
     var soundName=place==='cabin'?'炉火声':'听风';
@@ -373,9 +382,11 @@
         paint(t); mix(false);
       },
       silence:function () { mix(true); },
+      photoName:status.photoName,
       dispose:function () {
         disposed=true;
         if (status.closeRadio) status.closeRadio();
+        if (glass) { canvas.width=1200; canvas.height=471; }
         if (audio) audio.dispose();
       }
     };

@@ -28,7 +28,7 @@
     street:['city',.5,.553],lane:['city',.5,.775],shrine:['city',.53,.657],vista:['city',.5,.54],
     records:['nightshift',.5,.38],garage:['nightshift',.5,.42],
     fuel:['nightshift',.5,.468],duty:['nightshift',.5,.434],
-    orbital:['far',.56,.65],narvik:['far',.5,.603],cabin:['far',.5,.45]
+    orbital:['far',.56,.65],narvik:['far',.5,.603],cabin:['far',.50,.502]
   };
   function pageFor(id) {
     var region=panoramas[id] && panoramas[id][0];
@@ -376,6 +376,10 @@
       if (region) arrival=Promise.all([arrival,load(region[0])]);
       if (target==='orbital') arrival=Promise.all([arrival,load('orbitalFx')]);
       if (region && region[0]==='far') arrival=Promise.all([arrival,load('passageFx')]);
+      if (target==='cabin') {
+        // Load the overlays with the cabin so the first click changes the view synchronously.
+        arrival=Promise.all([arrival,load('winter').catch(function () {}),load('flyover').catch(function () {})]);
+      }
       var bringCat=target==='room' && (has('pet-alley') && !has('cat-home') ||
         (has('pet-alley') || has('k10')) && Math.random()<.35);
       if (bringCat) arrival=Promise.all([arrival,load('cat').catch(function () { bringCat=false; })]);
@@ -405,6 +409,7 @@
         view = {x:target==='room' ? .67 : (width<650 ? .754 : .70),y:.5};
         if (target==='flat') view.x=.19;
         if (region) view.x=region[width<700?2:1];
+        if (place==='cabin') view.y=.34;
         air = sky==='morning' ? 'calm' : sky==='night' ? 'meteor' : 'lantern';
         if (target==='coast') {
           coast = window.afCoast(shore,{caption:caption,found:found,has:has,draw:draw,still:still,
@@ -416,7 +421,7 @@
           });
         } else picture.src=source;
         label();
-        setup();
+        setup(img);
         if (place==='street') {
           // The billboard's station break never replaces a message or the record shop cue.
           if (relay || (has('l13') && Math.random()<.12)) signal();
@@ -435,7 +440,7 @@
         if (seq===serial) { loading = false; world.removeAttribute('aria-busy'); }
       });
     }
-    function setup() {
+    function setup(decoded) {
       points.replaceChildren(); controls.replaceChildren(); scenes = []; current=-1;
       if (place==='flat') {
         window.afFlat({
@@ -461,7 +466,8 @@
           found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
           board:board,station:beach,still:still,bag:openBag,cycle:cycle,travel:travel,event:news.log,
           audible:function () { return world.open && !document.hidden && !active && !paused; },
-          go:loadScene,from:from,rocks:openRocks,picture:picture,visit:cityVisit,cabinRadio:files.cabinRadio,
+          go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
+          picture:place==='cabin' && decoded ? decoded : picture,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
           focus:function (x,y) { view={x:x,y:y||.5}; projection(); }
@@ -932,13 +938,14 @@
       if (loading || active || shutter.hidden) return;
       // Freeze the instant the shutter was touched, even on the first lazy load.
       var seq=++serial, instant=exposure();
+      var name=seaside && seaside.photoName && seaside.photoName() || locationName();
       loading=true;
       clearTimeout(timer); cancelAnimationFrame(animation);
       if (seaside && seaside.silence) seaside.silence();
       Promise.all([load('camera'),load('cameraStyle')]).then(function () {
         if (seq!==serial || !world.open) return;
         layer('camera');
-        clean=window.afCamera(camera,{place:place,name:locationName(),still:still,has:has,
+        clean=window.afCamera(camera,{place:place,name:name,still:still,has:has,
           found:found,event:news.log,capture:function () { return instant; },close:back,
           collect:function (photo) {
             return load('album').then(function () { return window.afAlbum.collect(photo); });
