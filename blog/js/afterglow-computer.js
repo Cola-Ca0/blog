@@ -284,6 +284,11 @@
     }
     app('terminal', '终端', terminal);
     app('mail', '收件箱', function (el) {
+      if (api.has('l13')) {
+        stamp(el,'00:00   ·   无发件人');
+        node(el,'h3','','STILL HERE?');
+        label(el,'「收到。试试转一下桌子上方的收音机旋钮。」');
+      }
       stamp(el,'00:07   ·   海岬值班室');
       node(el,'h3','','那晚的灯号还在吗？');
       label(el,'末班车开走的时候，港口停了电。我拿手电筒朝你的窗子闪了几下。');

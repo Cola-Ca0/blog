@@ -245,13 +245,123 @@
     c.restore();
   }
 
+  // 两幅黄昏图各自的水线。坐标使用实际显示的画幅，望远镜还要留出
+  // 船身、帆索、两道飘带和桥墩，屋顶则按前排楼房的高度逐段收口。
+  var tideCache=[];
+  function tideLayer(image,bay) {
+    var x=bay?0:290,y=bay?301:243,w=bay?844:370,h=bay?211:36;
+    var edge=bay ?
+      'M0 302H80L73 319L77 341L73 341L80 362L78 388H71L69 357L62 332L59 348L49 343'+
+      'L42 390H52L39 394L33 401V419L40 421L50 439L58 442L81 442L124 437L174 429L184 403'+
+      'L192 389L181 396L171 398L169 395L169 353L159 341L157 325L155 339L144 331L142 341'+
+      'L136 321L139 302H210L207 308L196 312L189 321L202 314L208 316L218 302H233V369'+
+      'L255 369L274 371L309 370V378H334V388H371L384 387L414 389L448 388V373H460V378H476'+
+      'V382H498V385H510V393H522V397H542V390H557V400H593V396H612V390H622V378H705V373'+
+      'L739 377L768 379L787 386L812 388L831 390L820 407L810 413L780 414L768 432'+
+      'L751 435L755 443L770 447L756 459L735 462L722 461L712 450L694 457L681 470L679 485'+
+      'L659 482L640 479L629 484L613 512H0Z'+
+      ' M313 302H337L334 306L339 307L329 319L313 319Z M351 302H362V318H342V314Z'+
+      ' M80 384L117 386V405H113L109 395L95 388L82 389Z M125 387L140 388V404L125 405Z' :
+      'M290 260L416 255L470 254L455 244L524 245L577 246L657 245L648 250L641 257'+
+      'L630 260L628 264L618 266L608 270L602 274L590 271L585 275L573 271L568 275'+
+      'L561 269L550 271L543 268L530 269L526 263L517 263L511 267L502 267L499 270'+
+      'L486 266L473 273L459 270L455 264L447 266L440 264L427 263L418 268L405 266'+
+      'L396 269L378 267L353 272L320 271L300 280L290 280Z';
+    var mask=new Path2D(edge);
+    if(bay) {
+      // 栈桥下面的缝隙，细柱仍留在水面上方。
+      [[238,242,336],[247,251,340],[316,324,352],[330,334,354],[345,351,356],
+        [364,368,357],[463,469,358],[479,482,361],[498,502,367],[522,527,374],
+        [543,553,383],[571,583,386],[603,609,387],[624,628,360],[636,649,359],
+        [657,665,357],[679,684,357],[690,698,357]].forEach(function(slot) {
+        mask.rect(slot[0],slot[2],slot[1]-slot[0],410-slot[2]);
+      });
+    }
+    var opacity=document.createElement('canvas');
+    opacity.width=w;opacity.height=h;
+    var stencil=opacity.getContext('2d',{willReadFrequently:true});
+    stencil.translate(-x,-y);stencil.fill(mask);
+    var soft=stencil.getImageData(0,0,w,h),d=soft.data;
+    // 桥柱、船舷和近岸保留一圈背光水影，蒙版只向水面内侧羽化。
+    var distance=new Uint16Array(w*h),i;
+    for(i=0;i<distance.length;i++) {
+      if(d[4*i+3])distance[i]=1+Math.min(i%w?distance[i-1]:w,i>=w?distance[i-w]:0);
+    }
+    for(i=distance.length-1;i>=0;i--) {
+      if(!distance[i])continue;
+      var n=i%w;
+      distance[i]=Math.min(distance[i],n<w-1?1+distance[i+1]:w,i<distance.length-w?1+distance[i+w]:h);
+      var fade=bay?Math.min(1,distance[i]/5):Math.min(1,distance[i]/3,n/180);
+      d[i*4+3]*=fade;
+    }
+    stencil.putImageData(soft,0,0);
+    var plate=document.createElement('canvas');
+    plate.width=w;plate.height=h;
+    var pen=plate.getContext('2d',{willReadFrequently:true});
+    if(bay)pen.drawImage(image,0,513,1024,510,0,-y,1024,512);
+    else pen.drawImage(image,-x,-y,width,height);
+    // 保留原图的光路和细碎倒影。只在第一次进红潮时读水面像素。
+    var data=pen.getImageData(0,0,w,h),a=data.data;
+    for(i=0;i<a.length;i+=4) {
+      var l=a[i]*.23+a[i+1]*.59+a[i+2]*.18;
+      var gold=Math.max(0,Math.min(1,(l-111)/92));
+      a[i]=Math.min(253,l*1.52+4);
+      a[i+1]=(7+l*.12)*(1-gold)+a[i+1]*gold;
+      a[i+2]=(21+l*.30)*(1-gold)+a[i+2]*gold;
+    }
+    pen.putImageData(data,0,0);
+    // 曲折的潮头先从远岸推入水道，再沿着两侧的岸壁散开。
+    var front=document.createElement('canvas'),frame=document.createElement('canvas');
+    frame.width=front.width=w;frame.height=h;front.height=3*h;
+    var field=front.getContext('2d'),ramp=field.createLinearGradient(0,-h*.1,0,h*.1);
+    ramp.addColorStop(0,'#081828');ramp.addColorStop(1,'#08182800');
+    field.fillStyle=ramp;
+    for(i=0;i<w;i++) {
+      var bend=.083*Math.sin(i/w*3.7)+.025*Math.sin(i/w*13)+.012*Math.sin(i/w*34);
+      field.setTransform(1,0,0,1,i,h*(1.5+bend));
+      field.fillRect(0,-2*h,1,4*h);
+    }
+    return {image:image.currentSrc,opacity:opacity,plate:plate,front:front,frame:frame,x:x,y:y,w:w,h:h};
+  }
+  function tide(c,image,bay,t,strength) {
+    if(!(strength>0) || !image || !image.complete || !image.naturalWidth)return;
+    var id=bay?1:0,water=tideCache[id];
+    if(!water || water.image!==image.currentSrc)water=tideCache[id]=tideLayer(image,bay);
+    var w=water.w,h=water.h,p=water.frame.getContext('2d'),x,y,i;
+    var edge=(Math.min(1,strength)*1.42-.21)*h;
+    p.save();
+    p.drawImage(water.plate,0,0);
+    // 涟漪往近处变宽，水脊上补亮光、波谷压暗，保持原有的夕阳和岸灯反射。
+    for(i=0;i<(bay?480:90);i++) {
+      var u=phase(i*.61803),v=phase(i*.37171),osc=t*(1.1+.7*phase(i*.63))+i*4.1;
+      var size=(bay?1:.55)*(.25+.9*v);
+      x=u*w+Math.sin(osc*.65)*size*5;
+      y=v*h+Math.cos(osc)*size*1.3;
+      var twinkle=pulse(osc);
+      pixel(p,x,y,Math.ceil((3+i%19)*size),1,i%3?'#ff684a':'#350b2c',.34*twinkle);
+      if(i%4===0)pixel(p,x+2,y,1+i%5,1,'#ffb765',.76*Math.pow(twinkle,5));
+    }
+    p.globalAlpha=1;
+    p.globalCompositeOperation='destination-in';
+    p.drawImage(water.opacity,0,0);
+    if(strength<1) {
+      p.drawImage(water.front,0,1.5*h-edge,w,h,0,0,w,h);
+    }
+    p.restore();
+    c.save();
+    c.globalAlpha=Math.min(.94,strength*4);
+    c.drawImage(water.frame,water.x,water.y);
+    c.restore();
+  }
+
   // The three stacked panoramas share their piers, waterfront and waterline.
   // Source coordinates let the lights rise from the same roofs while panning.
-  window.afBay = function (canvas,image,sky,weather,t,dark) {
+  window.afBay = function (canvas,image,sky,weather,t,dark,strength) {
     var c=canvas.getContext('2d'), row=sky==='morning'?0:sky==='dusk'?1:2;
     if (!c) return;
     c.save();
     c.drawImage(image,0,512*row+1,1024,510,0,0,1024,512);
+    if(sky==='dusk')tide(c,image,true,t,strength);
     if (dark) pixel(c,0,0,1024,512,'#05122e',.65);
     for (var i=0;i<124;i++) {
       var x=27+i*577%717, y=367+i*83%134;
@@ -297,7 +407,7 @@
     c.restore();
   };
 
-  window.afWeather = function (canvas,scene,weather,t,seed,blackoutAge,photo,lens) {
+  window.afWeather = function (canvas,scene,weather,t,seed,blackoutAge,photo,lens,strength) {
     var c = canvas.getContext('2d');
     if (!c) return;
     var state = seed >>> 0;
@@ -311,6 +421,7 @@
     if (scene === 'sideb') {
       rain(c,t,random,true);
     } else {
+      if(scene==='dusk')tide(c,photo,false,t,strength);
       if (weather === 'rain') pixel(c,0,0,width,height,'#191b46',.22);
       shoreline(c,t,random,scene === 'morning',scene === 'night');
       if (weather !== 'rain') sky(c,t,random,scene === 'night',scene === 'morning');

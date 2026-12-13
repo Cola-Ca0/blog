@@ -26,7 +26,13 @@
   }
   window.afFlat=function (api) {
     var panel=api.panel, nav, scene, title, copy, footer, badge, camera, close, tabs;
-    var frame=0, start=0, last=0, clock=0, round=0, model=1;
+    var frame=0, start=0, last=0, clock=0, round=0, model=1, whale, page=0;
+    var crossing=[
+      '大肥鱼放下筷子，慢慢抬起头。“嘘，别吵醒它。上次它翻了个身，这里就下了一夜的雨。”',
+      '云朵被尾巴轻轻拨开了。她踮起脚，想看看鲸背上有没有坐着人。',
+      '鲸尾消失在云的另一头。她举起空碗，里面还盛着半个月亮。'
+    ];
+    var reduced=matchMedia('(prefers-reduced-motion: reduce)');
     var s={who:0,action:'idle',rice:0,tokens:3,fallen:0,night:false};
     function met(i) { return api.has(metId(i)); }
     function number() { return people.filter(function (_,i) { return met(i); }).length; }
@@ -45,13 +51,22 @@
       var now=performance.now();
       clock+=Math.min(.1,(now-last)/1000); last=now;
       var still=api.still();
-      window.afFlatPixels(scene,s,clock,still?10:clock-start);
+      if (s.action==='whale') {
+        if (!whale) whale=window.afWhale(scene);
+        var ended=whale(clock-start,still,page);
+        var line=crossing[still?page:ended?2:0];
+        var label=still && page<2 ? (page?'看月亮':'看鲸尾') : '再看一次';
+        if (copy.textContent!==line) copy.textContent=line;
+        if (footer.firstChild.textContent!==label) footer.firstChild.textContent=label;
+        if (ended) return;
+      } else window.afFlatPixels(scene,s,clock,still?10:clock-start);
       if (!still) frame=requestAnimationFrame(paint);
     }
     function dispose() {
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange',paint);
-      scene=tabs=null;
+      reduced.removeEventListener('change',paint);
+      scene=tabs=whale=null;
       panel.replaceChildren();
       progress();
       if (number()===4) api.caption('人都到齐了','相机在茶几上，按下「合影」留一张纪念吧。');
@@ -79,12 +94,13 @@
       title=node('strong',line); copy=node('p',line); footer=node('footer',panel);
       last=performance.now();
       document.addEventListener('visibilitychange',paint);
+      reduced.addEventListener('change',paint);
       api.figures().then(function () { if (scene && api.still()) paint(); });
     }
-    function pick(i) {
+    function pick(i,x) {
       s.who=i;
       if (i<0) return;
-      api.focus(people[i][5]);
+      api.focus(x||people[i][5]);
       api.found(metId(i)); api.found('b0'+(i+1));
       if (i<3) api.found('g0'+(i+1));
     }
@@ -92,6 +108,7 @@
       if (!scene) open('talk');
       if (id) api.found(id);
       s.action=action;
+      whale=null;
       if (action!=='sleep' && action!=='late') s.night=false;
       title.textContent=heading; copy.textContent=text;
       badge.textContent=(s.night?'02:17':'20:46')+'  /  合租日常  ·  '+s.tokens+' TOKEN';
@@ -126,7 +143,18 @@
     }
     function fridge() {
       s.who=-1;
-      say('fridge','冰箱里的回声','只剩空包装和一只洗得很干净的碗。便签上画了一条肚子圆滚滚的鲸鱼。',[['找大肥鱼',function () { talk(0); }],['圆桌会',meeting]],'k17');
+      say('fridge','冰箱里的回声','只剩空包装和一只洗得很干净的碗。便签上画了一条鲸，一根箭头指向窗外。',[['去窗边',windowSeat],['找大肥鱼',function () { talk(0); }],['圆桌会',meeting]],'k17');
+    }
+    function windowSeat() {
+      pick(0,.556);
+      page=0;
+      api.event('whale');
+      say('whale','云海里的蓝鲸',crossing[0],
+        [['再看一次',function () {
+          page=api.still()?(page+1)%3:0;
+          start=clock; last=performance.now(); paint();
+        }],['回到餐桌',function () { talk(0); }]],'l17');
+      badge.textContent='20:46  /  窗边';
     }
     function pack() {
       pick(1);
@@ -205,11 +233,12 @@
     api.point('coins','金币盒',.729,.611,sweep);
     api.point('can','桌沿的易拉罐',.827,.687,push);
     api.point('clock','等到深夜',.475,.327,late);
+    api.point('cloud-window','公寓的窗户',.556,.168,windowSeat);
     api.tool('friends','找室友',next);
     api.tool('chat','圆桌会',meeting);
     camera=api.tool('photo','合影',photo);
     api.tool('room','回房间',api.room);
     progress();
-    api.caption('隔壁的晚饭','拖动画面，和桌边的室友打个招呼。');
+    api.caption('隔壁的晚饭','和室友打个招呼吧。大肥鱼说，今晚窗外的云好像会游泳。');
   };
 }());

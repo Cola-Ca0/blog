@@ -3,6 +3,11 @@
 $awFiles = [
     'style' => $cssV('afterglow-world.css'),
     'world' => $afAsset('js/afterglow-world.js'),
+    'events' => $afAsset('js/afterglow-events.js'),
+    'cat' => $afAsset('js/afterglow-housecat.js'),
+    'whale' => $afAsset('js/afterglow-whale.js'),
+    'camera' => $afAsset('js/afterglow-camera.js'),
+    'cameraStyle' => $cssV('afterglow-camera.css'),
     'sky' => $afAsset('js/afterglow-weather.js'),
     'bay' => $afAsset('assets/images/afterglow-bay.webp'),
     'chart' => $afAsset('js/afterglow-chart.js'),
@@ -68,6 +73,7 @@ $awFiles = [
       <img class="aw-picture" alt="" draggable="false">
       <canvas class="aw-weather" width="1086" height="362" aria-hidden="true"></canvas>
       <canvas class="aw-surf" hidden width="1200" height="471" aria-hidden="true"></canvas>
+      <canvas class="aw-pixel" hidden aria-hidden="true"></canvas>
       <canvas class="aw-detail" width="320" height="256" hidden aria-hidden="true"></canvas>
       <div class="aw-points"></div>
     </div>
@@ -82,6 +88,7 @@ $awFiles = [
     <header>
       <div><small id="aw-air">AFTERGLOW</small><h2 id="aw-place">Another Side</h2></div>
       <nav aria-label="探索">
+        <button data-act="camera" aria-label="取景器" title="取景器 (C)" hidden><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 9h2"/></svg></button>
         <button data-act="map" aria-label="旅行地图" title="旅行地图 (M)"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg><span>地图</span><b id="aw-count"></b></button>
         <button data-act="pause" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
         <button data-act="exit" aria-label="退出探索" title="退出探索 (Esc)" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
@@ -114,5 +121,7 @@ $awFiles = [
       <nav><button type="button"></button><button type="button"></button></nav>
     </section>
     <section class="aw-bag" aria-label="旅行背包" hidden></section>
+    <section class="aw-camera" aria-label="取景器" hidden></section>
+    <section class="aw-paper" aria-label="海湾邮报" hidden></section>
   </div>
 </dialog>

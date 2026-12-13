@@ -15,6 +15,7 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-film > *, & .aw-sea > * { width:100%; height:100%; position:absolute; inset:0 }
   & .aw-film .aw-detail { pointer-events:none; width:7.37%; height:17.68%; transform:translate(-50%,-50%); image-rendering:pixelated }
   & .aw-picture { pointer-events:none; transition:filter .45s }
+  & .aw-pixel { pointer-events:none; image-rendering:pixelated }
   &[data-place=roof] .aw-pan:has(.aw-scope:not([hidden])) .aw-picture { image-rendering:pixelated }
   &[data-dim] .aw-picture { filter:brightness(.51) saturate(.78) }
   & .aw-weather, & .aw-coast { image-rendering:pixelated; width:100%; height:100% }
@@ -59,6 +60,9 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
   & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
   & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  &[data-signal] .aw-points button:is([aria-label="老式电脑"],[aria-label="收音机调频旋钮"],[aria-label="跨街大屏"]):not(:hover,:focus-visible) {
+    &::before, &::after { display:none }
+  }
   & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::before,
   & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::after { display:none }
   & .aw-scope { pointer-events:none; display:grid; place-items:center; background:radial-gradient(circle closest-side,#08182800 85%,#081828ec 92%) }
@@ -80,6 +84,42 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-bay { top:46%; height:min(60dvh,115vw); width:96vw; border-radius:32px }
   }
   & .aw-overlay { display:grid; place-items:center; background:#050c1dcc; pointer-events:auto; padding:16px }
+  & .aw-paper {
+    --print:#263644; --muted:#5a6061;
+    display:flex; flex-direction:column; width:min(554px,100%); max-height:min(100%,730px); min-height:0;
+    padding:clamp(15px,4vw,34px); color:var(--print); border-radius:8px; overflow:hidden;
+    background:repeating-linear-gradient(94deg,#98784c06 0 1px,transparent 1px 4px),
+      radial-gradient(ellipse at top,#fbf3de,#e5d8bb);
+    box-shadow:0 14px 54px #06112880,inset 0 0 0 6px #86673e17;
+    & header, & nav { display:flex; align-items:center; gap:10px }
+    & header { justify-content:space-between; padding-bottom:13px; border-bottom:4px double var(--print) }
+    & small { font:600 11px/1.45 var(--mono); letter-spacing:.08em; color:var(--muted) }
+    & h2, & h3 { margin:0; color:var(--print); font-family:Georgia,STSong,SimSun,serif }
+    & h2 { font-size:clamp(26px,5vw,37px); letter-spacing:.15em; line-height:1.35 }
+    & h3 { margin-top:16px; font-size:19px; line-height:1.5 }
+    & button { padding:0 16px; min-height:36px; color:var(--print); border-radius:50px; border:1px solid #47566088 }
+    & button:is(:hover,:focus-visible,[aria-pressed=true]) { color:#f6edda; background:var(--print) }
+    & header button { padding:0; min-width:38px; font-size:20px }
+    & article { overflow:auto; overscroll-behavior:contain; min-height:0; padding:14px 3px 12px }
+    & article div+div { border-top:1px dashed #37475655; margin-top:15px }
+    & article small { border-bottom:1px solid #48535566; display:block; padding-bottom:9px }
+    & p { margin:5px 0 0; font-size:15px; line-height:1.85; color:#354550 }
+    & nav { border-top:1px solid var(--print); padding-top:13px }
+    & nav small { margin-left:auto; font-size:10px; letter-spacing:0 }
+    & footer { text-align:right; margin-top:25px; color:#774232 }
+    &[data-edition=letter] {
+      & article { font-family:Georgia,STSong,SimSun,serif; padding-inline:6px }
+      & p { font-size:17px; margin-top:12px; line-height:2 }
+      & article small::after { content:'✦'; float:right; font-size:25px; line-height:1; color:#984636 }
+    }
+    @media (max-height:450px) {
+      padding:12px 18px;
+      & header, & nav { padding-block:5px }
+      & h2 { font-size:21px }
+      & article { padding-block:8px }
+      & h3 { margin-top:8px }
+    }
+  }
   & .aw-book, & .aw-machine { width:min(940px,100%); height:min(700px,100%); min-height:0; min-width:0; overflow:hidden; border-radius:20px; border:1px solid #5ba0e05c; background:var(--void); box-shadow:0 0 44px #5ba0e018 }
   & .aw-machine { width:min(850px,100%); height:min(570px,100%) }
   & .aw-book { position:relative; display:flex; flex-direction:column }
@@ -248,6 +288,14 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-bag p { font-size:13px; line-height:1.4 }
   }
   @media (max-width:379px) {
+    &:has([data-act=camera]:not([hidden])) .aw-hud header {
+      & h2 { font-size:17px; letter-spacing:0 }
+      & small { letter-spacing:0; font-size:8px }
+      & nav { gap:3px }
+      & nav button { min-width:35px; min-height:36px }
+      & [data-act=map] { gap:3px; padding-inline:6px }
+      & [data-act=map] svg { display:none }
+    }
     &[data-place=duty] #aw-place { font-size:clamp(16px,15vw - 32px,21px); letter-spacing:0 }
     & .aw-controls button:has(> span) { padding-inline:6px; font-size:12px }
     & .aw-controls button:has(> span) svg { display:none }

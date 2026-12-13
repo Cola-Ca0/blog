@@ -25,7 +25,7 @@
     var label = open.querySelector('span');
     open.disabled = true;
     label.textContent = '…';
-    Promise.all(['style','world','sky'].map(load)).then(function () {
+    Promise.all(['style','world','sky','events'].map(load)).then(function () {
       window.afExplore(dialog, load);
       label.textContent = 'Explore';
     }).catch(function () {

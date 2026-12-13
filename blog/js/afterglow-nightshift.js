@@ -207,7 +207,7 @@
       api.tool('city','街口',street);
     } else if (place==='fuel') {
       found('e11');
-      say('海堤上的灯','风把雨吹到棚里。沿右边亮着灯的小路走，就到老警局了。');
+      say('4U 加油站','风把雨吹到棚里。沿右边亮着灯的小路走，就到老警局了。');
       point('machine','蓝色售货机',.157,.56,function () {
         say('售罄','热咖啡下面亮着红灯。机身上贴了便签，「想喝的话，来休息室吧。」');
       });
@@ -231,6 +231,7 @@
         say('四点整','分针已经四分钟没动了。停车场的小票倒是比这只钟准。');
       });
       point('star','报纸旁的星形布章',.523,.805,handover).className='aw-treasure';
+      point('paper','桌上的晚报',.619,.761,api.newspaper);
       point('window','窗外的海堤',.844,.468,function () {
         say('海上来信',has('bag-signal')?'远处的灯闪了四次。你认得它，是去过的那座灯塔。':'有人在海的另一头，用灯光打招呼。');
       });
@@ -254,6 +255,12 @@
         glow(c,449,204,30+3*sin(t*1.6),'#3effdc36');
         glow(c,853,246,17+5*sin(t*2),'#ff372c66');
       } else if (place==='fuel') {
+        // Lettering follows the two illuminated faces of the roadside sign.
+        c.save(); c.transform(1,-.12,0,1,1009,118);
+        c.textAlign='center'; c.font='900 23px sans-serif'; c.fillStyle='#a43a25';
+        c.fillText('4U',0,8);
+        c.font='bold 11px monospace'; c.fillStyle='#ffe6ad'; c.fillText('G A S',0,26);
+        c.restore();
         drizzle(c,t,0,0,1200,467);
         puddles(c,t,80,385,1033,59);
         for (var i=0;i<14;i++) {

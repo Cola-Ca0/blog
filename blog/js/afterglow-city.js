@@ -38,7 +38,7 @@
   }
 
   // The bell stays level with the collar. Feet alternate only on the trip up the alley.
-  function cat(c,t,p) {
+  function cat(c,t,p,petted) {
     var walking=p>0, x=697+30*ease(p*3), y=363-118*ease(p);
     var scale=2.1-p*1.38, phase=p*29, step=sin(phase), coat='#14162b', rim='#454264';
     c.save();
@@ -76,7 +76,7 @@
       block(rim,d===1?5:-6,-21,1,3);
       if (!walking) {
         block('#c87c88',d===1?4:-5,-19,1,2);
-        var shut=t%4.2>4;
+        var shut=petted || t%4.2>4;
         block('#ffbf5f',d===1?2:-4,-15,2,shut?1:2);
         if (!shut) block('#ffeebf',d===1?2:-4,-15);
       }
@@ -84,6 +84,13 @@
     if (!walking) {
       block('#ce9487',-1,-13,2);
       var h=-33+Math.round(1.2*sin(t*3));
+      if (petted) {
+        glow(c,0,h+4,10,'#ef996d77');
+        [54,127,127,62,28,8].forEach(function (bits,y) {
+          for (var j=0;j<7;j++) if (bits&(1<<j)) block('#ff9f86',j-3,h+2+y);
+        });
+        c.restore(); return;
+      }
       glow(c,0,h+4,11,'#ffcc518c');
       block('#543646',-2,h-1,5,8);block('#543646',-2,h+7,5,4);
       block('#ffdb60',-1,h,3,6);block('#ffdb60',-1,h+8,3,2);
@@ -91,7 +98,33 @@
     }
     c.restore();
   }
+  function newsstand(c) {
+    c.save();
+    c.translate(265,364);
+    c.fillStyle='#170f1db8';
+    c.beginPath(); c.ellipse(0,0,33,5,0,0,Math.PI*2); c.fill();
+    c.fillStyle='#332434';
+    c.beginPath(); c.moveTo(-29,-5); c.lineTo(-14,-65); c.lineTo(-10,-5); c.fill();
+    c.transform(1,-.023,.07,1,1,1);
+    c.fillStyle='#371c20'; c.fillRect(-22,-65,44,59);
+    c.fillRect(-21,-8,4,9); c.fillRect(17,-8,4,9);
+    c.fillStyle='#a45c37'; c.fillRect(-20,-63,40,54);
+    c.fillStyle='#653331'; c.fillRect(-18,-61,36,49);
+    c.fillStyle='#ebaa65'; c.fillRect(-22,-65,44,2); c.fillRect(-20,-62,1,52);
+    c.fillStyle='#e7bf86'; c.fillRect(-15,-58,30,43);
+    c.fillStyle='#663933'; c.font='bold 10px serif'; c.textAlign='center';
+    c.fillText('NEWS',0,-48);
+    c.fillRect(-13,-46,26,1); c.fillRect(-13,-43,15,11);
+    for (var i=0;i<9;i++) {
+      if (i>=4) c.fillRect(-13,-43+3*i,14-i%4,1);
+      c.fillRect(4,-43+3*i,9-i%3,1);
+    }
+    c.fillStyle='#311d2b'; c.fillRect(-22,-17,44,4);
+    c.fillStyle='#e29c61'; c.fillRect(-21,-17,42,1);
+    c.restore();
+  }
   function street(c,t,p,onAir,live) {
+    newsstand(c);
     if (onAir) {
       // Perspective follows the upper and lower edges of the screen.
       c.save(); c.transform(1,-.132,0,1,964,80);
@@ -203,7 +236,7 @@
     [[707,344],[620,331],[514,316],[457,302],[444,294],[454,282],[495,271],[601,260],[625,254],[609,245],[541,233]],
     [[1060,224],[1015,213],[999,204],[1014,198],[1045,191],[1034,185]]
   ];
-  var letters='AFTERGLOW';
+  var letters='VINEWOOD';
   function cityLights(c,t,litCount) {
     for (var i=0;i<62;i++) {
       var x=222+(i*89)%845,y=175+(i*73)%98;
@@ -228,7 +261,7 @@
     // Individual boards climb with the contours of the hillside.
     c.font='900 15px Arial, sans-serif'; c.textAlign='center';
     for (i=0;i<letters.length;i++) {
-      var sx=923+i*12,sy=321-i*5+Math.round(2*sin(i));
+      var sx=923+i*13,sy=321-i*5.4+Math.round(2*sin(i));
       c.fillStyle='#15223a'; c.fillRect(sx-3,sy,1,6); c.fillRect(sx+3,sy,1,4);
       var letter=letters[i], lit=i<litCount;
       c.fillText(letter,sx+1,sy+1);
@@ -345,6 +378,7 @@
         found('h09'); say('往生堂业务推广','“第二位半价。”下面用铅笔补了一句，能不能先把上个月的广告费结了？');
       });
       point('cafe','咖啡馆的门',.284,.53,cafe);
+      point('news','街角报摊',.22,.703,api.newspaper).className='aw-treasure';
       point('shop','便利店冷柜',.427,.596,function () {
         found('h02');found('h07');found('bag-soda');
         say('深夜限定款','汐见汽水和天台电台的联名款。瓶身上只有三个字母，LCL。');
@@ -357,6 +391,7 @@
       point('records','霓虹唱片招牌',.738,.326,records);
       point('garage','斑马线尽头的停车场',.881,.642,function () { api.go('garage'); });
       point('screen','跨街大屏',.878,.196,function () {
+        api.clearSignal();
         found('f04');onAir=!onAir;api.draw();
         if (onAir && has('bag-vinyl')) {
           found('l14');
@@ -372,7 +407,7 @@
     } else if (place==='lane') {
       var first=!has('bag-bell');
       found('k07');found('bag-bell');
-      say(first?'红绳金铃 · 已收入背包':'黄昏的岔路',first?'黑猫钻进了花丛。第一级台阶上留着一枚小金铃，红绳一直伸向楼顶。':'头顶的电线嗡嗡响。沿着红扶手往上走，就能回到天台。');
+      say(first?'红绳金铃 · 已收入背包':'黄昏的岔路',first?'黑猫在花丛旁停下来。第一级台阶上留着一枚小金铃，红绳一直伸向楼顶。':'头顶的电线嗡嗡响。沿着红扶手往上走，就能回到天台。');
       point('book','长椅上的蓝皮书',.105,.78,function () {
         found('h20');say('《如何让 AI 少说废话》','翻开书，正文只有一句话。“先说结论。”');
       });
@@ -383,6 +418,14 @@
         say('镜子里的路','刚才那只猫趴在便利店的屋檐下。你一回头，它就不见了。');
       });
       point('rail','红色扶手',.816,.497,climb).className='aw-dial';
+      function pet() {
+        found('pet-alley');
+        api.focus(.455,.63);
+        say('黑猫蹭了蹭手心',has('cat-home')?'铃铛响了两下。今晚要不要跟我回家？':'铃铛响了两下。你往家走了几步，它也跟上了。');
+        api.draw();
+      }
+      point('purr','台阶下的黑猫',.52,.758,pet).className='aw-dial';
+      api.tool('cat','摸摸猫',pet);
       api.tool('roof','上天台',climb);
       api.tool('city','回街口',function () {api.go('street');});
     } else if (place==='shrine') {
@@ -403,7 +446,7 @@
       depart=api.tool('lift','搭缆车',api.board); depart.hidden=!clear;
       api.tool('left','下楼',function () {api.go('lane');});
     } else {
-      say('山顶末班车','远处的车灯沿山路拐了个弯。右边的望远镜还留着一段黄昏的影像。');
+      say('好麦坞的夜风','洛圣都的车灯沿山路拐了个弯。右边的望远镜还留着一段黄昏的影像。');
       point('lift','缆车站',.186,.5,api.board);
       point('road','环城高架',.414,.588,function () {
         found('e01');say('红灯向城里，白灯向山外','顺着弯道数到第七盏路灯，能看见楼下的便利店。');
@@ -411,7 +454,7 @@
       point('skyline','远方的高楼',.613,.363,valley);
       point('sign','山坡上的字母',.807,.626,function () {
         found('h15');litAt=api.still()?-2:api.clock();api.draw();
-        say('AFTERGLOW','山坡的字母亮了起来。站在最后一个 W 下面，能看到海。');
+        say('VINEWOOD · 好麦坞','山坡上的字母依次亮起。最后一个 D 下面，有一小块地方正好能坐两个人。');
       }).className='aw-dial';
       point('glass','投币望远镜',.867,.65,valley);
       api.tool('scope','望远镜',valley);
@@ -427,7 +470,11 @@
         street(c,t,p,onAir,has('bag-vinyl'));
         if (!clear) rain(c,t,.84,false);
         if (p===1) { followAt=null; api.go('lane'); }
-      } else if (place==='lane') lane(c,t);
+      } else if (place==='lane') {
+        lane(c,t);
+        c.save(); c.translate(624,389); c.scale(.83,.83); c.translate(-697,-363);
+        cat(c,t,0,has('pet-alley')); c.restore();
+      }
       else if (place==='shrine') {
         var blend=changeAt===null?1:ease((t-changeAt)/2.6);
         rooftop(c,t,clear?blend:1-blend,clouds);
