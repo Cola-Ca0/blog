@@ -9,6 +9,18 @@ $awFiles = [
     'coast' => $afAsset('js/afterglow-coast.js'),
     'carriage' => $afAsset('js/afterglow-carriage.js'),
     'passage' => $afAsset('js/afterglow-passage.js'),
+    'city' => $afAsset('js/afterglow-city.js'),
+    'cafe' => $afAsset('js/afterglow-cafe.js'),
+    'valley' => $afAsset('js/afterglow-valley.js'),
+    'skyride' => $afAsset('js/afterglow-skyride.js'),
+    'streetAvif' => $afAsset('assets/images/afterglow-street.avif'),
+    'streetWebp' => $afAsset('assets/images/afterglow-street.webp'),
+    'laneAvif' => $afAsset('assets/images/afterglow-lane.avif'),
+    'laneWebp' => $afAsset('assets/images/afterglow-lane.webp'),
+    'shrineAvif' => $afAsset('assets/images/afterglow-shrine.avif'),
+    'shrineWebp' => $afAsset('assets/images/afterglow-shrine.webp'),
+    'vistaAvif' => $afAsset('assets/images/afterglow-vista.avif'),
+    'vistaWebp' => $afAsset('assets/images/afterglow-vista.webp'),
     'headland' => $afAsset('js/afterglow-headland.js'),
     'rocks' => $afAsset('js/afterglow-rocks.js'),
     'roadAvif' => $afAsset('assets/images/afterglow-road.avif'),
@@ -66,6 +78,10 @@ $awFiles = [
   <div class="aw-overlay" hidden>
     <section class="aw-book" hidden aria-label="旅行地图">
       <header><div><small>AFTERGLOW / FIELD NOTES</small><h2>旅行地图</h2></div>
+        <nav class="aw-pages" aria-label="地图分区" hidden>
+          <button type="button" data-page="coast" aria-pressed="true">海岸</button>
+          <button type="button" data-page="city" aria-pressed="false">城市</button>
+        </nav>
         <span id="aw-progress"></span>
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
       </header>
@@ -74,6 +90,12 @@ $awFiles = [
     </section>
     <div class="aw-machine" hidden></div>
     <section class="aw-visit" aria-label="合租日常" hidden></section>
+    <section class="aw-cafe" aria-labelledby="aw-visit-title" hidden>
+      <header><h2 id="aw-visit-title"></h2><button type="button">×</button></header>
+      <canvas width="640" height="300" aria-hidden="true"></canvas>
+      <p role="status"></p>
+      <nav><button type="button"></button><button type="button"></button></nav>
+    </section>
     <section class="aw-bag" aria-label="旅行背包" hidden></section>
   </div>
 </dialog>

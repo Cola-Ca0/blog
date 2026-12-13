@@ -10,7 +10,10 @@
     ['letter','写给码头的信','“要是你路过西边的螃蟹食堂，请告诉他们，学校的钟又响了。明天放学，我还要一碗蟹粥。”'],
     ['signal','灯塔透镜','一枚口袋大小的玻璃透镜。边沿刻着四组灯号，和旧电脑收件箱里的那封信一样。'],
     ['bottle','漂流瓶','纸条被海水泡白了，只看得清几个字。「带到山顶，等彗星分开时，拍一张照片。」'],
-    ['star','彗星相片','快门按下的那一刻，湖面上也落下了一颗星。']
+    ['star','彗星相片','快门按下的那一刻，湖面上也落下了一颗星。'],
+    ['soda','橙汽水','玻璃瓶上印着 LCL。把瓶子举到霓虹灯前，气泡就像在往上跑的小行星。'],
+    ['bell','红绳金铃','黑猫把它留在电线坂的第一级台阶上。红绳的编法和屋顶那根一模一样。'],
+    ['pass','靛色夜票','天台到环城高地，往返有效。检票员在背面画了一只戴铃铛的猫。']
   ];
   function el(parent,tag,text) {
     var node=document.createElement(tag);
@@ -20,14 +23,14 @@
   }
   window.afBag=function (panel,has,close) {
     var head=el(panel,'header'), titles=el(head,'div'), seen=items.filter(function (entry) { return has('bag-'+entry[0]); });
-    el(titles,'small','SHIOMI   /   '+seen.length+' OF '+items.length);
+    el(titles,'small','AFTERGLOW   /   '+seen.length+' OF '+items.length);
     el(titles,'h2','旅行背包');
     var back=el(head,'button','×');
     back.type='button'; back.setAttribute('aria-label','收好背包'); back.onclick=close;
     var grid=el(panel,'nav'), note=el(panel,'article');
     grid.setAttribute('aria-label','沿途收藏');
     note.setAttribute('role','status');
-    var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','车门打开后，上车就能留下一张票。码头的钓竿附近也有东西。');
+    var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','汐见站的末班车会留下一张票。雨夜街角的售货机里也藏着东西。');
     items.forEach(function (entry) {
       var can=has('bag-'+entry[0]), btn=el(grid,'button'), icon=el(btn,'canvas');
       btn.type='button'; btn.disabled=!can; icon.setAttribute('aria-hidden','true');

@@ -82,11 +82,20 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-overlay { display:grid; place-items:center; background:#050c1dcc; pointer-events:auto; padding:16px }
   & .aw-book, & .aw-machine { width:min(940px,100%); height:min(700px,100%); min-height:0; min-width:0; overflow:hidden; border-radius:20px; border:1px solid #5ba0e05c; background:var(--void); box-shadow:0 0 44px #5ba0e018 }
   & .aw-machine { width:min(850px,100%); height:min(570px,100%) }
-  & .aw-book { display:flex; flex-direction:column }
+  & .aw-book { position:relative; display:flex; flex-direction:column }
   & .aw-book header { padding:19px 26px; border-bottom:1px solid #5ba0e04a }
   & .aw-book small { color:var(--soft); font-size:10px }
   & .aw-book h2 { font-size:23px }
-  & #aw-progress { margin-left:auto; font:500 15px var(--mono) }
+  & .aw-pages:not([hidden]) {
+    display:flex; align-items:center; gap:2px; padding:3px;
+    background:#061324; border:1px solid #98bcd844; border-radius:50px;
+  }
+  & .aw-pages button {
+    min-height:34px; padding-inline:17px; font-size:13px;
+    background:transparent; border-color:transparent; color:var(--soft)
+  }
+  & .aw-pages button[aria-pressed=true] { background:#163e60; border-color:var(--blue); color:var(--ice) }
+  & #aw-progress { margin-left:auto; font:500 15px var(--mono); white-space:nowrap }
   & .aw-sea { position:relative; flex:1; min-height:0; overflow:hidden; container-type:size }
   & .aw-stops button {
     position:absolute; transform:translate(-50%,-50%); margin-top:calc(min(42px,8.57cqw,7.72cqh) + clamp(14px,4cqh,18px));
@@ -97,6 +106,13 @@ html[data-scene="afterglow"] .af-home #af-world {
     content:''; position:absolute; bottom:100%; left:50%; transform:translateX(-50%);
     width:100%; height:min(116px,23.2cqw,20.9cqh);
   }
+  /* 城市页每行两座岛，地名与热区跟随 afChart 的 min(2,h/290,w/235)。 */
+  & .aw-book[data-city] .aw-stops button {
+    --island:min(146px,31.06cqw,25.17cqh);
+    margin-top:calc(min(54px,11.49cqw,9.31cqh) + clamp(14px,4cqh,18px));
+    min-width:var(--island); max-width:42cqw;
+  }
+  & .aw-book[data-city] .aw-stops button::before { height:var(--island) }
   & .aw-stops [aria-current] { border-color:var(--blue); background:#163e60 }
   & .aw-stops [aria-current]::after { content:'在此'; color:var(--soft); font-size:11px }
   & .aw-book footer { padding:12px 26px; font:13px/1.5 var(--mono); color:var(--soft); border-top:1px solid #5ba0e04a; display:flex; align-items:center; justify-content:space-between }
@@ -141,22 +157,37 @@ html[data-scene="afterglow"] .af-home #af-world {
     &::before, &::after { display:none }
     &:is(:hover,:focus-visible) { box-shadow:0 0 0 2px var(--blue),0 0 18px #5ba0e0a6 }
   }
-  & .aw-bag {
-    width:min(530px,100%); max-height:100%; min-height:0; overflow:auto;
+  & :is(.aw-bag,.aw-cafe) {
+    max-height:100%; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
     background:linear-gradient(150deg,#192e47,#0b192e 65%); border:1px solid #98bcd84d; border-radius:20px;
-    padding:clamp(16px,3vw,26px); box-shadow:0 16px 76px #030e26ad;
+    box-shadow:0 16px 76px #030e26ad;
     & header { display:flex; justify-content:space-between; align-items:center; gap:8px }
+    & h2 { margin:0; font-size:21px; color:inherit }
+    & button { border:1px solid #98bcd844; background:#0a1b30; color:inherit; cursor:pointer; touch-action:manipulation }
+    & header button { width:40px; height:40px; flex:none; font-size:21px; border-radius:50% }
+    & button:enabled:is(:hover,:focus-visible,[aria-pressed=true]) { background:#1c3c5c; border-color:var(--blue) }
+    & canvas { display:block; height:auto; image-rendering:pixelated }
+    & p { color:#b5cde4; font-size:14px; text-wrap:pretty }
+  }
+  & .aw-bag {
+    width:min(612px,100%); padding:clamp(16px,3vw,26px);
     & small { font:600 11px/1.4 var(--mono); letter-spacing:.14em; color:var(--soft) }
-    & h2 { margin:4px 0 0; font-size:21px; color:inherit }
-    & button { border:1px solid #98bcd844; background:#0a1b30; color:inherit; cursor:pointer }
-    & header button { width:40px; height:40px; font-size:21px; border-radius:50% }
-    & nav { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:18px 0 }
+    & h2 { margin-top:4px }
+    & nav { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin:16px 0 }
     & nav button { padding:12px 0; display:grid; place-items:center; gap:5px; border-radius:14px; font-size:13px }
     & nav button:disabled { color:var(--soft); cursor:default; opacity:.65; border-style:dashed }
-    & button:enabled:is(:hover,:focus-visible,[aria-pressed=true]) { background:#1c3c5c; border-color:var(--blue) }
-    & canvas { width:min(94px,19vw); aspect-ratio:4/3; image-rendering:pixelated }
+    & canvas { width:min(94px,19vw,13dvh); aspect-ratio:4/3 }
     & article { min-height:82px; padding-top:12px; border-top:1px solid #98bcd844 }
-    & p { margin:5px 0 0; color:#b5cde4; font-size:14px; text-wrap:pretty }
+    & p { margin:5px 0 0 }
+  }
+  & .aw-cafe {
+    display:grid; width:min(800px,100%,148dvh); grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"title title" "scene scene" "note orders"; align-items:center; column-gap:20px;
+    & header { grid-area:title; padding:13px 20px; border-bottom:1px solid #98bcd83d }
+    & canvas { grid-area:scene; width:100%; aspect-ratio:640/300; justify-self:center }
+    & p { grid-area:note; margin:0; padding:16px 0 16px 20px; line-height:1.6; overflow-wrap:anywhere }
+    & nav { grid-area:orders; display:flex; gap:8px; padding:16px 20px 16px 0 }
+    & nav button { flex:1; min-height:42px; min-width:92px; padding:0 14px; border-radius:50px; font-size:14px; white-space:nowrap }
   }
   @media (max-width:980px) {
     & .aw-controls { position:static; justify-content:start; max-width:100%; margin-top:16px; gap:7px }
@@ -177,7 +208,10 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
     &:not([data-place=coast]) .aw-controls button:has(> span) svg { display:none }
     & .aw-overlay { padding:9px }
-    & .aw-book header { padding:16px; gap:9px }
+    &[data-place=room] .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
+    & .aw-book header { padding:13px 12px; gap:9px }
+    & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
+    & .aw-pages button { padding-inline:12px }
     & .aw-book footer { font-size:11px; padding:14px }
     & .aw-book footer:has(button:not([hidden])) span:last-child { display:none }
     &[data-place=coast] .aw-controls button:has(> span) { padding-inline:6px }
@@ -193,11 +227,30 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-bag nav { gap:5px; margin-block:10px }
     & .aw-bag nav button { padding:8px 0; font-size:12px }
     & .aw-bag canvas { width:min(19vw,11dvh) }
+    & .aw-cafe {
+      grid-template-columns:minmax(0,1fr); grid-template-areas:"title" "scene" "note" "orders";
+      & header { padding:10px 14px }
+      & h2 { font-size:18px }
+      & p { padding:14px; font-size:13px }
+      & nav { padding:0 14px 14px }
+    }
+  }
+  @media (max-width:429px) {
+    & .aw-bag nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  }
+  @media (max-width:600px) and (max-height:670px) {
+    & .aw-bag nav button { gap:2px; padding-block:5px }
+    & .aw-bag canvas { width:min(19vw,10dvh) }
+    & .aw-bag article { padding-top:8px }
+    & .aw-bag p { font-size:13px; line-height:1.4 }
   }
   @media (max-width:379px) {
     & .aw-controls button:has(> span) { padding-inline:6px; font-size:12px }
     & .aw-controls button:has(> span) svg { display:none }
     & .aw-hud nav button { padding-inline:9px }
+    &[data-place=room] .aw-controls { gap:3px }
+    & .aw-book header { gap:6px; padding-inline:9px }
+    & .aw-pages button { min-width:42px; font-size:12px; padding-inline:8px }
   }
   @media (max-height:540px) and (orientation:landscape) {
     & .aw-hud { padding:12px 18px; background:linear-gradient(#081325c9,transparent 20%,transparent 65%,#081325ec) }
@@ -208,21 +261,47 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button { font-size:12px; padding:0 9px; min-height:34px; gap:3px }
     & .aw-controls button:has(> span) { padding-inline:10px }
     & .aw-controls button:has(> span) svg { display:none }
+    &[data-place=room] .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
     & .aw-book { overflow:auto }
     & .aw-book header { padding:6px 16px }
     & .aw-book h2 { font-size:17px }
-    & .aw-book small, & .aw-book footer { display:none }
+    & .aw-book small, & .aw-book footer:not(:has(button:not([hidden]))), & .aw-book footer span { display:none }
+    & .aw-book footer { padding:6px 12px; justify-content:center }
     & .aw-sea { min-height:225px }
     & .aw-stops button { min-height:27px; font-size:12px }
     & .aw-visit[data-view=rocks] { width:min(98%,123dvh) }
     & .aw-visit[data-view=rocks] :is(header,footer) { padding:5px 14px }
     & .aw-visit[data-view=rocks] footer > p:first-child { font-size:12px }
     & .aw-visit[data-view=rocks] small { display:none }
-    & .aw-bag { width:min(720px,100%); padding:12px 18px }
+    & .aw-bag { width:min(720px,100%); padding:10px 14px }
+    & .aw-bag small { font-size:9px }
+    & .aw-bag h2 { font-size:17px; line-height:1.3 }
     & .aw-bag nav { margin:8px 0; gap:5px }
-    & .aw-bag nav button { display:flex; justify-content:center; padding:3px 0; font-size:12px }
+    & .aw-bag nav button { display:flex; align-items:center; justify-content:center; padding:3px 0; min-height:38px; font-size:12px; gap:3px }
     & .aw-bag canvas { width:min(52px,7vw) }
-    & .aw-bag article { min-height:0 }
+    & .aw-bag article { min-height:0; padding-top:7px }
+    & .aw-bag p { font-size:13px; margin-top:2px; line-height:1.4 }
+    & .aw-cafe {
+      --counter:clamp(184px,28vw,252px);
+      width:min(100%,960px,calc(150dvh + var(--counter)));
+      grid-template-columns:minmax(0,1fr) var(--counter); gap:0;
+      grid-template-areas:"title title" "scene note" "scene orders";
+      & header { padding:4px 13px }
+      & h2 { font-size:17px }
+      & p { padding:12px; font-size:13px }
+      & nav { gap:6px; padding:0 12px 12px }
+      & nav button { min-height:38px; min-width:0; padding-inline:6px; font-size:13px }
+    }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (min-width:475px) {
+    /* 矮横屏把背包入口移到进度与关闭键之间，给地图留出完整高度。 */
+    & .aw-book:has(footer button:not([hidden])) #aw-progress { margin-right:96px }
+    & .aw-book footer { position:absolute; top:10px; right:72px; padding:0; border:0 }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (max-width:534px) {
+    & .aw-bag nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    &[data-place=room] .aw-controls { position:static; width:100%; max-width:100%; margin-top:6px; justify-content:space-between }
+    &[data-place=room] .aw-caption { max-width:100% }
   }
   @media (max-width:540px) and (orientation:portrait), (max-width:409px) {
     & #aw-progress { white-space:nowrap; font-size:12px }
