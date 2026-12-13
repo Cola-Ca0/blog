@@ -201,7 +201,7 @@
 
   function cabin(c,api,status) {
     var player, context, gain, resume, on=false, serial=0, poured=-Infinity;
-    var winter=window.afNarvikWindow && window.afNarvikWindow(api.picture), tunedAt;
+    var winter=window.afNarvikWindow && window.afNarvikWindow(api.picture,api.armor), tunedAt;
     status.photoName=function () { return on && winter ? '纳尔维克 · 1940' : ''; };
     function sip() {
       api.focus(.406,.68);

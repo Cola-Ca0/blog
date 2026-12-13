@@ -356,7 +356,7 @@
       if (loading || active) return;
       news.touch();
       stopWalking();
-      var seq = ++serial, img = new Image(), source, channel;
+      var seq = ++serial, img = new Image(), source, channel, armor;
       loading = true;
       world.setAttribute('aria-busy','true');
       var region=panoramas[target];
@@ -378,7 +378,10 @@
       if (region && region[0]==='far') arrival=Promise.all([arrival,load('passageFx')]);
       if (target==='cabin') {
         // Load the overlays with the cabin so the first click changes the view synchronously.
-        arrival=Promise.all([arrival,load('winter').catch(function () {}),load('flyover').catch(function () {})]);
+        armor=new Image();
+        armor.src=files.snowArmor;
+        arrival=Promise.all([arrival,load('winter').catch(function () {}),load('flyover').catch(function () {}),
+          armor.decode().catch(function () { armor=null; })]);
       }
       var bringCat=target==='room' && (has('pet-alley') && !has('cat-home') ||
         (has('pet-alley') || has('k10')) && Math.random()<.35);
@@ -421,7 +424,7 @@
           });
         } else picture.src=source;
         label();
-        setup(img);
+        setup(img,armor);
         if (place==='street') {
           // The billboard's station break never replaces a message or the record shop cue.
           if (relay || (has('l13') && Math.random()<.12)) signal();
@@ -440,7 +443,7 @@
         if (seq===serial) { loading = false; world.removeAttribute('aria-busy'); }
       });
     }
-    function setup(decoded) {
+    function setup(decoded,armor) {
       points.replaceChildren(); controls.replaceChildren(); scenes = []; current=-1;
       if (place==='flat') {
         window.afFlat({
@@ -468,6 +471,7 @@
           audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
           picture:place==='cabin' && decoded ? decoded : picture,
+          armor:armor,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
           focus:function (x,y) { view={x:x,y:y||.5}; projection(); }

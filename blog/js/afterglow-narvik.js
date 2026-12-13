@@ -18,68 +18,76 @@
   function oval(c,color,x,y,w,h,angle) {
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,angle||0,0,pi*2);c.fill();
   }
-  function leg(c,phase,hip,color) {
-    // A planted boot travels backwards one half-stride relative to the moving body.
-    var u=phase*2, swing=Math.max(0,u-1);
-    var ankle=u<=1 ? 9-18*u : -9*cos(pi*swing);
-    var foot=-3-6*sin(pi*swing), dy=foot-hip;
-    var d=Math.hypot(ankle,dy);
-    var bend=Math.sqrt(Math.max(0,14.6*14.6-d*d/4))/d;
-    var knee=ankle/2+dy*bend, y=hip+dy/2-ankle*bend;
-    limb(c,color,6,0,hip,knee,y);
-    limb(c,color,4.6,knee,y,ankle,foot);
-    limb(c,'#0e1520',4,ankle,foot,ankle+4,foot+1);
+
+  // A full running stride covers 74 model units. The boot stays planted
+  // through contact, then the heel lifts as the other knee comes through.
+  var stride=74;
+  function leg(c,phase,hip,near) {
+    var swing=unit((phase-.14)/.72), lift=sin(pi*swing);
+    var x=stride*(phase<.5 ? -phase : 1-phase);
+    if (swing>0 && swing<1) x=stride*.14*(2*swing*swing*(3-2*swing)-1)-9*sin(2*pi*swing);
+    var y=-3-(15+4*cos(pi*swing))*lift, dy=y-hip;
+    var d=Math.hypot(x,dy), bend=Math.sqrt(Math.max(0,15.3*15.3-d*d/4))/d;
+    var knee=x/2+dy*bend, kneeY=hip+dy/2-x*bend;
+    limb(c,near?'#27303b':'#101823',7,0,hip,knee,kneeY);
+    limb(c,near?'#192432':'#101823',5.4,knee,kneeY,x,y);
+    if (near) limb(c,'#66615b',1.2,2,hip-1,knee+2,kneeY-1);
+    var tilt=lift*(1+.6*cos(pi*swing));
+    limb(c,'#090f1b',4.8,x-1,y,x+5*cos(tilt),y+5*sin(tilt)+.6);
   }
-  var coat=new Path2D('M-5 -21L1 -23Q6 -23 7 -18L6 -6L8 5L-8 6L-5 -5Z');
-  var cap=new Path2D('M-2 -26Q-2 -34 4 -34Q10 -34 10 -27L12 -25L-3 -25Z');
-  function walker(c,x,y,scale,phase) {
-    var stride=cos(phase*pi*2), hip=-29.8+1.45*cos(phase*pi*4);
-    c.save();c.translate(x,y);c.scale(scale,scale);
-    oval(c,'#10192973',-5,0,17,1.7);
+
+  function arm(c,swing,near) {
+    var angle=swing*.91-.14, x=11*sin(angle),y=-18+11*cos(angle);
+    var wrist=x+10*cos(angle),hand=y-10*sin(angle);
+    limb(c,near?'#303b44':'#0d1824',6,0,-18,x,y);
+    limb(c,near?'#202b38':'#0f1a29',5,x,y,wrist,hand);
+    oval(c,'#0c1420',wrist,hand,2.8,3);
+    if (near) limb(c,'#96775b',1.2,x,y-2,wrist,hand-2);
+  }
+  var coat=new Path2D('M-7 -17Q-6 -25 6 -21L9 -14L6 -6L9 5L-10 6L-7 -5Z');
+  var cap=new Path2D('M-4 -27Q-4 -35 3 -35Q10 -35 10 -29L12 -27L5 -27L3 -24L-5 -24Z');
+  function runner(c,x,y,scale,phase,dir,lean) {
+    var swing=sin(2*pi*phase), hip=-28.8+2.45*cos(4*pi*phase);
+    c.save();c.translate(x,y);c.scale(dir*scale,scale);
+    oval(c,'#0b1126a6',-3,0,19,2);
     c.lineCap='round';
-    leg(c,(phase+.5)%1,hip,'#0e1725');
-    leg(c,phase,hip,'#25313b');
-    c.translate(0,hip);c.rotate(.14+.025*stride);
-    limb(c,'#121924',4,3,-18,5+5*stride,-9);
-    limb(c,'#161e29',3.6,5+5*stride,-9,10+6*stride,-6);
-    c.fillStyle='#162230';c.fill(coat);
-    limb(c,'#4b5151',1,6,-17,6,-6);
-    limb(c,'#0d1421',2,-5,-6,5,-6);
-    oval(c,'#131b29',4,-24,4.6,5.6);
-    c.fillStyle='#0c1623';c.fill(cap);
-    limb(c,'#a58268',.95,4,-33,8,-31);
-    limb(c,'#181f29',8,-8,-17,-9,-8);
-    limb(c,'#39404a',2,-11,-17,-12,-11);
-    limb(c,'#27323c',5,-2,-18,-3-6*stride,-10);
-    limb(c,'#19232f',4,-3-6*stride,-10,3-7*stride,-5);
+    leg(c,(phase+.5)%1,hip,false);
+    leg(c,phase,hip,true);
+    c.translate(0,hip);c.rotate(lean+.035*swing);
+    arm(c,-swing,false);
+    c.fillStyle='#172332';c.fill(coat);
+    limb(c,'#925e44',1.4,6,-19,8,-14);
+    limb(c,'#0c1524',2.5,-6,-5,6,-5);
+    limb(c,'#111c29',9,-9,-17,-10,-8);
+    limb(c,'#536173',1.7,-12,-19,-13,-10);
+    oval(c,'#805949',5,-26,4.8,5.3);
+    limb(c,'#111c27',5,0,-22,7,-21);
+    c.fillStyle='#0d1724';c.fill(cap);
+    limb(c,'#ce9c70',1.8,1,-34,6,-33);
+    arm(c,swing,true);
     c.restore();
   }
-  var vehicle=new Path2D('M-20 -6L-17 -9L-8 -10L-6 -14L3 -15L9 -12L24 -13L24 -11L9 -10L15 -8L19 -5L16 -1L-15 -1Z');
-  function silhouette(c,x,y,k) {
-    c.save();c.translate(x,y);c.scale(k,k);
-    oval(c,'#0e1724a6',0,0,22,2);
-    c.fillStyle='#0f1926';c.fill(vehicle);
-    limb(c,'#ba8967',.85,-6,-14,3,-15);
-    limb(c,'#687586',.8,-16,-8,11,-8);
-    limb(c,'#314050',1.4,-13,-3,14,-3);
-    c.restore();
-  }
-  var starts=[12,40,83,109,131,212,239,314,331];
-  function quay(c,t) {
-    // The quayside runs under the crane and vanishes behind the middle mullion.
-    // Fade each figure out before it reaches open water.
-    c.save();
-    c.globalAlpha=.9;
-    silhouette(c,854,383,.70);
-    silhouette(c,1035,370,.89);
-    for (var j=0;j<starts.length;j++) {
-      var size=.194+(j%3)*.021, speed=6.8;
-      var d=(starts[j]+speed*t)%370, x=772+d;
-      var y=390-d*.076+(j%3);
-      var phase=(t*speed/(36*size)+j*.37)%1;
-      c.globalAlpha=.93*Math.min(1,d/14,(370-d)/14);
-      walker(c,x,y,size,phase);
+
+  // Uneven arrivals on two separate piers. The trees, cranes and central
+  // window post hide the ends of each route. Use travelled distance for gait.
+  var distant=[1.31,2.18,5.02,8.59,11.6], close=[1.58,2.24,4.98,8.45,11.34,11.96];
+  function crossing(c,t,times,far) {
+    var length=far ? 191 : 211,dir=far ? -1 : 1;
+    for (var i=0;i<times.length;i++) {
+      var age=(t+times[i])%(far ? 13.62 : 14.34);
+      var speed=(far ? 27 : 34)+1.6*sin(i*4.1), d=age*speed;
+      if (d>=length) continue;
+      var x=(far ? 1151 : 754)+dir*d;
+      var y=far ? 358.5+d*.065 : 384-d*.016;
+      var depth=sin(i*8.3), scale=(far ? .221 : .28)+depth*.018;
+      c.globalAlpha=(far ? .88 : .97)*Math.min(1,d/17,(length-d)/11);
+      runner(c,x,y+depth*1.5,scale,(d/(stride*scale)+i*.31)%1,dir,.25+.06*depth);
     }
+  }
+  function quay(c,t) {
+    c.save();
+    crossing(c,t,distant,true);
+    crossing(c,t,close,false);
     c.restore();
   }
 
@@ -184,7 +192,7 @@
     }
     c.restore();
   }
-  window.afNarvikWindow=function (picture) {
+  window.afNarvikWindow=function (picture,armor) {
     // Sample the decoded illustration once on entry, outside the radio click.
     var fires;
     try {
@@ -197,13 +205,9 @@
       c.save();
       c.scale(1200/2001,471/786);
       c.clip(glass);
-      if (window.afFlyover) {
-        c.save();c.translate(334,17);c.scale(1.04,.83);
-        window.afFlyover(c,t);
-        c.restore();
-      }
       fires.forEach(function (fire) { fire(c,t); });
       quay(c,t);
+      if (window.afFlyover) window.afFlyover(c,t,armor);
       c.restore();
     };
   };

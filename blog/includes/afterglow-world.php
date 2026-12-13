@@ -31,6 +31,7 @@ $awFiles = [
     'cabinRadio' => $afNarvik,
     'winter' => $afAsset('js/afterglow-narvik.js'),
     'flyover' => $afAsset('js/afterglow-flyover.js'),
+    'snowArmor' => $afAsset('assets/images/afterglow-snow-armor.webp'),
     'deck' => $afAsset('js/afterglow-deck.js'),
     'meter' => $afAsset('js/afterglow-meter.js'),
     'handover' => $afAsset('js/afterglow-handover.js'),
