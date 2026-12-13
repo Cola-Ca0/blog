@@ -129,7 +129,7 @@ require __DIR__ . '/reading-assets.php';
   <section class="af-hero" aria-labelledby="af-name">
     <div class="af-scenery">
       <div class="af-frame">
-        <img id="af-landscape" width="2172" height="724" fetchpriority="high" alt="Xiao Ke wears orange headphones and a daisy as she watches the sunset from the rooftop">
+        <img id="af-landscape" width="2172" height="724" fetchpriority="high" alt="Xiao Ke watches the sunset from the rooftop, a daisy and black ribbon in her long copper hair">
         <noscript><img width="2172" height="724" src="<?= $afE($afDusk) ?>" alt="Sunset at the rooftop radio station"></noscript>
         <script>
         // 主脚本未送达时仍保留可阅读的静态首页。

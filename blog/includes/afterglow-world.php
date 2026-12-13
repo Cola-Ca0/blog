@@ -11,6 +11,18 @@ $awFiles = [
     'passage' => $afAsset('js/afterglow-passage.js'),
     'dashboard' => $afAsset('js/afterglow-dashboard.js'),
     'city' => $afAsset('js/afterglow-city.js'),
+    'nightshift' => $afAsset('js/afterglow-nightshift.js'),
+    'deck' => $afAsset('js/afterglow-deck.js'),
+    'meter' => $afAsset('js/afterglow-meter.js'),
+    'handover' => $afAsset('js/afterglow-handover.js'),
+    'fuelAvif' => $afAsset('assets/images/afterglow-fuel.avif'),
+    'fuelWebp' => $afAsset('assets/images/afterglow-fuel.webp'),
+    'dutyAvif' => $afAsset('assets/images/afterglow-duty.avif'),
+    'dutyWebp' => $afAsset('assets/images/afterglow-duty.webp'),
+    'garageAvif' => $afAsset('assets/images/afterglow-garage.avif'),
+    'garageWebp' => $afAsset('assets/images/afterglow-garage.webp'),
+    'recordsAvif' => $afAsset('assets/images/afterglow-records.avif'),
+    'recordsWebp' => $afAsset('assets/images/afterglow-records.webp'),
     'cafe' => $afAsset('js/afterglow-cafe.js'),
     'valley' => $afAsset('js/afterglow-valley.js'),
     'skyride' => $afAsset('js/afterglow-skyride.js'),
@@ -85,6 +97,7 @@ $awFiles = [
         <nav class="aw-pages" aria-label="地图分区" hidden>
           <button type="button" data-page="coast" aria-pressed="true">海岸</button>
           <button type="button" data-page="city" aria-pressed="false">城市</button>
+          <button type="button" data-page="nightshift" aria-pressed="false" hidden>夜班</button>
         </nav>
         <span id="aw-progress"></span>
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>

@@ -13,7 +13,10 @@
     ['star','彗星相片','快门按下的那一刻，湖面上也落下了一颗星。'],
     ['soda','橙汽水','玻璃瓶上印着 LCL。把瓶子举到霓虹灯前，气泡就像在往上跑的小行星。'],
     ['bell','红绳金铃','黑猫把它留在电线坂的第一级台阶上。红绳的编法和屋顶那根一模一样。'],
-    ['pass','靛色夜票','天台到环城高地，往返有效。检票员在背面画了一只戴铃铛的猫。']
+    ['pass','靛色夜票','天台到环城高地，往返有效。检票员在背面画了一只戴铃铛的猫。'],
+    ['slip','停车小票','出口的屏幕写着 404，小票上却印着 04:04。背面有一行字，穿过加油站，把它送到老警局的交班室。'],
+    ['patch','夜班徽章','藏蓝布章上绣着一颗金星。天亮以前，总有人替这座城醒着。'],
+    ['vinyl','薄荷绿唱片','唱片店压的纪念单曲。透过唱片看街边的灯，整个雨夜都成了薄荷色。']
   ];
   function el(parent,tag,text) {
     var node=document.createElement(tag);
@@ -47,6 +50,8 @@
         if (entry[0]==='letter' && has('pier-delivered')) title.textContent+=' · 已送达';
         if (entry[0]==='bottle' && has('star-post')) story.textContent='星光显出了后半句。「我没有赶上末班车。谢谢你，替我把这一晚带了回来。」';
         if (entry[0]==='star' && has('star-post')) title.textContent+=' · 零点零七分';
+        if (entry[0]==='slip' && has('bag-patch')) title.textContent+=' · 已交班';
+        if (entry[0]==='vinyl' && has('l14')) title.textContent+=' · 街头重播';
       };
       if (seen[seen.length-1]===entry) btn.click();
     });

@@ -165,6 +165,8 @@ html[data-scene="afterglow"] .af-home {
   & #af-explore:is(:hover,:focus-visible) { color:var(--sun) }
   @media(max-width:740px) {
     & .af-presets:has(#af-explore:not([hidden])) { background:#100c25bd; top:10px; bottom:auto; padding:2px 6px }
+    /* Keep the horns and hair above the headphones clear at portrait crops. */
+    &:not([data-station=sideb]) .af-presets:has(#af-explore:not([hidden])) { left:5%; right:auto }
     & #af-explore { margin-left:2px; padding:0 4px 0 9px; font-size:11px; gap:5px }
   }
   & .af-presets [data-channel]::before { content:""; width:9px; height:9px; background:#cbb9d8b5; transform:rotate(45deg) }
@@ -420,8 +422,18 @@ html[data-scene="afterglow"]:not(.js) .af-home :is(.af-deck,.af-presets,.af-quer
     & .af-presets { top:10px; background:#100c258c; border:1px solid #e1d2f033 }
     & .af-presets button { width:30px; height:32px }
   }
+  /* On small screens Explore sits beside the local clock, below the portrait. */
+  html[data-scene="afterglow"]:not(.af-focus) .af-home:not([data-station=sideb]) {
+    & #af-explore {
+      position:absolute; right:calc(100% - 90vw); top:calc(var(--art) - 54px);
+      padding:0 9px; background:#100c25bd; border:1px solid #e1d2f033; border-radius:6px;
+    }
+    & #af-explore::before { display:none }
+  }
 }
 @media (max-width:355px) {
+  html[data-scene="afterglow"] .af-home .af-place { gap:5px; letter-spacing:.04em }
+  html[data-scene="afterglow"] .af-home .af-presets button:not(#af-explore) { width:27px }
   html[data-scene="afterglow"] .af-home .af-logo .af-word { width:85px }
   html[data-scene="afterglow"] .af-home .af-cassette { display:none }
   html[data-scene="afterglow"] .af-home .af-local {

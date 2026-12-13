@@ -81,8 +81,8 @@
   }
   var descriptions = [
     landscape.alt,
-    'A blue-haired night host with a tiny whale on her headphones under the Milky Way',
-    'The silver-haired dragon host watches gulls glide over the morning sea',
+    'Da Fei Yu wears a blue bow on her headphones and a tiny whale on her sleeve under the Milky Way',
+    'A silver-haired dragon host with ivory horns and pale wings watches gulls glide over the morning sea',
     'A shark plush rests on a CRT beside a tiny violin, a flower and a photo of the sea'
   ];
 

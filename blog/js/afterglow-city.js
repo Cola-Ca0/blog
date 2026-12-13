@@ -91,15 +91,41 @@
     }
     c.restore();
   }
-  function street(c,t,p,onAir) {
+  function street(c,t,p,onAir,live) {
     if (onAir) {
       // Perspective follows the upper and lower edges of the screen.
       c.save(); c.transform(1,-.132,0,1,964,80);
-      c.fillStyle='#142253eb'; c.fillRect(0,0,199,53);
-      c.fillStyle='#ffe1b6'; c.font='bold 21px monospace'; c.fillText('AFTERGLOW FM',21,26);
-      c.fillStyle='#8be6f9';
+      c.fillStyle=live?'#0e234bef':'#142253eb'; c.fillRect(0,0,199,53);
+      c.fillStyle=live?'#a2ffed':'#ffe1b6'; c.font='bold 21px monospace';
+      c.fillText(live?'39  /  LIVE':'AFTERGLOW FM',21,26);
+      c.fillStyle=live?'#50efce':'#8be6f9';
       for (var i=0;i<46;i++) c.fillRect(9+i*4,46,3,-3-11*Math.abs(sin(t*3+i*.4)));
       c.restore();
+      if (live) {
+        // Repeat the pulse on the vertical signs receding down the avenue.
+        for (i=0;i<4;i++) {
+          var x=[834,956,1022,1083][i], y=[130,187,222,219][i], s=[1,.73,.59,.43][i];
+          c.save(); c.translate(x,y); c.scale(s,s);
+          glow(c,0,0,49,'#1ffccb6b');
+          c.fillStyle='#123253'; c.fillRect(-10,-16,20,32);
+          c.fillStyle='#89ffdf';
+          for (var j=0;j<5;j++) {
+            var h=3+9*Math.abs(sin(t*3+j*.4));
+            c.fillRect(-8+j*3.5,-h,2,h*2);
+          }
+          c.restore();
+        }
+        // Reflections break up at the edges of the wet crossing stripes.
+        c.save();
+        c.globalCompositeOperation='lighter';
+        for (i=0;i<54;i++) {
+          var phase=t*3+i*.4, px=986+i*79%146, py=352+i*29%98;
+          c.globalAlpha=.13+.09*sin(phase);
+          c.fillStyle='#40e5ca';
+          c.fillRect(px+3*sin(t+i),py,4+i%15,1+i%2);
+        }
+        c.restore();
+      }
     }
     glow(c,837,208,13+2*sin(t*2),'#2fefd789');
     cat(c,t,p);
@@ -285,6 +311,7 @@
     var depart, weather;
     function point(id,name,x,y,fn) { return api.point('city-'+id,name,x,y,fn); }
     function cafe() { api.visit('cafe'); }
+    function records() { api.go('records'); }
     function climb() { api.go('shrine'); }
     function valley() { api.visit('valley'); }
     function follow() {
@@ -310,6 +337,10 @@
     }
     if (place==='street') {
       say(clear?'雨后的街角':'屋檐下的黑猫',clear?'橱窗起了一层薄雾。咖啡馆的店员正把伞一把把撑开晾干。':'黑猫甩了甩尾巴，像是要带路。左边的咖啡馆还没打烊。');
+      if (has('bag-vinyl') && (!has('l14') || api.from==='records')) {
+        say('街角的试音','唱针落下了。点亮右上方的跨街大屏，把演出接到这里。');
+        api.focus(.84,.43);
+      }
       point('notice','街边公告栏',.027,.49,function () {
         found('h09'); say('往生堂业务推广','“第二位半价。”下面用铅笔补了一句，能不能先把上个月的广告费结了？');
       });
@@ -323,12 +354,20 @@
       point('cover','井盖',.649,.88,function () {
         found('h19');say('127.0.0.1','井盖边缘刻着这一串数字。绕了这么远，还是在家门口。');
       }).className='aw-treasure';
+      point('records','霓虹唱片招牌',.738,.326,records);
+      point('garage','斑马线尽头的停车场',.881,.642,function () { api.go('garage'); });
       point('screen','跨街大屏',.878,.196,function () {
         found('f04');onAir=!onAir;api.draw();
+        if (onAir && has('bag-vinyl')) {
+          found('l14');
+          say('39 LIVE · 初音未来','第一拍落下，整条街的屏幕一块接一块亮了。积水里也有一场演出。');
+          return;
+        }
         say(onAir?'正在直播':'节目间歇',onAir?'大屏闪了两下，忽然接上了天台的电台信号。':'最后一个音节变成了霓虹的波纹。');
       });
       api.tool('cup','咖啡馆',cafe);
       api.tool('cat','跟猫走',follow);
+      api.tool('disc','夜班',records);
       api.tool('room','回家',function () { api.go('room'); });
     } else if (place==='lane') {
       var first=!has('bag-bell');
@@ -385,7 +424,7 @@
       c.clearRect(0,0,1200,471);
       if (place==='street') {
         var p=followAt===null?0:Math.min(1,(t-followAt)/1.6);
-        street(c,t,p,onAir);
+        street(c,t,p,onAir,has('bag-vinyl'));
         if (!clear) rain(c,t,.84,false);
         if (p===1) { followAt=null; api.go('lane'); }
       } else if (place==='lane') lane(c,t);

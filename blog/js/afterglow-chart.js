@@ -41,14 +41,14 @@
     }
     c.restore();
   }
-  function sea(c,w,h,small,portrait,city) {
+  function sea(c,w,h,small,portrait,city,night) {
     var g = c.createLinearGradient(0,0,w*.55,h);
-    g.addColorStop(0,city?'#201938':'#17142f');
-    g.addColorStop(.53,city?'#1a2447':'#18284b');
+    g.addColorStop(0,night?'#132538':city?'#201938':'#17142f');
+    g.addColorStop(.53,night?'#131e3b':city?'#1a2447':'#18284b');
     g.addColorStop(1,'#0c1733');
     c.fillStyle = g; c.fillRect(0,0,w,h);
-    glow(c,w*.21,h*.77,w*.57,city?'#61376754':'#10597468');
-    glow(c,w*.72,h*.20,w*.45,city?'#3a668763':'#573c965a');
+    glow(c,w*.21,h*.77,w*.57,night?'#247c7c56':city?'#61376754':'#10597468');
+    glow(c,w*.72,h*.20,w*.45,night?'#80516d4f':city?'#3a668763':'#573c965a');
     var step = small ? 39 : 57;
     c.fillStyle = '#879bec19';
     for (var i=step/2; i<w; i+=step) c.fillRect(i,0,.7,h);
@@ -137,7 +137,8 @@
     var pier=id==='pier', tide=id==='tide', road=id==='road', beacon=id==='beacon', summit=id==='summit';
     var surface = {roof:'#726283',room:'#485776',flat:'#604e87',coast:'#36717a',
       pier:'#296587',tide:'#258fa9',road:'#347e93',beacon:'#286582',summit:'#294872',
-      street:'#434478',lane:'#7b5d79',shrine:'#667790',vista:'#293369'}[id];
+      street:'#434478',lane:'#7b5d79',shrine:'#667790',vista:'#293369',
+      records:'#45527a',garage:'#414766',fuel:'#485071',duty:'#494871'}[id];
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
       var face=i<0 ? '#4b496e' : '#242249';
@@ -643,6 +644,9 @@
           box(-stair,stepY-6,1,6,'#bd404b'); box(stair,stepY-6,1,6,'#bd404b');
         }
       }
+      // 两道台阶中间也有一列扶手，随坡度向近处增宽。
+      for (i=0;i<10;i+=3) box(0,-18+i*3,1,7,'#ad3445');
+      box(0,-18,1,29,'#f04c3d'); box(1,-5,1,16,'#ff9164');
       for (i=-1;i<=1;i+=2) {
         line(6*i,-18,15*i,10,'#ff5442'); line(7*i,-18,16*i,10,'#e6453e');
         line(8*i,-18,17*i,10,'#ff9660');
@@ -731,6 +735,190 @@
       }
       box(3,-11,16,1,'#ffdf9e'); box(5,-7,12,2,'#992f60');
       glow(c,10,-16,13,'#ffad5e48');
+    } else if (id==='records') {
+      // 木框唱片行，窗里的封套分三排，门口还有一箱旧碟。
+      glow(c,2,-14,36,'#45e1cf67');
+      box(-24,-26,48,34,dark); box(-23,-25,46,32,'#834760');
+      wall(24,-26,6,34,-1/3,'#4c3351');
+      box(-25,-28,50,3,'#ab685f'); box(-25,-28,50,1,'#edad79');
+      wall(25,-28,6,3,-1/3,'#614360');
+      box(-21,-17,25,22,dark); box(-20,-16,23,18,'#f7ad61');
+      var sleeves=['#ff7186','#5ebcc3','#ffd495','#94659b','#f27d55'];
+      for (i=0;i<3;i++) {
+        var shelfY=-15+i*6;
+        for (var album=0;album<5;album++) {
+          var sx=-19+album*4;
+          box(sx,shelfY,4,4,sleeves[(album+i*3)%5]);
+          box(sx+1,shelfY+1,2,2,(album+i)%2?cream:shade);
+        }
+        box(-20,shelfY+4,23,1,'#a65441');
+      }
+      box(-9,-16,1,19,'#844347'); box(-21,3,26,1,'#ffbd72');
+      box(7,-17,13,24,dark); box(8,-16,11,23,'#885056');
+      box(9,-15,9,13,'#f98b45'); box(9,-15,9,8,cream);
+      box(13,-15,1,13,'#ac5b4c'); box(9,-10,9,1,'#ac5b4c');
+      box(9,-1,1,3,cream); box(9,3,9,2,'#653343');
+      for (i=0;i<10;i++) {
+        box(-26+i*5,-23,5,6,i%2?'#d7f8cf':'#2e9794');
+        box(-26+i*5,-19,5,3,i%2?'#e4af75':'#16666d');
+      }
+      box(-26,-23,50,1,'#8df7db');
+      // 屋顶黑胶灯牌和薄荷色圆标。
+      disc(-4,-31,13,'#195866'); disc(-4,-31,12,'#86fbed');
+      disc(-4,-31,11,dark); disc(-4,-31,9,'#484575'); disc(-4,-31,8,dark);
+      line(-12,-37,-9,-35,'#8880af'); line(-11,-38,-8,-35,'#a2a1d3');
+      line(0,-27,3,-24,'#a2a1d3'); line(1,-28,4,-25,'#8880af');
+      disc(-4,-31,4,'#32b9b0'); disc(-4,-31,3,'#87ffdc'); box(-4,-31,1,1,dark);
+      for (i=0;i<6;i++) {
+        var levelY=[4,8,5,2,6,3][i];
+        box(10+i*2,-24-levelY,1,levelY,'#80f6df');
+      }
+      glow(c,-9,-8,20,'#ffad484f'); glow(c,13,-8,12,'#ff844877');
+      box(-22,1,13,9,dark); box(-21,-2,10,9,'#a8647d'); box(-19,-1,9,8,'#8bcae0');
+      disc(-15,3,3,'#345073'); box(-15,3,1,1,cream);
+      box(-22,4,13,5,'#945254'); box(-22,4,13,1,'#ffbd7c'); box(-18,6,5,1,cream);
+      lamp(-28,-4);
+      for (i=0;i<4;i++) {
+        box(8+i%2,8+i*2,8-i,1,i%2?'#de8881':'#ffbd75');
+        box(-6-i%2,10+i*2,5-i,1,'#65cfcf');
+      }
+    } else if (id==='garage') {
+      // 停车楼的开口、顶层围栏、斜坡内的小车。
+      glow(c,1,-14,38,'#578eea7d');
+      box(-20,-33,46,40,dark); box(-18,-30,43,36,'#272949');
+      for (i=0;i<4;i++) {
+        box(-19+13*i,-33,3,38,'#596692'); box(-19+13*i,-31,1,33,'#818bd2');
+        box(-19+13*i,-38,1,5,'#9999bf');
+        if (i<3) {
+          box(-15+13*i,-29,8,1,'#a8f2fa');
+          box(-15+13*i,-25,8,3,'#33446c');
+          box(-13+13*i,-25,4,1,'#648bcc');
+        }
+      }
+      box(-19,-38,40,1,'#9999bf');
+      for (i=0;i<2;i++) {
+        box(-21,-34+12*i,48,5,'#6b749e'); box(-21,-34+12*i,48,1,'#b1bdde');
+        box(-21,-30+12*i,48,1,shade);
+      }
+      box(-14,-17,33,22,dark); box(-12,-16,29,2,'#526097');
+      box(-8,-16,21,1,'#b4eeeb'); glow(c,2,-16,17,'#71dbff69');
+      box(-9,-9,23,11,'#526788'); box(-6,-12,18,10,'#87a9c2');
+      box(-5,-11,16,5,'#293655'); line(-4,-7,-1,-10,'#536b8a');
+      box(-10,-6,25,7,'#8294b0'); box(-9,-5,23,4,'#323b58');
+      box(-8,-4,4,2,cream); box(9,-4,4,2,cream);
+      box(-1,-3,7,2,'#6c7890'); box(0,-2,5,1,'#c2e5eb');
+      glow(c,-6,-3,7,'#febe5487'); glow(c,11,-3,7,'#febe5487');
+      // 入口 P 字灯牌、出口缴费机、平放的红白道闸。
+      box(-25,-29,3,35,shade); box(-24,-27,1,33,'#aabbd7');
+      box(-33,-32,19,22,dark); box(-32,-31,17,20,'#b9f2fc');
+      box(-31,-30,15,18,'#2954c6');
+      box(-28,-28,3,14,'#dbf9fa'); box(-25,-28,5,3,'#dbf9fa');
+      box(-21,-27,3,7,'#dbf9fa'); box(-25,-22,5,3,'#dbf9fa');
+      glow(c,-23,-21,12,'#67bdff55');
+      box(14,-11,15,20,dark); box(15,-10,13,18,'#e7803b');
+      box(15,-10,11,17,'#ffc04b'); box(14,-11,14,1,cream);
+      box(15,-8,13,7,dark);
+      for (i=0;i<3;i++) {
+        var digit=16+i*4;
+        box(digit,-7,1,i===1?5:3,'#ff7b69'); box(digit+2,-7,1,5,'#ff7b69');
+        if (i===1) { box(digit+1,-7,1,1,'#ff7b69'); box(digit+1,-3,1,1,'#ff7b69'); }
+        else box(digit+1,-5,1,1,'#ff7b69');
+      }
+      box(17,1,5,2,shade); box(22,4,3,1,cream);
+      box(-21,-5,7,14,dark); box(-20,-4,5,12,'#bd564f'); box(-20,-4,2,12,'#ff996d');
+      box(-20,-1,33,5,dark); box(-19,0,32,3,'#f6ddb6');
+      for (i=-19;i<11;i+=6) {
+        for (var stripe=0;stripe<3;stripe++) box(i+stripe,2-stripe,3,1,'#dd4148');
+      }
+      wall(-16,7,11,2,1/3,'#adb2d1'); wall(1,12,11,2,-1/3,'#adb2d1');
+    } else if (id==='fuel') {
+      // 远端便利店，雨棚下并排的两台油泵和路边价牌。
+      glow(c,6,-17,39,'#ff83506b');
+      box(2,-19,28,21,dark); box(3,-18,26,18,'#a05950');
+      box(3,-18,26,4,'#fa995b'); box(3,-17,26,1,cream);
+      for (i=0;i<5;i++) {
+        box(4+i*5,-12,4,10,'#fe963f'); box(4+i*5,-12,4,6,cream);
+        box(4+i*5,-10,4,1,'#f6c188'); box(5+i*5,-4,2,2,'#ae555a');
+      }
+      glow(c,22,-9,15,'#ffad4866');
+      for (i=-1;i<=1;i+=2) {
+        var pumpX=11*i;
+        box(pumpX-3,-25,7,33,'#636c89'); box(pumpX-3,-25,4,30,'#bfc5c8');
+        box(pumpX-2,-23,1,14,'#ffedc7'); box(pumpX-9,8,19,2,'#252f4b');
+        box(pumpX-8,7,17,2,'#a9a9b0'); box(pumpX-7,7,14,1,'#e6ded0');
+        line(pumpX-6,-8,pumpX-8,-6,dark); box(pumpX-8,-6,1,10,dark);
+        box(pumpX-7,4,3,1,dark); box(pumpX-5,-11,11,19,dark);
+        box(pumpX-4,-10,9,17,'#d65549'); box(pumpX-4,-10,9,8,'#f1e8cc');
+        box(pumpX-3,-9,7,4,'#343761'); box(pumpX-2,-8,4,1,'#90f5dc');
+        box(pumpX-4,-1,9,1,'#f48753'); box(pumpX-4,-2,1,9,'#ffa271');
+        box(pumpX-1,1,3,4,cream); box(pumpX,0,1,1,cream);
+        box(pumpX-3,10,8,1,'#ee7666'); box(pumpX-2,12,4,1,'#fc9d71');
+      }
+      // 顶棚边缘的灯带从前檐转至侧檐，荧光灯藏在顶棚下。
+      for (i=0;i<8;i++) box(-24+i,-31-Math.round(i/2),46,6,'#685366');
+      box(-24,-32,46,9,'#bb3445'); box(-24,-31,46,3,'#fa6547');
+      box(-24,-32,46,1,'#ffce8d'); box(-24,-27,46,2,cream);
+      wall(22,-32,9,9,-.5,'#903447'); wall(22,-32,9,1,-.5,'#f98859');
+      wall(22,-27,9,2,-.5,'#f29256');
+      box(-22,-23,43,2,'#735961');
+      for (i=0;i<3;i++) {
+        box(-19+15*i,-23,10,2,'#dcfcfe'); glow(c,-15+15*i,-22,11,'#c9f5fa6b');
+      }
+      box(-29,-32,4,38,dark); box(-28,-32,1,38,'#a6a4be');
+      box(-34,-38,14,24,dark); box(-33,-37,12,10,'#ee523b');
+      for (i=0;i<4;i++) box(-27-i,-36+i,i*2+1,1,cream);
+      disc(-27,-32,3,cream); box(-26,-32,1,2,'#ff9564');
+      for (i=0;i<3;i++) {
+        box(-32,-25+i*4,2,2,cream); box(-28,-25+i*4,6,2,i%2?'#82d5ce':'#fc8266');
+      }
+      glow(c,-28,-33,8,'#ff69386e');
+      for (i=0;i<6;i++) box(-5+i%3,8+2*i,9-i,1,i%2?'#b6d7dc':'#7e9bb5');
+      for (i=0;i<24;i++) {
+        var dropX=i*17%65-32, dropY=(i*23+i*i*5)%48-37;
+        line(dropX,dropY,dropX-1,dropY+3,'#c4e3ff66');
+      }
+    } else if (id==='duty') {
+      // 老警局的砖墙、午夜时钟和最后一间亮着灯的休息室。
+      glow(c,-2,-15,36,'#ee965a4d');
+      box(-23,-29,46,36,dark); box(-22,-27,44,32,'#8d5056');
+      wall(23,-29,6,37,-1/3,'#5b3b55');
+      box(-24,-30,47,3,'#bd8181'); box(-24,-30,47,1,'#efb488');
+      wall(23,-30,7,3,-1/3,'#846079');
+      for (i=0;i<26;i++) box(-21+(i*17)%40,-26+(i*9)%29,3,1,i%2?'#b36459':'#734652');
+      for (i=0;i<2;i++) {
+        var office=-19+i*27;
+        box(office,-24,12,10,dark); box(office+1,-23,10,8,'#45527c');
+        box(office+1,-23,9,4,'#7177a1'); box(office+5,-23,1,8,shade);
+        box(office,-20,12,1,shade); box(office-1,-14,14,1,'#ca867b');
+      }
+      box(-21,-11,41,15,dark); box(-20,-10,39,12,'#694054');
+      for (i=0;i<3;i++) {
+        box(-19+i*13,-9,11,10,i?'#fb9e47':'#4e6091');
+        box(-19+i*13,-9,11,6,i?cream:'#7893b1');
+        for (var blind=0;blind<3;blind++) box(-19+i*13,-9+blind*2,11,1,i?'#e4844b':'#474568');
+        box(-14+i*13,-9,1,10,'#915256');
+      }
+      box(-22,2,43,2,'#cf8674'); glow(c,7,-4,18,'#f9a33e68');
+      // 桌上的白瓷咖啡杯，窗边一摞交班日志。
+      box(0,-3,4,4,'#f5f2d9'); box(3,-2,3,1,'#f5f2d9'); box(5,-2,1,2,'#f5f2d9');
+      box(11,-2,6,3,'#435675'); box(10,-3,5,1,cream);
+      box(-7,-35,14,23,'#5f374c');
+      for (i=0;i<8;i++) {
+        box(-i-1,-41+i,i*2+2,1,'#a76355'); box(-i-2,-41+i,2,1,'#f6b98e');
+        box(i,-41+i,2,1,'#ce836d');
+      }
+      disc(0,-25,9,dark); disc(0,-25,8,'#e4a866'); disc(0,-25,7,'#3e3351');
+      disc(0,-25,6,cream);
+      for (i=-1;i<=1;i+=2) {
+        box(i*5,-25,1,1,'#855451'); box(0,-25+i*5,1,1,'#855451');
+      }
+      line(0,-25,0,-29,shade); line(0,-25,3,-23,shade); box(0,-25,1,1,'#ca5341');
+      box(-9,-15,18,3,'#714254'); box(-9,-15,18,1,'#d79570');
+      for (i=0;i<3;i++) {
+        box(-9-i,6+i*2,18+i*2,2,'#735672'); box(-9-i,6+i*2,18+i*2,1,'#ba9593');
+      }
+      tree(-26,9,26); tree(-20,11,10); lamp(24,-2);
+      for (i=0;i<3;i++) box(-6+i*2,13+i*2,10-i*2,1,i%2?'#ffb36f':'#b97871');
     } else if (coast) {
       glow(c,2,-8,38,'#5ed4d762');
       tree(-12,3,36); tree(-2,4,33); tree(5,4,34);
@@ -781,11 +969,13 @@
     // 把已知航线列清，禁止在缺站时将相邻地点直接连起来。
     var stops=Object.create(null);
     points.forEach(function (p) { stops[p.id]=p; });
-    var city=!!(stops.street || stops.lane || stops.shrine || stops.vista);
-    sea(c,w,h,small,portrait,city);
-    // 城市两列，海岸三列。地名与点击区域使用相同的缩放比例。
+    var night=!!(stops.records || stops.garage || stops.fuel || stops.duty);
+    var city=night || !!(stops.street || stops.lane || stops.shrine || stops.vista);
+    sea(c,w,h,small,portrait,city,night);
+    // 城市和夜班两列，海岸三列。地名与点击区域使用相同的缩放比例。
     var scale=city ? Math.min(2,h/290,w/235) : Math.min(1.55,h/350,w/315);
-    var routes=city ? [['street','lane'],['lane','shrine'],['shrine','vista']] :
+    var routes=night ? [['records','garage'],['garage','fuel'],['fuel','duty']] :
+      city ? [['street','lane'],['lane','shrine'],['shrine','vista']] :
       [['room','roof'],['room','flat'],['room','coast'],['coast','pier'],['coast','tide'],
         ['pier','beacon'],['pier','road'],['road','summit']];
     routes.forEach(function (pair) {
@@ -795,7 +985,7 @@
       c.beginPath(); c.moveTo(ax,ay);
       if (Math.abs(to.y-from.y)>.2) {
         // 竖向路线绕开岛下的地名，最右一列向海图外沿弯曲。
-        var bow=(from.id==='room' || from.id==='street' ? -1 : 1)*Math.min(w*(city ? .25 : .196),h*(city ? .29 : .24));
+        var bow=(from.x<.5 ? -1 : 1)*Math.min(w*(city ? .25 : .196),h*(city ? .29 : .24));
         c.bezierCurveTo(ax+bow,ay,bx+bow,by,bx,by);
       } else {
         c.quadraticCurveTo((ax+bx)/2,ay-Math.min(w*.13,h*.105),bx,by);
