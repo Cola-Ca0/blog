@@ -27,7 +27,7 @@ $afChannels = [
     ['night', 'Lunar Drift', '88.8'],
     ['morning', 'Sea Breeze', '96.0'],
 ];
-$afDusk = $afAsset('assets/images/afterglow-dusk.webp');
+$afDusk = $afAsset('assets/images/afterglow-host-dusk.webp');
 // 图集在网格中只取一次。先保留版面，临近视口时才把 picture 交给浏览器。
 $afThumb = static function (string $tile, bool $qctf = false) use ($afE, $afAsset): void {
     $name = 'assets/images/afterglow-' . ($qctf ? 'qctf' : 'covers');
@@ -95,6 +95,7 @@ require __DIR__ . '/reading-assets.php';
 <script defer src="<?= $afE($afAsset('js/afterglow-audio.js')) ?>"></script>
 <script defer src="<?= $afE($afAsset('js/afterglow-sky.js')) ?>"></script>
 <script defer src="<?= $afE($afAsset('js/afterglow.js')) ?>"></script>
+<script defer src="<?= $afE($afAsset('js/afterglow-explore.js')) ?>"></script>
 </head>
 <body class="af-home" id="top">
 <?php require __DIR__ . '/preloader.php'; require __DIR__ . '/background.php'; require __DIR__ . '/afterglow-art.php'; ?>
@@ -128,7 +129,7 @@ require __DIR__ . '/reading-assets.php';
   <section class="af-hero" aria-labelledby="af-name">
     <div class="af-scenery">
       <div class="af-frame">
-        <img id="af-landscape" width="2172" height="724" fetchpriority="high" alt="A girl in headphones watches the sun set from a rooftop radio station">
+        <img id="af-landscape" width="2172" height="724" fetchpriority="high" alt="Xiao Ke wears orange headphones and a daisy as she watches the sunset from the rooftop">
         <noscript><img width="2172" height="724" src="<?= $afE($afDusk) ?>" alt="Sunset at the rooftop radio station"></noscript>
         <script>
         // 主脚本未送达时仍保留可阅读的静态首页。
@@ -213,10 +214,16 @@ require __DIR__ . '/reading-assets.php';
     </div>
     <div class="af-presets" role="group" aria-label="Station presets">
       <?php foreach ($afChannels as $i => [$scene,$song,$frequency]): ?>
-      <button type="button" aria-pressed="<?= $i ? 'false' : 'true' ?>" data-channel="<?= $scene ?>" data-song="<?= $song ?>" data-fm="<?= $frequency ?>" data-cover="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.webp')) ?>" data-avif="<?= $afE($afAsset('assets/images/afterglow-' . $scene . '.avif')) ?>" title="<?= $song ?>" aria-label="<?= $song ?>"></button>
+      <button type="button" aria-pressed="<?= $i ? 'false' : 'true' ?>" data-channel="<?= $scene ?>" data-song="<?= $song ?>" data-fm="<?= $frequency ?>" data-cover="<?= $afE($afAsset('assets/images/afterglow-host-' . $scene . '.webp')) ?>" data-avif="<?= $afE($afAsset('assets/images/afterglow-host-' . $scene . '.avif')) ?>" title="<?= $song ?>" aria-label="<?= $song ?>"></button>
       <?php endforeach; ?>
       <button id="af-motion" hidden aria-label="Pause scenery motion" title="Pause scenery motion" aria-pressed="false"><?= $afIcon('pause') . $afIcon('play') ?></button>
       <button id="af-focus" title="View scenery (F)" aria-label="View scenery" aria-pressed="false"><?= $afIcon('scene') ?></button>
+      <button hidden id="af-explore" aria-haspopup="dialog" aria-label="探索 Another Side" title="探索 Another Side" type="button">
+        <svg viewBox="0 0 20 20" width="19" height="19" fill="currentColor" aria-hidden="true" shape-rendering="crispEdges">
+          <path fill-rule="evenodd" d="M6 1h8v1h2v2h2v2h1v8h-1v2h-2v2h-2v1H6v-1H4v-2H2v-2H1V6h1V4h2V2h2zm0 2v1H4v2H3v8h1v2h2v1h8v-1h2v-2h1V6h-1V4h-2V3z"/>
+          <path d="M15 5l-3 7-7 3 3-7zm-6 4v2h2V9z" fill-rule="evenodd"/>
+        </svg><span>Explore</span>
+      </button>
     </div>
   </section>
   <div class="af-wrap af-sections">
@@ -324,6 +331,7 @@ require __DIR__ . '/reading-assets.php';
   </div>
 </main>
 <dialog id="af-library" aria-labelledby="af-archive-title"></dialog>
+<?php require __DIR__ . '/afterglow-world.php'; ?>
 <?php if ($afTapes) require __DIR__ . '/afterglow-shelf.php'; ?>
 <footer class="af-wrap af-footer">
   <span>© <?= date('Y') ?> Cola_CaO · Cola's security blog</span>

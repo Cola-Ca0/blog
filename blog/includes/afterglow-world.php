@@ -1,0 +1,47 @@
+<?php
+// 入口只传递本站静态资源地址。探索、地图和电脑按首次使用加载。
+$awFiles = [
+    'style' => $cssV('afterglow-world.css'),
+    'world' => $afAsset('js/afterglow-world.js'),
+    'sky' => $afAsset('js/afterglow-weather.js'),
+    'chart' => $afAsset('js/afterglow-chart.js'),
+    'coast' => $afAsset('js/afterglow-coast.js'),
+    'crt' => $afAsset('js/afterglow-computer.js'),
+    'screen' => $cssV('afterglow-computer.css'),
+];
+?>
+<dialog id="af-world" lang="zh-CN" aria-labelledby="aw-place" data-files="<?= $afE(json_encode($awFiles)) ?>">
+  <div class="aw-pan">
+    <div class="aw-film">
+      <img class="aw-picture" alt="" draggable="false">
+      <canvas class="aw-weather" width="1086" height="362" aria-hidden="true"></canvas>
+      <canvas class="aw-detail" width="320" height="256" hidden aria-hidden="true"></canvas>
+      <div class="aw-points"></div>
+    </div>
+    <canvas class="aw-coast" hidden aria-hidden="true"></canvas>
+    <div class="aw-scope" hidden aria-hidden="true"><span></span></div>
+  </div>
+  <div class="aw-hud">
+    <header>
+      <div><small id="aw-air">AFTERGLOW</small><h2 id="aw-place">Another Side</h2></div>
+      <nav aria-label="探索">
+        <button data-act="map" aria-label="旅行地图" title="旅行地图 (M)"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg><span>地图</span><b id="aw-count"></b></button>
+        <button data-act="pause" aria-label="暂停动效" title="暂停动效"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
+        <button data-act="exit" aria-label="退出探索" title="退出探索 (Esc)" autofocus><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+      </nav>
+    </header>
+    <div class="aw-caption" role="status" aria-atomic="true"><strong></strong><p></p></div>
+    <div class="aw-controls"></div>
+  </div>
+  <div class="aw-overlay" hidden>
+    <section class="aw-book" hidden aria-label="旅行地图">
+      <header><div><small>AFTERGLOW / FIELD NOTES</small><h2>旅行地图</h2></div>
+        <span id="aw-progress"></span>
+        <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
+      </header>
+      <div class="aw-sea"><canvas aria-hidden="true"></canvas><div class="aw-stops"></div></div>
+      <footer><span></span><span>选择已发现的地点传送</span></footer>
+    </section>
+    <div class="aw-machine" hidden></div>
+  </div>
+</dialog>

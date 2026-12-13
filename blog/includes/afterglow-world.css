@@ -1,0 +1,116 @@
+/* Another Side. Keep the full-bleed illustration outside the blog's regular layout. */
+html:has(#af-world[open]) { overflow:hidden }
+html[data-scene="afterglow"] .af-home #af-world {
+  --ice:#d8eaf8; --soft:#98bcd8; --blue:#5ba0e0; --void:#081828;
+  --pad:clamp(18px,3.4vw,68px);
+  width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:none;
+  color:var(--ice); background:var(--void); font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif;
+  overflow:hidden; overscroll-behavior:none; user-select:none; isolation:isolate;
+  &::backdrop { background:var(--void) }
+  & :focus-visible { outline:2px solid var(--blue); outline-offset:3px }
+  & .aw-pan, & .aw-hud, & .aw-overlay, & .aw-scope, & .aw-coast { position:absolute; inset:0; overflow:hidden }
+  & .aw-pan { touch-action:none; cursor:grab; overflow:clip; background:linear-gradient(170deg,#151531,var(--void)) }
+  & .aw-pan:active { cursor:grabbing }
+  & .aw-film { position:absolute; top:50%; left:0; transform-origin:0 0; will-change:transform; height:100%; aspect-ratio:3 }
+  & .aw-film > *, & .aw-sea > * { width:100%; height:100%; position:absolute; inset:0 }
+  & .aw-film .aw-detail { pointer-events:none; width:7.37%; height:17.68%; transform:translate(-50%,-50%); image-rendering:pixelated }
+  & .aw-picture { pointer-events:none; transition:filter .45s }
+  &[data-place=roof] .aw-pan:has(.aw-scope:not([hidden])) .aw-picture { image-rendering:pixelated }
+  &[data-dim] .aw-picture { filter:brightness(.51) saturate(.78) }
+  & .aw-weather, & .aw-coast { image-rendering:pixelated; width:100%; height:100% }
+  & .aw-hud { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; pointer-events:none;
+    padding:calc(var(--pad) * .74) var(--pad) max(env(safe-area-inset-bottom),var(--pad));
+    background:linear-gradient(#090e20ba,transparent 19%,transparent 66%,#080f22b0 89%,#080f22ed) }
+  & :is(.aw-hud,.aw-book) header { display:flex; align-items:center; gap:16px; width:100%; margin-bottom:auto; justify-content:space-between }
+  & :is(.aw-hud,.aw-book) small { display:block; font:600 11px/1.4 var(--mono); letter-spacing:.17em }
+  & :is(.aw-hud,.aw-book) h2 { font:600 clamp(21px,2.15vw,36px)/1.4 'Segoe UI','Microsoft YaHei',sans-serif; margin:3px 0 0; color:inherit; letter-spacing:.05em }
+  & .aw-hud header, & .aw-caption { text-shadow:0 1px 6px #081828de }
+  & .aw-hud nav, & .aw-controls { display:flex; align-items:center; gap:9px; pointer-events:auto }
+  & :is(.aw-hud,.aw-book) button {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 15px; min-width:42px; min-height:42px;
+    background:#081828b8; color:var(--ice); border:1px solid #d8eaf84d; border-radius:50px; font:500 14px/1.35 'Segoe UI','Microsoft YaHei',sans-serif;
+    transition:background .15s,border-color .15s; touch-action:manipulation; white-space:nowrap }
+  & :is(.aw-hud,.aw-book) button:has(> svg:only-child) { padding:0 }
+  & .aw-controls button:has(> span) { padding-inline:14px }
+  & :is(.aw-hud,.aw-book) button:is(:hover,:focus-visible,[aria-pressed=true]) { background:#143557eb; border-color:var(--blue); color:var(--ice) }
+  & :is(.aw-hud,.aw-book) svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none }
+  & #aw-count { font:500 13px var(--mono) }
+  & .aw-caption { max-width:min(39vw,560px); min-height:64px; text-wrap:pretty }
+  & .aw-caption strong { font-size:17px; font-weight:600; letter-spacing:.05em }
+  & .aw-caption p { margin:4px 0 0; line-height:1.7; font-size:14px }
+  & .aw-controls { position:absolute; bottom:max(env(safe-area-inset-bottom),var(--pad)); right:var(--pad); flex-wrap:wrap; justify-content:end; max-width:54vw }
+  & .aw-points { pointer-events:none }
+  & .aw-points button { position:absolute; pointer-events:auto; width:48px; height:48px; padding:0; transform:translate(-50%,-50%); border-radius:50px; color:var(--ice) }
+  & .aw-points button::before, & .aw-points button::after { content:''; position:absolute; border-radius:50%; width:19px; height:19px; background:#08182863; border:1px solid #d8eaf89c }
+  & .aw-points button::after { width:7px; height:7px; background:var(--ice); box-shadow:0 0 8px #d8eaf8; border:none }
+  & .aw-points button[data-seen]:not(:hover,:focus-visible)::after { background:transparent; border:1px solid var(--ice); box-shadow:none }
+  & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
+  & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
+  & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  & .aw-scope { pointer-events:none; display:grid; place-items:center; background:radial-gradient(circle closest-side,#08182800 85%,#081828ec 92%) }
+  & .aw-scope span { width:min(87vw,87dvh); aspect-ratio:1; border-radius:50%; border:1px solid #d8eaf8ac; outline:6px double #08182888; display:grid; place-items:center }
+  & .aw-scope span::before, & .aw-scope span::after { content:''; position:absolute; background:#d8eaf8cc; width:52px; height:1px; box-shadow:0 1px #08182866 }
+  & .aw-scope span::after { transform:rotate(90deg) }
+  & .aw-overlay { display:grid; place-items:center; background:#050c1dcc; pointer-events:auto; padding:16px }
+  & .aw-book, & .aw-machine { width:min(940px,100%); height:min(700px,100%); min-height:0; min-width:0; overflow:hidden; border-radius:20px; border:1px solid #5ba0e05c; background:var(--void); box-shadow:0 0 44px #5ba0e018 }
+  & .aw-machine { width:min(850px,100%); height:min(570px,100%) }
+  & .aw-book { display:flex; flex-direction:column }
+  & .aw-book header { padding:19px 26px; border-bottom:1px solid #5ba0e04a }
+  & .aw-book small { color:var(--soft); font-size:10px }
+  & .aw-book h2 { font-size:23px }
+  & #aw-progress { margin-left:auto; font:500 15px var(--mono) }
+  & .aw-sea { position:relative; flex:1; min-height:0; overflow:hidden }
+  & .aw-stops button { position:absolute; transform:translate(-50%,-50%); margin-top:61px; border-radius:50px; background:#081828ef; font-size:14px; padding:0 16px; min-height:34px }
+  & .aw-stops button::before { content:''; position:absolute; bottom:100%; width:100%; height:115px }
+  & .aw-stops [aria-current] { border-color:var(--blue); background:#163e60 }
+  & .aw-stops [aria-current]::after { content:'在此'; color:var(--soft); font-size:11px }
+  & .aw-book footer { padding:15px 26px; font:13px/1.5 var(--mono); color:var(--soft); border-top:1px solid #5ba0e04a; display:flex; justify-content:space-between }
+  @media (max-width:980px) {
+    & .aw-controls { position:static; justify-content:start; max-width:100%; margin-top:16px; gap:7px }
+    & .aw-caption { max-width:100% }
+    & .aw-hud { background:linear-gradient(#081325d9,transparent 18%,transparent 61%,#080f22ec 96%) }
+    & .aw-controls button { font-size:13px; padding:0 12px; min-width:40px; min-height:40px; gap:5px }
+  }
+  @media (max-width:600px) {
+    & .aw-hud { padding-top:max(20px,env(safe-area-inset-top)); padding-bottom:max(23px,env(safe-area-inset-bottom)) }
+    & .aw-hud header { gap:4px }
+    & .aw-hud nav { gap:5px }
+    & .aw-hud nav button { font-size:13px; padding:0 11px; min-width:38px; min-height:38px }
+    & .aw-hud small { font-size:9px; letter-spacing:.1em }
+    & .aw-hud nav button span { display:none }
+    & .aw-caption strong { font-size:16px }
+    & .aw-caption p { font-size:13px }
+    & .aw-controls { width:100%; flex-wrap:nowrap; gap:5px; justify-content:space-between }
+    & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
+    &[data-place=roof] .aw-controls button:has(> span) svg { display:none }
+    & .aw-overlay { padding:9px }
+    & .aw-book header { padding:16px; gap:9px }
+    & .aw-book footer { font-size:11px; padding:14px }
+    & .aw-book small { font-size:9px }
+    & #aw-progress { font-size:13px }
+    & .aw-stops button { margin-top:50px; font-size:13px; padding:0 12px }
+  }
+  @media (max-width:379px) {
+    & .aw-controls button:has(> span) { padding-inline:6px; font-size:12px }
+    & .aw-controls button:has(> span) svg { display:none }
+    & .aw-hud nav button { padding-inline:9px }
+  }
+  @media (max-height:540px) and (orientation:landscape) {
+    & .aw-hud { padding:12px 18px; background:linear-gradient(#081325c9,transparent 20%,transparent 65%,#081325ec) }
+    & .aw-hud h2 { font-size:18px }
+    & .aw-caption { max-width:43%; min-height:0 }
+    & .aw-caption strong, & .aw-caption p { font-size:12px; line-height:1.35; margin:0 }
+    & .aw-controls { position:absolute; bottom:10px; right:16px; max-width:53%; justify-content:end; gap:5px }
+    & .aw-controls button { font-size:12px; padding:0 9px; min-height:34px; gap:3px }
+    & .aw-controls button:has(> span) { padding-inline:10px }
+    & .aw-controls button:has(> span) svg { display:none }
+    & .aw-book { overflow:auto }
+    & .aw-book header { padding:6px 16px }
+    & .aw-book h2 { font-size:17px }
+    & .aw-book small, & .aw-book footer { display:none }
+    & .aw-sea { min-height:225px }
+    & .aw-stops button { margin-top:35px; min-height:28px; font-size:12px }
+    & .aw-stops button::before { height:70px }
+  }
+  @media (prefers-reduced-motion:reduce) { & * { transition:none!important; animation:none!important } }
+}

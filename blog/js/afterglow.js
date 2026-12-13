@@ -81,8 +81,8 @@
   }
   var descriptions = [
     landscape.alt,
-    'A crescent moon above the rooftop, with the Milky Way over the city',
-    'Gulls glide above the ocean in the morning light',
+    'A blue-haired night host with a tiny whale on her headphones under the Milky Way',
+    'The silver-haired dragon host watches gulls glide over the morning sea',
     'A shark plush rests on a CRT beside a tiny violin, a flower and a photo of the sea'
   ];
 
@@ -332,7 +332,11 @@
     ? {station:query.get('station'), tape:query.get('tape')} : recall('mode')) || {};
   var stations = {dusk:0,night:1,morning:2,sideb:'b',late:'late'};
   if (Object.prototype.hasOwnProperty.call(stations,mode.station)) tune(stations[mode.station]);
-  else if (!mode.tape && Number(clock.textContent.slice(0,2)) < 5) tune('late',true);
+  else if (!mode.tape) {
+    // 杭州时间只决定初次值班，手动选台、磁带和分享链接优先。
+    var hour = Number(clock.textContent.slice(0,2));
+    tune(hour < 5 ? 'late' : hour < 12 ? stations.morning : hour < 19 ? stations.dusk : stations.night,true);
+  }
   if (mix) {
     Array.from(tapes.options).forEach(function (o) {
       var value = recall('tape-' + o.value);

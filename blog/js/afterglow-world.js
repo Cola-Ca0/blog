@@ -1,0 +1,464 @@
+/* Another Side · the station stays tuned behind this dialog. */
+(function () {
+  'use strict';
+  var places = {
+    roof: ['电台天台','ROOFTOP FM',.28,.28,.29,.18],
+    room: ['雨夜房间','SIDE B',.32,.7,.34,.73],
+    coast:['汐见站','SHIOMI',.73,.52,.72,.43]
+  };
+  var skies = {dusk:'黄昏',night:'夜晚',morning:'清晨'};
+  var forecasts = {calm:'晴空',lantern:'天灯',meteor:'流星雨',aurora:'极光',rain:'阵雨'};
+  var icons = {
+    room:'M3 10l9-7 9 7v11H3zM9 21v-8h6v8',
+    sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 0-10 0 5 5 0 0 0 10 0',
+    cloud:'M5 19a4 4 0 0 1 0-8 6.5 6.5 0 0 1 13-1 4.5 4.5 0 0 1 0 9Z',
+    scope:'M3 10l16-7 3 8-17 4zm9 4-4 7m5-7 4 7M14 6l2 6',
+    roof:'M3 19h18M5 15h14M7 15l5-13 5 13M10 10l5 4m-1-4-5 4',
+    screen:'M2 4h20v13H2zM8 21h8m-4-4v4M7 8l3 2-3 2m6 0h3',
+    left:'M20 12H4l7-7m-7 7 7 7',right:'M4 12h16l-7-7m7 7-7 7',
+    pin:'M12 2v4m0 12v4M2 12h4m12 0h4M19 12a7 7 0 1 0-14 0 7 7 0 0 0 14 0',
+    train:'M5 15V6q0-4 7-4t7 4v9q0 3-3 3H8q-3 0-3-3zm0-4h14M8 14h1m6 0h1M9 18l-3 4m9-4 3 4',
+    lens:'M16 16l5 5M18 10a7.5 7.5 0 1 0-15 0 7.5 7.5 0 0 0 15 0'
+  };
+  function next(obj, key) {
+    var keys = Object.keys(obj);
+    return keys[(keys.indexOf(key)+1)%keys.length];
+  }
+  function clamp(v,a,b) { return Math.min(b,Math.max(a,v)); }
+  function create(world, load) {
+    var $ = function (s) { return world.querySelector(s); };
+    var hud = $('.aw-hud'), pan = $('.aw-pan'), film = $('.aw-film'), picture = $('.aw-picture');
+    var weather = $('.aw-weather'), points = $('.aw-points'), controls = $('.aw-controls');
+    var overlay = $('.aw-overlay'), book = $('.aw-book'), machine = $('.aw-machine'), shore = $('.aw-coast');
+    var scope = $('.aw-scope'), detail = $('.aw-detail'), pause = $('[data-act=pause]'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    var key = window.BLOG_BASE + ':afterglow:world:v1', discoveries = new Set(), durable = true;
+    var place, sky, air, active, coast, clean, lastFocus, serial = 0, loading = false;
+    var tick = 0, last = 0, timer = 0, paused = false, darkAt = null, seed = Math.floor(Math.random()*9999);
+    var view = {x:.71,y:.5}, drag, lens = -1, width, height, filmWidth, filmHeight;
+    var scenes = [], current = -1;
+    function read() {
+      try {
+        var stored = JSON.parse(localStorage.getItem(key));
+        if (Array.isArray(stored)) stored.forEach(function (id) {
+          if (typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)) discoveries.add(id);
+        });
+      } catch (_) { /* A damaged entry can be replaced on the next discovery. */ }
+    }
+    function has(id) { return discoveries.has(id); }
+    function count() {
+      var names = Object.keys(places);
+      return names.filter(has).length+'/'+names.length;
+    }
+    function found(id) {
+      if (has(id)) return;
+      read();
+      discoveries.add(id);
+      try { localStorage.setItem(key,JSON.stringify(Array.from(discoveries))); }
+      catch (_) { durable = false; }
+      $('#aw-count').textContent = count();
+    }
+    read();
+    window.addEventListener('storage',function (e) {
+      if (e.key !== key) return;
+      read();
+      $('#aw-count').textContent = count();
+      if (world.open && active==='map') map();
+    });
+    function caption(title, description) {
+      $('.aw-caption strong').textContent = title;
+      $('.aw-caption p').textContent = description;
+    }
+    function label() {
+      $('#aw-air').textContent = places[place][1] + (place==='roof' ? ' / '+skies[sky] : '');
+      $('#aw-place').textContent = lens>=0 ? '望远镜' : places[place][0];
+      $('#aw-count').textContent = count();
+    }
+    function button(parent,title,fn) {
+      var el = document.createElement('button');
+      el.type = 'button'; el.textContent = title; el.onclick = fn;
+      parent.appendChild(el); return el;
+    }
+    function tool(name,title,fn,hint) {
+      var el = button(controls,'',fn);
+      if (title) {
+        var text = document.createElement('span');
+        text.textContent = title; el.appendChild(text);
+      }
+      el.setAttribute('aria-label',hint||title);
+      el.title = hint||title;
+      el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>');
+      return el;
+    }
+    function still() { return paused || reduced.matches; }
+    function applyMotion() {
+      pause.hidden = reduced.matches;
+      pause.title = paused ? '继续动效' : '暂停动效';
+      pause.setAttribute('aria-label',pause.title);
+      pause.querySelector('path').setAttribute('d',paused ? 'M6 4l13 8-13 8z':'M8 5v14m8-14v14');
+      refresh();
+    }
+    function projection() {
+      if (place==='coast' || !place) return;
+      var zoom = lens>=0 ? 4.6 : 1;
+      filmHeight = Math.max(width/3,Math.min(height,Math.max(width*.67,height*.78))) * zoom;
+      filmWidth = filmHeight * 3;
+      film.style.height = filmHeight+'px';
+      film.style.width = filmWidth+'px';
+      var top = lens>=0 ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.45;
+      var left = clamp(width/2-view.x*filmWidth,width-filmWidth,0);
+      film.style.transform = 'translate3d('+left+'px,'+(top-height/2)+'px,0)';
+    }
+    function draw() {
+      if (!place || !world.open) return;
+      if (coast) { coast.draw(tick,still()); return; }
+      var age=darkAt===null ? -1 : still()?4:tick-darkAt;
+      window.afWeather(weather,place==='room'?'sideb':sky,air,tick,seed,age,picture);
+    }
+    function frame() {
+      var now = performance.now();
+      tick += Math.min(.09,(now-last)/1000);
+      last = now;
+      draw();
+      timer = setTimeout(frame,coast ? 34 : 58);
+    }
+    function refresh() {
+      clearTimeout(timer);
+      if (!world.open || document.hidden || active || !place) return;
+      projection(); draw();
+      if (!still()) { last = performance.now(); timer = setTimeout(frame,45); }
+    }
+    function resize() {
+      if (!world.open) return;
+      width = pan.clientWidth; height = pan.clientHeight;
+      if (coast) coast.resize();
+      if (active==='map') paintChart();
+      refresh();
+    }
+    new ResizeObserver(resize).observe(pan);
+    document.addEventListener('visibilitychange',refresh);
+    reduced.addEventListener('change',applyMotion);
+    pause.onclick = function () { paused=!paused; applyMotion(); };
+    function loadScene(target, time) {
+      if (loading || active) return;
+      var seq = ++serial, img = new Image(), source, channel;
+      loading = true;
+      world.setAttribute('aria-busy','true');
+      if (target!=='coast') {
+        channel = document.querySelector('[data-channel="'+(target==='room'?'sideb':time)+'"]');
+        source = channel.dataset.avif;
+        img.src = source;
+      }
+      if (!place) caption('正在调频','等远处的灯亮起来。');
+      var arrival = target==='coast' ? load('coast') : img.decode().catch(function () {
+        if (seq!==serial) return;
+        source=channel.dataset.cover;
+        img.src=source;
+        return img.decode();
+      });
+      arrival.then(function () {
+        if (seq!==serial) return;
+        if (coast) coast.dispose();
+        coast = null; lens = -1; current = -1; darkAt = null;
+        place = target;
+        if (target==='roof') sky = time;
+        world.dataset.place = target;
+        world.removeAttribute('data-dim');
+        detail.hidden = scope.hidden = true; points.hidden=false; shore.hidden = target!=='coast'; film.hidden = !shore.hidden;
+        drag = null;
+        view = {x:target==='room' ? .67 : (width<650 ? .754 : .70),y:.5};
+        air = sky==='morning' ? 'calm' : sky==='night' ? 'meteor' : 'lantern';
+        if (target==='coast') {
+          coast = window.afCoast(shore,{caption:caption,found:found,has:has,draw:draw,still:still});
+        } else picture.src=source;
+        label();
+        setup();
+        found(target); resize();
+      }).catch(function () {
+        if (seq!==serial) return;
+        caption('信号中断','画面没有加载成功，可以再试一次。');
+        if (!place) { controls.replaceChildren(); tool('right','重试',function () { loadScene(target,time); }); }
+      }).finally(function () {
+        if (seq===serial) { loading = false; world.removeAttribute('aria-busy'); }
+      });
+    }
+    function setup() {
+      points.replaceChildren(); controls.replaceChildren(); scenes = [];
+      if (place==='coast') {
+        tool('left','',function () { coast.step(-1); },'向左走');
+        tool('right','',function () { coast.step(1); },'向右走');
+        tool('lens','看看',function () { coast.inspect(); });
+        tool('train','等车',function () { coast.train(); });
+        tool('room','回家',room);
+        return;
+      }
+      if (place==='roof') {
+        var host = {morning:'龙娘',dusk:'小克',night:'大肥鱼'}[sky];
+        caption(host+'正在值班','拖动看风景，点一下耳机和她打个招呼。');
+        point('host-'+sky,host+'的耳机',.779,.45,function () {
+          if (sky==='night') {
+            found('b01'); found('j03');
+            caption('大肥鱼','“服务器繁忙，请稍后再……欸？你带了夜宵吗？”');
+          } else if (sky==='dusk') {
+            found('b02'); found('j04');
+            caption('小克的待办清单','修好天线，整理磁带，给鱼煮饭，提醒自己准时下班。最后一项又没打勾。');
+          } else {
+            found('b03'); found('j06');
+            caption('龙娘','“听海风收一枚 Token。看在你起这么早的份上，今天记我账上。”');
+          }
+        });
+        point('radio','收音机',.893,.718,room);
+        point('look','海湾',.54,.63,function () { lensAt(0); });
+        point('tower','铁塔',.648,.49,function () {
+          if (sky==='night') {
+            darkAt=darkAt===null ? tick : null;
+            air='calm'; climate.lastChild.textContent=forecasts[air];
+            found('l12'); view.x=.56; projection(); draw();
+            caption(darkAt===null?'灯亮了':'凌晨停电',darkAt===null?'天台又有了熟悉的嗡嗡声。':'街区的灯一盏盏熄灭。再碰一下铁塔，城市就会醒过来。');
+          } else caption('塔尖的灯','· · ·　·　· —　　/　　海。夜里再来一次，试着碰一碰这盏灯。');
+        });
+        point('tin','易拉罐',.964,.784,function () {
+          caption('拉环下面','“喝完记得带走。” 贴纸底下压着一张去汐见的旧车票。');
+        });
+        tool('sun',skies[sky],function () { loadScene('roof',next(skies,sky)); },'切换时段');
+        var climate = tool('cloud',forecasts[air],function () {
+          air = next(forecasts,air);
+          darkAt=null;
+          climate.lastChild.textContent = forecasts[air];
+          var texts = {calm:'山脊重新露出来了。',lantern:'一点，两点。整座港口把愿望交给了风。',meteor:'有人在海的那边，也抬头了吗？',aurora:'绿色的光从屋顶上方流过。',rain:'雨点打在天线的金属外壳上。'};
+          view.x=.56; projection();
+          caption(forecasts[air],texts[air]); draw();
+        },'切换天气');
+        tool('scope','望远镜',function () { lensAt(0); });
+        tool('room','回房间',room);
+      } else {
+        caption('窗外还在下雨','电脑旁贴着一张海边的照片。拖动画面，点一下发光的地方。');
+        point('shark','鲨鱼玩偶',.686,.217,function () { caption('一只鲨鱼','肚子上缝着小小的“A”。它替我看着这台电脑，已经很久了。'); });
+        point('screen','老式电脑',.661,.49,computer);
+        point('lamp','台灯',.45,.388,function () {
+          var off = world.toggleAttribute('data-dim');
+          caption(off?'熄灯':'开灯',off?'窗外的霓虹把天花板染成了紫色。':'灯罩还是暖的。');
+        });
+        point('postcard','海边照片',.748,.486,beach);
+        point('polaroid','天台合影',.515,.316,roof);
+        point('bear','提琴小熊',.49,.704,function () { caption('小熊的琴谱','有一小节只写着休止符，旁边批了四个字，留给雨声。'); });
+        point('journal','旅行手记',.555,.861,function () {
+          found('g27'); caption('手记 · 最后一页',has('coast')?'车票已经贴好。下次带一条小鱼给站长。':'“别在站台上睡着了。” 下面夹着一根蓝色的猫毛。');
+        });
+        point('phones','耳机',.837,.765,function () { caption('耳机里夹着张纸条','“午夜，试着拨一下电台上的时钟。”'); });
+        point('memo','机箱旁的便签',.752,.617,function () { found('g28'); caption('Present Day, Present Time','一行字透过褪色的胶带显出来。电脑屏幕上的光标还在等你。'); });
+        point('window','雨窗',.883,.39,function () { caption('玻璃上的字',has('crt-letter')?'好久不见。':'雨水顺着一道指痕往下流。像有人在窗外写过字。'); });
+        tool('roof','天台',roof);
+        tool('screen','电脑',computer);
+        tool('train','看照片',beach);
+      }
+      tool('pin','',function () { cycle(1); },'下一个物件');
+    }
+    function roof() { loadScene('roof',sky); }
+    function room() { loadScene('room'); }
+    function beach() { loadScene('coast'); }
+    function point(id,name,x,y,fn) {
+      var key = 'object-'+id;
+      var el = button(points,'',function () {
+        if (loading) return;
+        found(key); el.setAttribute('data-seen','');
+        fn();
+      });
+      var span = document.createElement('span');
+      span.textContent = name;
+      el.appendChild(span);
+      el.setAttribute('aria-label',name);
+      el.style.left = x*100+'%'; el.style.top = y*100+'%';
+      if (has(key)) el.setAttribute('data-seen','');
+      var item = {x:x,el:el};
+      scenes.push(item); scenes.sort(function (a,b) { return a.x-b.x; });
+      el.onfocus = function () {
+        current = scenes.indexOf(item);
+        var b = el.getBoundingClientRect();
+        if (b.left<12 || b.right>width-12) { view.x=x; projection(); }
+      };
+    }
+    function cycle(n) {
+      if (!scenes.length) return;
+      if (current<0 && n<0) current = 0;
+      current = (scenes.length+current+n)%scenes.length;
+      var obj = scenes[current];
+      view.x=obj.x; projection();
+      obj.el.focus({preventScroll:true});
+      caption(obj.el.getAttribute('aria-label'),'再点一下亮点，或按 Enter 查看。');
+    }
+    var targets = [
+      [.551,.65,'远方的港口','灯一盏接一盏地亮起来。远山脚下，也有人在过节。'],
+      [.469,.777,'对面的窗','窗边那个人，好像也在看你。'],
+      [.648,.47,'广播铁塔','塔下的海湾里，末班车沿着水面往东开。']
+    ];
+    var watching;
+    function lensAt(n) {
+      lens=n;
+      if (lens===1) {
+        watching=!has('m01'); found('m01');
+      }
+      found('k12');
+      scope.hidden=false;
+      points.hidden=true;
+      controls.replaceChildren();
+      var item=targets[n];
+      detail.hidden=n>1;
+      if (!detail.hidden) {
+        detail.style.left=item[0]*100+'%'; detail.style.top=item[1]*100+'%';
+        window.afDistance(detail,n,sky,watching);
+      }
+      caption(item[2],n===1 && !watching ? '灯灭了，窗前已经没有人了。' : item[3]);
+      view={x:item[0],y:item[1]};
+      tool('left','',function () { lensAt((n+2)%3); },'上一处');
+      tool('right','',function () { lensAt((n+1)%3); },'下一处');
+      tool('scope','收起',leaveLens);
+      label(); refresh();
+    }
+    function leaveLens() {
+      detail.hidden=scope.hidden=true; points.hidden=false;
+      view={x:width<650 ? .754 : .70,y:.5}; lens=-1;
+      label(); setup(); refresh();
+    }
+    function paintChart() {
+      if (active!=='map') return;
+      var canvas=$('.aw-sea canvas'), mobile=canvas.clientWidth<520;
+      var markers=Object.keys(places).filter(has).map(function (id) {
+        var rule=places[id], k=mobile?4:2;
+        var el=$('[data-stop="'+id+'"]');
+        el.style.left=rule[k]*100+'%'; el.style.top=rule[k+1]*100+'%';
+        return {id:id,active:id===place,x:rule[k],y:rule[k+1]};
+      });
+      if (window.afChart) window.afChart(canvas,markers);
+    }
+    function layer(type) {
+      if (!active) lastFocus=document.activeElement;
+      active=type; overlay.hidden=false;
+      hud.inert=pan.inert=true;
+      machine.hidden=type!=='computer'; book.hidden=type!=='map';
+      refresh();
+    }
+    function back() {
+      if (clean) { clean(); clean=null; }
+      overlay.hidden=book.hidden=machine.hidden=true;
+      hud.inert=pan.inert=false;
+      active=null;
+      if (world.open) {
+        if (lastFocus && lastFocus.isConnected) lastFocus.focus({preventScroll:true});
+        refresh();
+      }
+    }
+    function map() {
+      if (!place || loading) return;
+      layer('map');
+      var stops=$('.aw-stops');
+      stops.replaceChildren();
+      $('#aw-progress').textContent='已发现 '+count();
+      $('.aw-book footer span').textContent=durable?'本地存档':'仅本次访问';
+      Object.keys(places).filter(has).forEach(function (id) {
+        var el=button(stops,places[id][0],function () {
+          back();
+          if (id!==place) {
+            if (lens>=0) leaveLens();
+            loadScene(id,sky);
+          }
+        });
+        el.dataset.stop=id;
+        if (id===place) el.setAttribute('aria-current','location');
+      });
+      $('[data-act=back]').focus({preventScroll:true});
+      // Positions are useful even if the illustration module can't be loaded.
+      paintChart();
+      if (!window.afChart) load('chart').then(paintChart).catch(function () {
+        $('.aw-book footer span').textContent='地图插画未载入';
+      });
+    }
+    function computer() {
+      if (loading || active) return;
+      var seq=++serial;
+      loading=true;
+      caption('开机中','显像管发出轻轻的一声响。');
+      Promise.all(['crt','screen'].map(load)).then(function () {
+        if (seq!==serial) return;
+        layer('computer'); found('g06');
+        clean=window.afComputer(machine,{has:has,found:found,close:function () {
+          back(); caption('屏幕暗下来了','机箱的风扇停了。现在只剩雨声。');
+        }});
+      }).catch(function () {
+        if (seq!==serial) return;
+        if (active) back();
+        caption('没能开机','稍后再点一次电脑试试。');
+      }).finally(function () { if (seq===serial) loading=false; });
+    }
+    $('[data-act=back]').onclick=back;
+    $('[data-act=map]').onclick=map;
+    $('[data-act=exit]').onclick=function () { world.close(); };
+    overlay.onclick=function (e) { if (e.target===overlay) back(); };
+    function leave() {
+      if (active) back();
+      else if (lens>=0) leaveLens();
+      else world.close();
+    }
+    world.oncancel=function (e) { e.preventDefault(); leave(); };
+    // Switching scenes replaces the clicked control. Keys still work before the next focus event.
+    document.addEventListener('keydown',function (e) {
+      if (!world.open || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || active==='computer' || loading) return;
+      var k=e.key.toLowerCase();
+      // Consecutive native dialog cancel events can become non-cancelable.
+      if (k==='escape') { e.preventDefault(); if (!e.repeat) leave(); return; }
+      if (k==='m' && !e.repeat) { if (active) back(); else map(); return; }
+      if (active) return;
+      var dir=k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0;
+      if (dir) {
+        e.preventDefault();
+        if (coast) coast.step(dir,e.repeat);
+        else if (lens>=0) lensAt((lens+dir+3)%3);
+        else cycle(dir);
+      } else if (coast && (k==='e'||k==='w'||k==='arrowup')) coast.inspect();
+    });
+    pan.onpointerdown=function (e) {
+      if (!e.isPrimary || e.button!==0 || e.target.closest('button') || !place) return;
+      drag={x:e.clientX,y:e.clientY,base:view.x,baseY:view.y};
+      pan.setPointerCapture(e.pointerId);
+    };
+    pan.onpointermove=function (e) {
+      if (!drag || !e.isPrimary || coast) return;
+      var min=Math.min(.5,width/(filmWidth*2));
+      view.x=clamp(drag.base+(drag.x-e.clientX)/filmWidth,min,1-min);
+      if (lens>=0) view.y=clamp(drag.baseY+(drag.y-e.clientY)/filmHeight,0,1);
+      projection();
+    };
+    pan.onpointerup=function (e) {
+      if (!drag || !e.isPrimary) return;
+      if (coast) {
+        if (Math.abs(e.clientX-drag.x)>40) coast.step(e.clientX<drag.x?1:-1);
+        else coast.walk(e.clientX/width);
+      }
+      drag=null;
+    };
+    pan.onpointercancel=function () { drag=null; };
+    world.onclose=function () {
+      serial++; loading=false; clearTimeout(timer);
+      if (active) back();
+      if (coast) coast.dispose();
+      place=coast=drag=null;
+      controls.replaceChildren(); points.replaceChildren(); points.hidden=false;
+      picture.removeAttribute('src');
+      var pen=weather.getContext('2d');
+      if (pen) pen.clearRect(0,0,1086,362);
+      delete world.dataset.place; detail.hidden=scope.hidden=shore.hidden=true;
+      document.getElementById('af-explore').focus({preventScroll:true});
+    };
+    return function () {
+      var ch=document.body.dataset.station;
+      sky=Object.hasOwn(skies,ch)?ch:'dusk';
+      paused=document.getElementById('af-motion').getAttribute('aria-pressed')==='true';
+      world.showModal(); resize(); applyMotion();
+      loadScene(ch==='sideb'?'room':'roof',sky);
+    };
+  }
+  var start;
+  window.afExplore=function (world, load) {
+    if (!start) start=create(world,load);
+    start();
+  };
+}());
