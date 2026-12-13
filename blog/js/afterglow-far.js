@@ -1,0 +1,302 @@
+/* Distant shores. All positions share the 1200 × 471 panorama projection. */
+(function () {
+  'use strict';
+  var sin=Math.sin, pi=Math.PI;
+  function glow(c,x,y,r,col,alpha) {
+    var light=c.createRadialGradient(x,y,0,x,y,r);
+    light.addColorStop(0,col);
+    light.addColorStop(1,col+'00');
+    c.save();
+    c.globalCompositeOperation='screen'; c.globalAlpha=alpha;
+    c.fillStyle=light; c.fillRect(x-r,y-r,r*2,r*2);
+    c.restore();
+  }
+  function stars(c,t) {
+    c.save(); c.fillStyle='#bde7fa';
+    for (var i=0;i<60;i++) {
+      c.globalAlpha=.4+.37*sin(i*5+t*(.44+i%4*.55));
+      c.fillRect(219+i*331%811,4+i*61%70,1.2,1.2);
+    }
+    c.restore();
+  }
+  function shimmer(c,t,x,y,w,h,color) {
+    c.save(); c.fillStyle=color;
+    for (var i=0;i<52;i++) {
+      var phase=t*(1.2+(i%7)*.19)+3*i;
+      c.globalAlpha=.17+.16*sin(phase);
+      c.fillRect(x+(i*173%w)+sin(phase)*2,y+(i*19%h),2+(i%7),.85);
+    }
+    c.restore();
+  }
+  // Build each fold once. Only the thin slices of the two silk curtains drift.
+  function curtain(color) {
+    var sheet=document.createElement('canvas');
+    sheet.width=920; sheet.height=106;
+    var pen=sheet.getContext('2d'), hue=pen.createLinearGradient(0,0,0,106);
+    hue.addColorStop(0,'#9161db00'); hue.addColorStop(.29,'#9771dc28');
+    hue.addColorStop(.82,color+'71'); hue.addColorStop(.955,color+'bf'); hue.addColorStop(1,color+'00');
+    pen.fillStyle=hue;
+    for (var i=0;i<920;i++) {
+      pen.globalAlpha=(.65+.18*sin(i*.12)+.12*sin(i*.35)+.05*sin(i*2.43))*sin(pi*i/920);
+      pen.fillRect(i,0,1,106);
+    }
+    return sheet;
+  }
+  function aurora(c,sheets,t,mix) {
+    if (!sheets.length) sheets.push(curtain('#51a4d8'),curtain('#53f8b0'));
+    c.save(); c.globalCompositeOperation='screen';
+    sheets.forEach(function (sheet,i) {
+      for (var x=0;x<920;x+=2) {
+        var wave=t*.18+i*2+x*.014, ripple=sin(wave*.7)+.39*sin(x*.047+t*.23);
+        var y=52+12*i+16*sin(wave*.6)+7*ripple+8*sin(x*.004+wave*.35)+6*sin(x*.028+wave*.5);
+        var h=87+20*sin(wave*.72);
+        c.globalAlpha=mix*(i?.86:.64)*(.78+.21*sin(wave*.55));
+        c.drawImage(sheet,x,0,2,106,147+x+15*ripple,y-h,2.4,h);
+      }
+    });
+    c.restore();
+    shimmer(c,t,669,222,96,41,'#72f8c3');
+  }
+  function snow(c,t) {
+    c.save(); c.fillStyle='#d5edfd';
+    for (var i=0;i<248;i++) {
+      var depth=.25+((i*67)%101)/101, size=depth*depth*1.52;
+      var y=(t*(9+depth*16)+i*137.39)%486;
+      var x=(i*179.23+t*10*depth+13*sin(t*.7+i*4)+17)%1210;
+      c.globalAlpha=.28+.26*depth+.12*sin(i+t);
+      c.fillRect(x,y,size+.42,size);
+    }
+    c.restore();
+  }
+  function tracks(c,t) {
+    c.save();
+    for (var i=0;i<11;i++) {
+      var amount=Math.min(1,(t-.28*i)*3,(15-t)*.5);
+      if (amount<=0) continue;
+      var k=i/11;
+      c.save(); c.globalAlpha=amount*.62;
+      c.translate(755+k*177+sin(k*6)*13,462-k*98+5*(i%2));
+      c.rotate(1.05); c.scale(1-k*.51,1.15-k*.46);
+      c.fillStyle='#4d4560'; c.beginPath(); c.ellipse(0,0,3,4,0,0,2*pi); c.fill();
+      for (var j=-1;j<=1;j++) c.fillRect(j*2.6-1,-7+Math.abs(j)*1.7,2,2.3);
+      c.fillStyle='#f5d5ba'; c.fillRect(-2,4,4,1);
+      c.restore();
+    }
+    c.restore();
+  }
+  function chimney(c,t) {
+    for (var i=0;i<14;i++) {
+      var a=(i/14+t*.18)%1;
+      glow(c,1116-66*a*a+sin(t+i)*1.2,24-a*32,7+a*17,'#b8bcde',.09*(1-a));
+    }
+  }
+  var skyAtDoor=false;
+  function northern(c,api) {
+    var sheets=[], arrival=api.clock(), returning=api.from==='cabin';
+    var start=arrival, lit=returning && skyAtDoor, prints=Math.random()<.45 || !api.has('narvik');
+    function door() { skyAtDoor=lit; api.go('cabin'); }
+    function guide() {
+      prints=true; start=api.clock(); api.focus(.745,.74);
+      api.caption('一串梅花印','脚印在门口消失了。木门虚掩着，进屋看看吧。');
+      api.draw();
+    }
+    function switchSky() {
+      lit=!lit; arrival=api.clock(); api.focus(.53,.32);
+      if (lit) {
+        api.event('lights');
+        api.caption('极光经过峡湾','列车的灯暗下去了一会儿。按 C，留住山脊上方的绿光。');
+      } else {
+        api.caption('月光下的港口','码头上的灯又映在了水面上。');
+      }
+      api.rename(sky,lit?'月夜':'极光'); api.draw();
+    }
+    api.caption(returning?'回到雪地':'纳尔维克的末班车',returning?'门在身后轻轻合上。月光一路铺到对岸。':'沿着铁轨能望见港口。留意通往木屋的雪地。');
+    api.point('north-train','停靠的夜车',.155,.608,function () {
+      api.caption('北行终点','检票员在票角打了一个小孔。「回程不用再买票了。」');
+    });
+    api.point('fjord','月光下的峡湾',.677,.516,switchSky);
+    api.point('harbor','港口的起重机',.502,.565,function () {
+      api.caption('不冻港','码头歇工了，起重机的吊钩还在风里轻轻打转。');
+    });
+    api.point('snowprints','雪地里的脚印',.696,.862,guide).className='aw-dial';
+    api.point('north-door','灯下的木门',.798,.601,door);
+    var sky=api.tool('star',lit?'月夜':'极光',switchSky);
+    api.tool('room','木屋',door);
+    return function (t) {
+      stars(c,t);
+      if (lit) aurora(c,sheets,t,api.still()?1:Math.min(1,.35+(t-arrival)*.48));
+      shimmer(c,t,646,315,124,31,'#ffcf91'); shimmer(c,t,786,220,57,73,'#d4eaff');
+      glow(c,980,227,69,'#ffad45',.28+.05*sin(t*3.2));
+      glow(c,114,159,42,'#ffce88',.22+.04*sin(t*4.7));
+      chimney(c,t);
+      var elapsed=(t-start+(prints?0:18))%33;
+      tracks(c,api.still()?6:elapsed);
+      snow(c,t);
+    };
+  }
+
+  function space(c,api,status) {
+    var paint=window.afOrbital(c), since=null, phase=-1, lastStill=false, departed=false, initialized=false;
+    var flying=api.tool('star','发射',launch), wind=api.tool('cloud','风暴',weather);
+    function weather() {
+      if (since!==null) return;
+      status.storm=!status.storm;
+      api.focus(status.storm ? .135 : .65,.49);
+      api.rename(wind,status.storm?'放晴':'风暴');
+      if (status.storm) {
+        api.event('funnel');
+        api.caption('西侧海面有龙卷风','雨幕正绕过海湾。等风小了，再看发射。');
+      } else api.caption('云缝里的光','阵雨过去，观景台重新开放。');
+      if (initialized) api.draw();
+    }
+    function launch() {
+      if (since!==null && !api.still()) return;
+      if (status.storm) weather();
+      api.focus(.68,.43);
+      if (since===null) { since=api.clock(); departed=false; }
+      else since=api.clock()-(status.age<3?3.6:status.age<6?6.7:status.age<8?9:13);
+      api.draw();
+    }
+    function countdown(age) {
+      var step=age<3?Math.floor(age):age<6?3:age<8?4:age<13?5:6;
+      var still=api.still();
+      if (phase===step && lastStill===still) return;
+      if (step>=3 && phase<3) {
+        api.found('bag-orbit'); api.event('launch');
+      }
+      lastStill=still; phase=step;
+      if (step<3) api.caption('发射倒计时 · '+(3-step),still?'点「下一步」逐段观看发射。':'一起来数。升空时按 C，可以拍下这一刻。');
+      else if (step===3) api.caption('点火 · 离地','水面一下子亮了。发射纪念邮票已收入背包。');
+      else if (step===4) api.caption('穿过云层','快门在右上角。也可以按 C。');
+      else if (step===5) api.caption('回声','白色的尾迹被风慢慢吹散。');
+      else {
+        api.caption('下一次日落','海湾恢复了平静。可以回看刚才的发射。');
+        since=null; departed=true;
+      }
+      wind.disabled=since!==null;
+      flying.disabled=since!==null && !still;
+      api.rename(flying,since===null?'回放':still?'下一步':'升空中');
+    }
+    api.point('orbital-deck','观景台望远镜',.883,.663,function () {
+      api.focus(.64,.4);
+      api.caption('对岸的塔架','望远镜对准发射台。平台右侧的灯亮了。');
+    });
+    api.point('orbital-pad','观礼倒数',.597,.417,launch);
+    api.point('orbital-sea','天边的阵雨',.135,.481,weather).className='aw-dial';
+    api.caption('隔着海湾看发射','点「发射」开始倒数。西边的海面上，积雨云正往这边来。');
+    if (api.has('orbital') && Math.random()<1/6) weather();
+    initialized=true;
+    return function (t) {
+      var age=since===null?-1:Math.max(0,t-since);
+      if (age>=0) {
+        countdown(age);
+        if (since===null) { age=-1; phase=-1; }
+      }
+      status.age=age;
+      shimmer(c,t,622,306,215,68,'#ffbe73');
+      glow(c,717,116,6,'#ff7049',.35+.25*sin(t*3));
+      paint(t,age,status.storm,api.still(),departed);
+    };
+  }
+
+  function cabin(c,api) {
+    var play=document.getElementById('af-play'), poured=-Infinity;
+    function sip() {
+      api.focus(.406,.68);
+      poured=api.clock();
+      api.event('cocoa');
+      api.caption('热可可','棉花糖融进杯子里。猫只睁了一下眼，又把鼻子埋回了尾巴。');
+      api.draw();
+    }
+    function radio() {
+      api.focus(.55,.68);
+      play.click();
+      api.caption('窗边的收音机',playing()?'接通了天台的频道。音乐会跟你一起回去。':'旋钮咔哒一声。现在只听得见炉火了。');
+      api.draw();
+    }
+    function playing() { return play.getAttribute('aria-label').indexOf('Pause')===0; }
+    function cat() {
+      api.focus(.191,.78);
+      api.caption('脚印的主人','它的脚掌还湿着。红项圈上挂了一枚小小的车票。');
+    }
+    api.caption('推门进来','猫占了炉边最暖和的位置。桌上那杯热可可是给你的。');
+    api.point('north-cat','炉边的黑猫',.196,.804,cat);
+    api.point('cocoa','一杯热可可',.404,.717,sip);
+    api.point('cabin-radio','木壳收音机',.56,.713,radio);
+    api.point('cabin-book','摊开的手记',.619,.854,function () {
+      api.caption('雪夜手记','「我把风景印成了明信片。」打开地图，在相册里翻到背面看看。');
+    });
+    api.point('cabin-fire','壁炉',.119,.582,function () {
+      api.caption('松木燃起来了','火星往烟囱里钻，窗外又飘起了雪。');
+    });
+    api.tool('cup','可可',sip);
+    api.tool('disc','电台',radio);
+    return function (t) {
+      c.save();
+      c.beginPath();
+      [[356,427],[438,568],[588,800],[814,936]].forEach(function (pane) {
+        [[27,86],[111,178],[195,264]].forEach(function (row) {
+          c.rect(pane[0],row[0],pane[1]-pane[0],row[1]-row[0]);
+        });
+      });
+      c.clip(); snow(c,t); shimmer(c,t,594,225,85,21,'#ffca98'); c.restore();
+      var warmth=.54+.093*sin(7*t)+.08*sin(14.8*t)+.06*sin(17.5*t);
+      glow(c,145,284,120,'#ff771c',warmth);
+      glow(c,164,348,212,'#fa692b',warmth*.22);
+      glow(c,145,112,49,'#ffb244',warmth*.55);
+      if (playing()) glow(c,693,311,35,'#ffca66',.55+.16*sin(4*t));
+      for (var i=0;i<14;i++) {
+        var a=(t*(.47+i%3*.06)+i*.31)%1;
+        glow(c,117+i*23%52+7*sin(i+5*a),301-88*a,1.8,'#ffe477',1-a);
+      }
+      for (var j=0;j<3;j++) {
+        c.beginPath();
+        for (var k=0;k<45;k++) c.lineTo(466+j*12+sin(t*1.4+j*3+k*.12)*k*.14,305-k);
+        c.strokeStyle=t-poured<5?'#f6e0c24b':'#f6e0c220'; c.lineWidth=2; c.stroke();
+      }
+    };
+  }
+
+  window.afFar=function (canvas,place,api) {
+    var c=canvas.getContext('2d'), audio=null, disposed=false;
+    var status={storm:false,age:-1}, volume=document.getElementById('af-volume');
+    var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api);
+    var soundName=place==='cabin'?'炉火声':'听风';
+    function mix(quiet) {
+      if (audio) audio.mix(place,quiet||!api.audible()?0:Number(volume.value)/100,status.storm,api.still()?-1:status.age);
+    }
+    var sound=api.tool('bell',soundName,function () {
+      if (audio) {
+        audio.dispose(); audio=null;
+        api.rename(sound,soundName); sound.setAttribute('aria-pressed','false'); return;
+      }
+      var source=audio=window.afFarSound();
+      source.enable().then(function (ok) {
+        if (disposed || audio!==source) return;
+        if (!ok) {
+          source.dispose(); audio=null;
+          api.caption('环境声不可用','浏览器没有打开声音。'); return;
+        }
+        api.rename(sound,'静音'); sound.setAttribute('aria-pressed','true');
+        if (!api.audible()) api.caption('已打开环境声','动效暂停时，环境声也会暂停。');
+        else if (!Number(volume.value)) api.caption('电台音量为零','回到首页调大电台音量，就能听到环境声。');
+        mix(false);
+      });
+    });
+    sound.setAttribute('aria-pressed','false');
+    var exit=place==='orbital'?['drive','公路','road']:place==='narvik'?['train','糸守','summit']:['door','出门','narvik'];
+    api.tool(exit[0],exit[1],function () { api.go(exit[2]); });
+    api.tool('pin','',function () { api.cycle(1); },'下一个物件');
+    return {
+      draw:function (t) {
+        c.clearRect(0,0,1200,471);
+        paint(t); mix(false);
+      },
+      silence:function () { mix(true); },
+      dispose:function () {
+        disposed=true;
+        if (audio) audio.dispose();
+      }
+    };
+  };
+}());

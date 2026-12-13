@@ -8,6 +8,8 @@ $awFiles = [
     'whale' => $afAsset('js/afterglow-whale.js'),
     'camera' => $afAsset('js/afterglow-camera.js'),
     'cameraStyle' => $cssV('afterglow-camera.css'),
+    'album' => $afAsset('js/afterglow-album.js'),
+    'albumStyle' => $cssV('afterglow-album.css'),
     'sky' => $afAsset('js/afterglow-weather.js'),
     'bay' => $afAsset('assets/images/afterglow-bay.webp'),
     'chart' => $afAsset('js/afterglow-chart.js'),
@@ -17,6 +19,15 @@ $awFiles = [
     'dashboard' => $afAsset('js/afterglow-dashboard.js'),
     'city' => $afAsset('js/afterglow-city.js'),
     'nightshift' => $afAsset('js/afterglow-nightshift.js'),
+    'far' => $afAsset('js/afterglow-far.js'),
+    'passageFx' => $afAsset('js/afterglow-passage-fx.js'),
+    'orbitalFx' => $afAsset('js/afterglow-orbital.js'),
+    'orbitalAvif' => $afAsset('assets/images/afterglow-orbital.avif'),
+    'orbitalWebp' => $afAsset('assets/images/afterglow-orbital.webp'),
+    'narvikAvif' => $afAsset('assets/images/afterglow-narvik.avif'),
+    'narvikWebp' => $afAsset('assets/images/afterglow-narvik.webp'),
+    'cabinAvif' => $afAsset('assets/images/afterglow-cabin.avif'),
+    'cabinWebp' => $afAsset('assets/images/afterglow-cabin.webp'),
     'deck' => $afAsset('js/afterglow-deck.js'),
     'meter' => $afAsset('js/afterglow-meter.js'),
     'handover' => $afAsset('js/afterglow-handover.js'),
@@ -105,12 +116,16 @@ $awFiles = [
           <button type="button" data-page="coast" aria-pressed="true">海岸</button>
           <button type="button" data-page="city" aria-pressed="false">城市</button>
           <button type="button" data-page="nightshift" aria-pressed="false" hidden>夜班</button>
+          <button type="button" data-page="far" aria-pressed="false" hidden>远行</button>
         </nav>
         <span id="aw-progress"></span>
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
       </header>
       <div class="aw-sea"><canvas aria-hidden="true"></canvas><div class="aw-stops"></div></div>
-      <footer><span></span><button type="button" data-act="bag" hidden>旅行背包</button><span>选择已发现的地点传送</span></footer>
+      <footer><span></span><div>
+        <button type="button" data-act="bag" hidden>旅行背包</button>
+        <button type="button" data-act="album">相册</button>
+      </div><span>选择已发现的地点传送</span></footer>
     </section>
     <div class="aw-machine" hidden></div>
     <section class="aw-visit" aria-label="合租日常" hidden></section>
@@ -122,6 +137,7 @@ $awFiles = [
     </section>
     <section class="aw-bag" aria-label="旅行背包" hidden></section>
     <section class="aw-camera" aria-label="取景器" hidden></section>
+    <section class="aw-album" aria-label="旅行相册" hidden></section>
     <section class="aw-paper" aria-label="海湾邮报" hidden></section>
   </div>
 </dialog>

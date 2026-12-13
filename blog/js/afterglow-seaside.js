@@ -16,7 +16,9 @@
     ['pass','靛色夜票','天台到洛圣都，往返有效。检票员在背面画了一只戴铃铛的猫。'],
     ['slip','停车小票','出口的屏幕写着 404，小票上却印着 04:04。背面有一行字，「穿过加油站，送到 LSPD 休息室。」'],
     ['patch','夜班徽章','藏蓝布章上绣着一颗金星。天亮以前，总有人替这座城醒着。'],
-    ['vinyl','薄荷绿唱片','唱片店压的纪念单曲。透过唱片看街边的灯，整个雨夜都成了薄荷色。']
+    ['vinyl','薄荷绿唱片','唱片店压的纪念单曲。透过唱片看街边的灯，整个雨夜都成了薄荷色。'],
+    ['north','北行旧车票','糸守观景台的红围巾里夹着一张旧车票。终点是纳尔维克，背面画着一道绿色的极光。'],
+    ['orbit','发射纪念邮票','航天发射中心寄来的纪念邮票。邮戳压住了椰树梢，那道白色的尾迹却一直伸出了齿孔。']
   ];
   function el(parent,tag,text) {
     var node=document.createElement(tag);
@@ -52,6 +54,7 @@
         if (entry[0]==='star' && has('star-post')) title.textContent+=' · 零点零七分';
         if (entry[0]==='slip' && has('bag-patch')) title.textContent+=' · 已交班';
         if (entry[0]==='vinyl' && has('l14')) title.textContent+=' · 街头重播';
+        if (entry[0]==='north' && has('narvik')) title.textContent+=' · 已到站';
       };
       if (seen[seen.length-1]===entry) btn.click();
     });

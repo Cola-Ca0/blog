@@ -90,7 +90,7 @@
   }
 
   function ground(frame,place) {
-    var choices=spots[place];
+    var choices=spots[place]||[];
     for (var i=0;i<choices.length;i++) {
       var spot=choices[i], p=frame.project(spot[0],spot[1]), h=p.scale*spot[2];
       // Leave enough room for the scarf and both shoes, even in a portrait crop.
@@ -164,12 +164,13 @@
       '<footer><p role="status"></p><div class="ac-actions">'+
       '<button type="button" data-camera="snap"><i aria-hidden="true"></i>拍摄</button>'+
       '<button type="button" data-camera="retry" hidden>重拍</button>'+
+      '<button type="button" data-camera="collect" hidden>收入相册</button>'+
       '<button type="button" data-camera="save" hidden><svg viewBox="0 0 24 24" aria-hidden="true">'+
       '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>保存相片</button>'+
       '</div></footer></div>';
     var view=panel.querySelector('.ac-frame'), status=panel.querySelector('p'), count=panel.querySelector('small');
     function control(id) { return panel.querySelector('[data-camera="'+id+'"]'); }
-    var snap=control('snap'), retry=control('retry'), save=control('save');
+    var snap=control('snap'), retry=control('retry'), save=control('save'), collect=control('collect');
     panel.querySelector('b').textContent=api.name;
     function show(image,visitor) {
       var result=!!photo;
@@ -182,7 +183,8 @@
       image.setAttribute('role','img');
       image.setAttribute('aria-label',api.name+(visitor?'，相片里多了一个系红围巾的背影':result?'的相片':'的取景画面'));
       count.textContent=(result?'PRINT ':'FRAME ')+number(result?shot:shot+1);
-      snap.hidden=result; retry.hidden=save.hidden=!result;
+      snap.hidden=result; retry.hidden=save.hidden=collect.hidden=!result;
+      collect.disabled=false;
       status.textContent=visitor?'取景时，有这个背影吗？':result?'相片冲洗好了。':'35 mm  ·  ISO 400';
       (result?retry:snap).focus({preventScroll:true});
     }
@@ -218,6 +220,19 @@
       } catch (_) { failed(); }
     }
     control('close').onclick=api.close;
+    collect.onclick=function () {
+      var copy=photo;
+      collect.disabled=true;
+      api.collect(copy).then(function (message) {
+        if (closed || copy!==photo) return;
+        status.textContent=message;
+        collect.disabled=message.indexOf('已')===0;
+      }).catch(function () {
+        if (closed || copy!==photo) return;
+        status.textContent='相册未打开，请重试。';
+        collect.disabled=false;
+      });
+    };
     snap.onclick=take; retry.onclick=preview; save.onclick=download;
     preview();
     return function () {

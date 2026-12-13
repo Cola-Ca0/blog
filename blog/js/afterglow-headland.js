@@ -287,16 +287,19 @@
       api.draw();
     }
     if (place==='road') {
-      say('最后一个弯道','旅行车停在路边。穿过右边的隧道，就能到糸守观景台。');
+      say('最后一个弯道','穿过隧道去糸守观景台。沿海的岔路通往发射场。');
       point('boats','海上渔火',.141,.55,function () {say('海上渔火','船灯一盏盏亮了。往回走，码头的螃蟹食堂还开着。');});
       point('van','旧旅行车',.274,.604,api.board);
       point('pack','帆布背包',.309,.81,function () {
         found('road-journal');
-        say('公路旅行相册',has('g27')?'手记里那辆车停在航天发射中心外。车顶落满了星星。':'一张旧照片背后写着「航天发射中心。出隧道后，记得抬头。」');
+        say('公路旅行相册',has('orbital')?'手记里那辆车停在航天发射中心外。车顶落满了星星。':'一张旧照片背后写着「去航天发射中心，隧道前走岔路。」');
       });
+      function fork() { api.travel('orbital'); }
+      point('fork','沿海岔路',.558,.713,fork);
       point('tunnel','隧道入口',.775,.56,api.board);
       point('mirror','弯道反光镜',.882,.42,function () {say('最后的晚霞','镜子里有个看不见的弯道，拐过去还是黄昏。');});
       api.tool('drive','进隧道',api.board);
+      api.tool('right','岔路',fork);
     } else if (place==='beacon') {
       say('海岬值班室','灯室的透镜每晚会重放一封信。窗边的潮位表，记着另一件事。');
       point('log','守塔日志',.151,.717,function () {
@@ -313,17 +316,25 @@
     } else {
       sky=document.createElement('canvas');sky.width=1200;sky.height=220;sky=sky.getContext('2d');
       say('糸守之夜',has('bag-bottle')&&!has('star-post')?'纸条只剩一行字了。「等到两颗星在水里相遇，替我拍张照。」':'抬头看彗星分开。按下快门，可以把这一晚带回家。');
-      point('scarf','长椅上的红围巾',.137,.787,function () {
-        say('长椅上的红围巾','书里的红绳一头系着海蓝色的玻璃，另一头是张旧车票。终点印着「纳尔维克 · NARVIK」。');
-      });
+      function ticket() {
+        api.focus(.137,.787);
+        found('bag-north');
+        api.rename(north,'北上');
+        say('围巾里夹着北行旧车票','背面写着「纳尔维克 · NARVIK」。点「北上」去坐夜车。');
+      }
+      point('scarf','长椅上的红围巾',.137,.787,ticket);
       point('lake','糸守湖倒影',.50,.730,function () {lookout(false);});
       point('telescope','天文望远镜',.83,.562,function () {lookout(true);});
       point('camera','露营灯旁的快门线',.78,.841,takePhoto);
       api.tool('star','彗星',function () {lookout(false);});
       api.tool('scope','流星雨',function () {lookout(true);});
       photo=api.tool('photo','拍照',takePhoto);
+      var north=api.tool('train',has('bag-north')?'北上':'车票',function () {
+        if (has('bag-north')) api.travel('narvik');
+        else ticket();
+      });
     }
-    api.tool('bag','背包',api.bag);
+    if (place!=='summit') api.tool('bag','背包',api.bag);
     if (place==='summit') api.tool('drive','下山',function () {api.go('road');});
     else api.tool('pier','码头',pier);
     api.tool('pin','',function () {api.cycle(1);},'下一个物件');

@@ -83,6 +83,11 @@ html[data-scene="afterglow"] .af-home #af-world .aw-camera {
     &[data-state=print] footer { flex-direction:column }
     & p { font-size:13px }
   }
+  @media (max-width:420px), (max-height:480px) {
+    & .ac-actions { gap:5px }
+    & .ac-actions button { padding-inline:8px; font-size:13px }
+    & .ac-actions [data-camera=save] svg { display:none }
+  }
   @media (max-height:480px) {
     --chrome:141px;
     --edge:9px;

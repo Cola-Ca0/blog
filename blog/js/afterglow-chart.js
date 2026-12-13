@@ -41,14 +41,15 @@
     }
     c.restore();
   }
-  function sea(c,w,h,small,portrait,city,night) {
+  function sea(c,w,h,small,portrait,zone) {
+    var city=zone!=='coast', night=zone==='nightshift', far=zone==='far';
     var g = c.createLinearGradient(0,0,w*.55,h);
     g.addColorStop(0,night?'#132538':city?'#201938':'#17142f');
     g.addColorStop(.53,night?'#131e3b':city?'#1a2447':'#18284b');
     g.addColorStop(1,'#0c1733');
     c.fillStyle = g; c.fillRect(0,0,w,h);
-    glow(c,w*.21,h*.77,w*.57,night?'#247c7c56':city?'#61376754':'#10597468');
-    glow(c,w*.72,h*.20,w*.45,night?'#80516d4f':city?'#3a668763':'#573c965a');
+    glow(c,w*.21,h*.77,w*.57,far?'#ac525646':night?'#247c7c56':city?'#61376754':'#10597468');
+    glow(c,w*.72,h*.20,w*.45,far?'#22949955':night?'#80516d4f':city?'#3a668763':'#573c965a');
     var step = small ? 39 : 57;
     c.fillStyle = '#879bec19';
     for (var i=step/2; i<w; i+=step) c.fillRect(i,0,.7,h);
@@ -138,7 +139,8 @@
     var surface = {roof:'#726283',room:'#485776',flat:'#604e87',coast:'#36717a',
       pier:'#296587',tide:'#258fa9',road:'#347e93',beacon:'#286582',summit:'#294872',
       street:'#434478',lane:'#7b5d79',shrine:'#667790',vista:'#293369',
-      records:'#45527a',garage:'#414766',fuel:'#485071',duty:'#494871'}[id];
+      records:'#45527a',garage:'#414766',fuel:'#485071',duty:'#494871',
+      orbital:'#327a83',narvik:'#285784'}[id];
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
       var face=i<0 ? '#4b496e' : '#242249';
@@ -919,6 +921,124 @@
       }
       tree(-26,9,26); tree(-20,11,10); lamp(24,-2);
       for (i=0;i<3;i++) box(-6+i*2,13+i*2,10-i*2,1,i%2?'#ffb36f':'#b97871');
+    } else if (id==='orbital') {
+      // 日落时的热带海岸，林线后面依次是水塔、移动厂房和发射塔。
+      glow(c,-4,-20,43,'#ff894792');
+      disc(-10,-18,17,'#ef7463'); disc(-10,-18,15,'#ffa555'); disc(-10,-19,13,'#ffcf79');
+      box(-32,-23,20,1,cream); box(-22,-21,11,1,'#ff9670');
+      box(-21,-13,23,1,'#ff9660'); box(-26,-10,17,1,'#f57a6e');
+      for (i=0;i<18;i++) {
+        var palmX=-26+i*3;
+        disc(palmX,-1-i%3,4,i%2?'#1d6363':'#1b4757');
+      }
+      box(-20,-25,6,26,'#8592ae'); box(-20,-25,3,25,'#f5d7be');
+      box(-21,-26,8,3,'#646986'); box(-21,-26,8,1,cream);
+      box(-12,-21,16,22,'#9297a6'); box(-12,-21,11,20,'#f0c099');
+      box(-13,-22,17,2,'#6e6a8a'); box(-13,-22,12,1,cream);
+      box(-14,-10,14,11,'#b67068'); box(-13,-9,12,8,'#4b496e');
+      for (i=0;i<4;i++) box(-11,-19+i*2,9,1,'#d2927c');
+      box(-19,0,40,5,shade); box(-19,0,40,1,'#f8c789');
+      box(14,-36,10,37,'#583652');
+      for (i=0;i<5;i++) {
+        var girder=-36+i*7;
+        line(15,girder,22,girder+7,'#f9764d'); line(22,girder,15,girder+7,'#f9764d');
+        box(13,girder,12,2,'#c9473b'); box(13,girder,12,1,'#ffb767');
+      }
+      box(14,-37,1,37,cream); box(23,-37,1,37,'#ff856a');
+      box(17,-44,1,9,'#bbc7d9'); box(16,-44,3,2,'#ff7763'); glow(c,17,-43,5,'#ff5c499f');
+      box(7,-28,8,2,'#ff995e'); box(9,-15,6,2,'#ffa466');
+      // 一束光刚刚离开发射台，蒸汽向两边铺开。
+      for (i=0;i<10;i++) {
+        var steamX=-13+i*3, steamY=4-i%3;
+        disc(steamX,steamY,3+i%3,i%2?'#cf93a1':'#edb794');
+        disc(steamX-1,steamY-2,2+i%3,i%3?'#ffe0ae':'#feeace');
+      }
+      glow(c,4,-6,17,'#ff8d24ed');
+      box(1,-14,7,13,'#ff672f'); box(2,-14,5,15,'#ffbb3c'); box(3,-14,3,19,'#fff8bf');
+      box(0,-34,9,21,dark); box(1,-35,7,20,'#e4edec'); box(6,-34,2,19,'#94a5c6');
+      for (i=0;i<4;i++) box(1+i,-36-i*2,7-2*i,2,'#f8e8df');
+      box(1,-34,7,2,'#e65f3f'); box(1,-23,7,2,'#c05749');
+      for (i=-1;i<=1;i+=2) {
+        box(3+6*i,-25,3,11,'#ffc787'); box(4+6*i,-27,1,12,'#f5f8ed');
+        box(3+6*i,-16,3,2,'#6d6073');
+      }
+      // 椰树与浅滩，日光的倒影在水面延伸。
+      for (i=-1;i<=1;i+=2) {
+        var px=26*i, py=i===1?-9:-15;
+        line(px,7,px+2,py,dark); line(px+1,7,px+3,py,'#945a52');
+        for (var frond=-2;frond<=2;frond++) {
+          for (var tip=0;tip<6;tip++) {
+            var leafX=px+2+frond*tip, leafY=py-3+tip*tip*.22-Math.abs(frond)*.75;
+            box(leafX,leafY,3,3,'#154655'); box(leafX,leafY,2,1,'#6cb590');
+          }
+        }
+        box(px,py-4,3,6,'#245756'); box(px+2,py-5,1,4,'#5fb382');
+      }
+      for (i=0;i<5;i++) {
+        box(2+i%2,9+i*2,8-i,1,i%2?'#fc9671':'#ffd17b');
+        box(-15+i,8+i,4,1,i%2?'#56b3b3':'#8ad5ca');
+      }
+    } else if (id==='narvik') {
+      // 极光在尖峰后面拐了个弯。下缘亮，远离山脊的地方淡入夜色。
+      var snow='#dff8f6', ice='#a0c8ec';
+      glow(c,-7,-21,36,'#4fdcd469');
+      for (i=-30;i<=27;i++) {
+        var ray=-31+Math.round(6*Math.sin(i*.105)+3*Math.sin(i*.22));
+        var lift=3+Math.round((1-Math.abs(i)/32)*(9+3*Math.sin(i*.4)));
+        box(i,ray-lift,1,lift,'#70dbf139');
+        box(i,ray-Math.round(lift/2),1,Math.round(lift/2),i%3?'#43e5ba67':'#5fe9bea3');
+        box(i,ray,1,1,i<0?'#b5f490':'#78edec');
+      }
+      // 远处冰蓝色的山影，峡湾两岸朝向相反的积雪岩面。
+      for (i=0;i<3;i++) {
+        var peak=[-20,6,19][i], ridge=[18,37,22][i];
+        for (var j=0;j<ridge;j++) {
+          var span=Math.round(j*(i===1 ? .65 : .76)), y=j-ridge;
+          var side=peak-Math.round(j*.19);
+          box(side-span,y,span+1,1,i===1?'#6786c5':'#5279af');
+          box(side+1,y,span,1,i===1?'#314b87':'#273f75');
+          if (j<ridge*.47) {
+            box(side-span,y,span+1,1,snow);
+            box(side,y,span+1,1,ice);
+            if (j>5) box(side-1,y,Math.round((j-4)*.6),1,'#4d6b9f');
+            if (j>9) box(side-span+2,y,Math.round((j-8)*.7),1,'#7794b7');
+          } else {
+            box(side-span,y,2,1,ice);
+            if (j%6<3) box(side+span/2,y,2,1,'#708bb6');
+          }
+        }
+      }
+      box(-26,-2,53,4,'#a2dbe3'); box(-23,2,44,2,'#65afc4');
+      for (i=-30;i<30;i++) {
+        var shoreY=Math.round(5+4*Math.sin(i*.085+1));
+        if (i>6 && i<18) continue;
+        box(i,0,1,shoreY,ice); box(i,shoreY,1,2,'#476397'); box(i,shoreY,1,1,snow);
+      }
+      // 临水的红木屋，一排亮窗、一盏街灯和断续的橙色倒影。
+      for (i=0;i<3;i++) {
+        var cabin=[-25,-9,18][i], baseY=[4,7,3][i];
+        box(cabin,baseY-11,14,12,dark); box(cabin+1,baseY-10,12,10,i===1?'#e15846':'#a54453');
+        box(cabin+9,baseY-18,3,7,'#453953'); box(cabin+8,baseY-18,5,2,snow);
+        for (j=0;j<=7;j++) {
+          var roofY=baseY-17+j;
+          box(cabin+6-j,roofY,j*2+1,1,'#9e3d48');
+          box(cabin+5-j,roofY-1,3,2,snow); box(cabin+6+j,roofY-1,3,2,ice);
+        }
+        box(cabin+5,baseY-13,3,2,cream);
+        for (var pane=0;pane<2;pane++) {
+          var cx=cabin+2+pane*6;
+          box(cx,baseY-8,4,6,'#642f47'); box(cx,baseY-8,4,5,'#ffac4d');
+          box(cx,baseY-8,4,2,cream); box(cx,baseY-6,4,1,'#b65640');
+          glow(c,cx+2,baseY-5,7,'#ffa33363');
+        }
+        box(cabin,baseY,14,1,snow);
+        for (j=0;j<3;j++) box(cabin+4+j%2,baseY+3+2*j,6-j,1,j%2?'#da7f6f':'#ffbc6b');
+      }
+      tree(-12,6,19); tree(-28,7,13); lamp(9,-3);
+      box(-14,-7,5,1,snow); box(-15,-3,6,1,ice); box(-30,-2,5,1,snow);
+      box(5,11,7,1,ice); box(11,9,3,1,snow); box(-10,12,4,1,ice);
+      box(-5,16,8,1,'#65afc4'); box(4,15,3,1,snow);
+      for (i=0;i<19;i++) box(i*17%60-29,-9-i*11%31,1,1,snow);
     } else if (coast) {
       glow(c,2,-8,38,'#5ed4d762');
       tree(-12,3,36); tree(-2,4,33); tree(5,4,34);
@@ -970,11 +1090,15 @@
     var stops=Object.create(null);
     points.forEach(function (p) { stops[p.id]=p; });
     var night=!!(stops.records || stops.garage || stops.fuel || stops.duty);
-    var city=night || !!(stops.street || stops.lane || stops.shrine || stops.vista);
-    sea(c,w,h,small,portrait,city,night);
-    // 城市和夜班两列，海岸三列。地名与点击区域使用相同的缩放比例。
-    var scale=city ? Math.min(2,h/290,w/235) : Math.min(1.55,h/350,w/315);
-    var routes=night ? [['records','garage'],['garage','fuel'],['fuel','duty']] :
+    var far=!!(stops.orbital || stops.narvik);
+    var city=!!(stops.street || stops.lane || stops.shrine || stops.vista);
+    var zone=far?'far':night?'nightshift':city?'city':'coast';
+    sea(c,w,h,small,portrait,zone);
+    // 海岸三列，其他页两列。地名与点击区域使用相同的缩放比例。
+    var compact=zone!=='coast';
+    var scale=compact ? Math.min(2,h/290,w/235) : Math.min(1.55,h/350,w/315);
+    var routes=far ? [['orbital','narvik']] :
+      night ? [['records','garage'],['garage','fuel'],['fuel','duty']] :
       city ? [['street','lane'],['lane','shrine'],['shrine','vista']] :
       [['room','roof'],['room','flat'],['room','coast'],['coast','pier'],['coast','tide'],
         ['pier','beacon'],['pier','road'],['road','summit']];
@@ -983,9 +1107,12 @@
       if (!from || !to) return;
       var ax=from.x*w, ay=from.y*h, bx=to.x*w, by=to.y*h;
       c.beginPath(); c.moveTo(ax,ay);
-      if (Math.abs(to.y-from.y)>.2) {
+      if (far) {
+        // 跨越两个纬度的弧线从北侧接近峡湾，绕过地名。
+        c.bezierCurveTo(ax+w*.05,by-h*.06,bx-w*.22,by-h*.08,bx,by);
+      } else if (Math.abs(to.y-from.y)>.2) {
         // 竖向路线绕开岛下的地名，最右一列向海图外沿弯曲。
-        var bow=(from.x<.5 ? -1 : 1)*Math.min(w*(city ? .25 : .196),h*(city ? .29 : .24));
+        var bow=(from.x<.5 ? -1 : 1)*Math.min(w*(compact ? .25 : .196),h*(compact ? .29 : .24));
         c.bezierCurveTo(ax+bow,ay,bx+bow,by,bx,by);
       } else {
         c.quadraticCurveTo((ax+bx)/2,ay-Math.min(w*.13,h*.105),bx,by);

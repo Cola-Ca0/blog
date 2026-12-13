@@ -157,8 +157,9 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-stops [aria-current]::after { content:'在此'; color:var(--soft); font-size:11px }
   & .aw-book footer { padding:12px 26px; font:13px/1.5 var(--mono); color:var(--soft); border-top:1px solid #5ba0e04a; display:flex; align-items:center; justify-content:space-between }
   & .aw-book footer button { min-height:34px; font-size:13px; padding:0 12px }
+  & .aw-book footer div { display:flex; gap:6px }
   & .aw-carriage { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
-  &[data-place=road] .aw-carriage, &[data-place=shrine] .aw-carriage, &[data-place=vista] .aw-carriage { image-rendering:auto }
+  &:is([data-place=road],[data-place=summit],[data-place=shrine],[data-place=vista]) .aw-carriage { image-rendering:auto }
   & .aw-rail { position:absolute; height:3px; left:0; right:0; bottom:0; background:#98bcd845 }
   & .aw-rail i { display:block; height:100%; background:var(--blue); transform-origin:left }
   &[data-ride] .aw-pan { cursor:default }
@@ -235,6 +236,9 @@ html[data-scene="afterglow"] .af-home #af-world {
     & nav { grid-area:orders; display:flex; gap:8px; padding:16px 20px 16px 0 }
     & nav button { flex:1; min-height:42px; min-width:92px; padding:0 14px; border-radius:50px; font-size:14px; white-space:nowrap }
   }
+  @media (max-width:800px), (max-height:540px) {
+    & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
+  }
   @media (max-width:980px) {
     & .aw-controls { position:static; justify-content:start; max-width:100%; margin-top:16px; gap:7px }
     & .aw-caption { max-width:100% }
@@ -256,8 +260,9 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-overlay { padding:9px }
     &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
     & .aw-book header { padding:13px 12px; gap:9px }
-    & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
-    & .aw-pages button { padding-inline:12px }
+    & .aw-pages button { min-width:39px; padding-inline:6px }
+    &:is([data-place=summit],[data-place=road],[data-place=cabin],[data-place=narvik],[data-place=orbital]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
+    &[data-place=orbital] #aw-place { font-size:clamp(16px,5vw,21px); letter-spacing:0 }
     & .aw-book footer { font-size:11px; padding:14px }
     & .aw-book footer:has(button:not([hidden])) span:last-child { display:none }
     &[data-place=coast] .aw-controls button:has(> span) { padding-inline:6px }
@@ -302,18 +307,21 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-hud nav button { padding-inline:9px }
     &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls { gap:3px }
     & .aw-book header { gap:6px; padding-inline:9px }
-    & .aw-pages button { min-width:42px; font-size:12px; padding-inline:8px }
+    & .aw-pages button { min-width:32px; font-size:12px; padding-inline:3px }
+    & .aw-book header [data-act=back] { min-width:32px; min-height:34px }
+    & .aw-book footer button { padding-inline:7px }
+    &:is([data-place=summit],[data-place=road]) .aw-controls { gap:3px }
   }
   @media (max-height:540px) and (orientation:landscape) {
     & .aw-hud { padding:12px 18px; background:linear-gradient(#081325c9,transparent 20%,transparent 65%,#081325ec) }
     & .aw-hud h2 { font-size:18px }
-    & .aw-caption { max-width:43%; min-height:0 }
+    & .aw-caption { max-width:39%; min-height:0 }
     & .aw-caption strong, & .aw-caption p { font-size:12px; line-height:1.35; margin:0 }
     & .aw-controls { position:absolute; bottom:10px; right:16px; max-width:53%; justify-content:end; gap:5px }
     & .aw-controls button { font-size:12px; padding:0 9px; min-height:34px; gap:3px }
     & .aw-controls button:has(> span) { padding-inline:10px }
     & .aw-controls button:has(> span) svg { display:none }
-    &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
+    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=summit],[data-place=road]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
     & .aw-book { overflow:auto }
     & .aw-book header { padding:6px 16px }
     & .aw-book h2 { font-size:17px }
@@ -346,8 +354,10 @@ html[data-scene="afterglow"] .af-home #af-world {
     }
   }
   @media (max-height:540px) and (orientation:landscape) and (min-width:475px) {
-    /* 矮横屏把背包入口移到进度与关闭键之间，给地图留出完整高度。 */
-    & .aw-book:has(footer button:not([hidden])) #aw-progress { margin-right:96px }
+    & .aw-book #aw-progress { margin-right:136px; font-size:12px }
+    & .aw-book header { gap:6px }
+    & .aw-pages button { min-width:34px; padding-inline:5px }
+    & .aw-book footer button { padding-inline:7px; font-size:12px }
     & .aw-book footer { position:absolute; top:10px; right:72px; padding:0; border:0 }
   }
   @media (max-height:540px) and (orientation:landscape) and (max-width:534px) {
@@ -361,6 +371,21 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-book { overflow:auto }
     & .aw-sea { min-height:360px }
     & .aw-stops button { min-height:32px; padding-inline:6px }
+  }
+  @media (min-width:601px) and (min-height:541px) {
+    & .aw-bag nav button { padding-block:clamp(5px,2.5dvh - 8px,12px) }
+    & .aw-bag canvas { width:clamp(35px,(100dvh - 452px)/3,94px) }
+  }
+  @media (max-width:600px) and (min-height:671px) {
+    & .aw-bag canvas { width:min(19vw,clamp(36px,(100dvh - 486px)/4.5,90px)) }
+  }
+  @media (max-width:600px) and (max-height:670px) and (orientation:portrait) {
+    & .aw-bag nav button { padding-block:3px }
+    & .aw-bag canvas { width:clamp(32px,(100dvh - 403px)/4.5,54px) }
+  }
+  @media (max-height:355px) and (orientation:landscape) {
+    & .aw-bag nav button { min-height:34px; font-size:11px; line-height:1.25 }
+    & .aw-bag canvas { width:min(34px,5vw) }
   }
   @media (prefers-reduced-motion:reduce) { & * { transition:none!important; animation:none!important } }
 }

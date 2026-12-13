@@ -18,18 +18,21 @@
     records:['唱片店','SIDE 39',.25,.655,.25,.655],
     garage:['停车场','PARKING 404',.25,.23,.25,.23],
     fuel:['谢谢再来','THANK YOU, COME AGAIN',.75,.23,.75,.23],
-    duty:['LSPD 休息室','SHIFT CHANGE',.75,.655,.75,.655]
+    duty:['LSPD 休息室','SHIFT CHANGE',.75,.655,.75,.655],
+    orbital:['航天发射中心','ORBITAL',.27,.55,.28,.63],
+    narvik:['纳尔维克','NARVIK',.73,.35,.72,.25]
   };
   var panoramas={
     pier:['seaside',.49,.312],tide:['seaside',.45,.303],
     road:['headland',.49,.27],beacon:['headland',.53,.628],summit:['headland',.5,.5],
     street:['city',.5,.553],lane:['city',.5,.775],shrine:['city',.53,.657],vista:['city',.5,.54],
     records:['nightshift',.5,.38],garage:['nightshift',.5,.42],
-    fuel:['nightshift',.5,.468],duty:['nightshift',.5,.434]
+    fuel:['nightshift',.5,.468],duty:['nightshift',.5,.434],
+    orbital:['far',.56,.65],narvik:['far',.5,.603],cabin:['far',.5,.45]
   };
   function pageFor(id) {
     var region=panoramas[id] && panoramas[id][0];
-    return region==='city'||region==='nightshift' ? region : 'coast';
+    return region==='city'||region==='nightshift'||region==='far' ? region : 'coast';
   }
   var skies = {dusk:'黄昏',night:'夜晚',morning:'清晨'};
   var forecasts = {calm:'晴空',lantern:'天灯',meteor:'流星雨',aurora:'极光',rain:'阵雨'};
@@ -75,7 +78,10 @@
     var visit = $('.aw-visit'), cafe = $('.aw-cafe'), files = JSON.parse(world.dataset.files), ratio;
     var bag=$('.aw-bag'), surf=$('.aw-surf'), carriage=$('.aw-carriage'), rail=$('.aw-rail');
     var camera=$('.aw-camera'), shutter=$('[data-act=camera]'), paper=$('.aw-paper'), pixels=$('.aw-pixel');
-    var cameraSpots=['street','lane','vista','fuel','records','garage'];
+    var album=$('.aw-album'), cameraSpots=['street','lane','vista','fuel','records','garage','orbital','narvik','cabin'];
+    // The cabin is an interior, with one shared map pin for both sides of the door.
+    function stop() { return place==='cabin'?'narvik':place; }
+    function locationName() { return place==='cabin'?'雪夜木屋':places[place][0]; }
     var catHere=false, catAwake=-Infinity, letterHere=false;
     var waveAt=null, tideButton, pixelAt=null, signalAt=null, relay=false, nightCity=false;
     var seaside, trip, service, from;
@@ -134,13 +140,18 @@
     }
     function label() {
       shutter.hidden=!!trip || cameraSpots.indexOf(place)<0;
+      if (trip && trip.far) {
+        $('#aw-air').textContent='AFTERGLOW  /  TRANSIT';
+        $('#aw-place').textContent=trip.far==='narvik'?'北行夜车':'海岸支线';
+        return;
+      }
       if (trip) {
         $('#aw-air').textContent=trip.lift?'SKY LINE  /  02':trip.drive?'PASS  /  07':'SHIOMI LINE  /  01';
         $('#aw-place').textContent=trip.lift?'空中缆车':trip.drive?'穿山隧道':'海上列车';
         return;
       }
-      $('#aw-air').textContent = places[place][1] + (place==='roof' ? ' / '+skies[sky] : '');
-      $('#aw-place').textContent = lens>=0 ? '望远镜' : places[place][0];
+      $('#aw-air').textContent = places[stop()][1] + (place==='roof' ? ' / '+skies[sky] : '');
+      $('#aw-place').textContent = lens>=0 ? '望远镜' : locationName();
       $('#aw-count').textContent = count();
     }
     function button(parent,title,fn) {
@@ -320,6 +331,7 @@
     }
     function refresh() {
       clearTimeout(timer); cancelAnimationFrame(animation);
+      if (seaside && seaside.silence && (!world.open || document.hidden || active || still())) seaside.silence();
       if (!world.open || document.hidden || active || !place) return;
       projection(); draw();
       if (!still() && place!=='flat') {
@@ -362,6 +374,8 @@
         return img.decode();
       });
       if (region) arrival=Promise.all([arrival,load(region[0])]);
+      if (target==='orbital') arrival=Promise.all([arrival,load('orbitalFx')]);
+      if (region && region[0]==='far') arrival=Promise.all([arrival,load('passageFx')]);
       var bringCat=target==='room' && (has('pet-alley') && !has('cat-home') ||
         (has('pet-alley') || has('k10')) && Math.random()<.35);
       if (bringCat) arrival=Promise.all([arrival,load('cat').catch(function () { bringCat=false; })]);
@@ -372,6 +386,7 @@
       arrival.then(function () {
         if (seq!==serial) return;
         if (coast) coast.dispose();
+        if (seaside && seaside.dispose) seaside.dispose();
         clearRide(); from=place; coast=seaside=service=null;
         lens = -1; current = -1; darkAt = null;
         place = target;
@@ -441,10 +456,11 @@
         return;
       }
       if (panoramas[place]) {
-        var init={seaside:window.afSeaside,headland:window.afHeadland,city:window.afCity,nightshift:window.afNightshift}[panoramas[place][0]];
+        var init={seaside:window.afSeaside,headland:window.afHeadland,city:window.afCity,nightshift:window.afNightshift,far:window.afFar}[panoramas[place][0]];
         seaside=init(surf,place,{
           found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
-          board:board,station:beach,still:still,bag:openBag,cycle:cycle,
+          board:board,station:beach,still:still,bag:openBag,cycle:cycle,travel:travel,event:news.log,
+          audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,picture:picture,visit:cityVisit,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
@@ -618,6 +634,39 @@
         caption('又回到了站台','车门还开着。');
       } else setup();
       label(); refresh();
+    }
+    function travel(route) {
+      if (active || loading || trip) return;
+      var seq=++serial;
+      loading=true;
+      load('passageFx').then(function () {
+        if (seq!==serial || !world.open) return;
+        var start=tick, progress=0;
+        function arrive() {
+          if (!trip || loading) return;
+          progress=1;
+          trip.failed=true;
+          trip.draw();
+          rename(skip,'重试到站');
+          loadScene(route);
+        }
+        trip={far:route,advance:arrive,draw:function () {
+          if (!still() && !trip.failed) progress=clamp((tick-start)/3,0,1);
+          window.afFarTravel(carriage,route,progress,still());
+          rail.firstElementChild.style.transform='scaleX('+(still()?1:progress)+')';
+          if (progress===1 && !trip.failed) arrive();
+        }};
+        world.dataset.ride=''; film.inert=true; carriage.hidden=rail.hidden=false;
+        controls.replaceChildren();
+        tool('left','折返',function () { if (!loading) cancelRide(); });
+        var skip=tool('right','到站',arrive);
+        caption(route==='narvik'?'开往纳尔维克':'开往航天发射中心','按 E 或点「到站」直接抵达。');
+        label(); refresh();
+      }).catch(function () {
+        if (seq!==serial) return;
+        if (trip) cancelRide();
+        caption('车票没印好','请再试一次。');
+      }).finally(function () { if (seq===serial) loading=false; });
     }
     function scenery(name) {
       var sky=new Image();
@@ -881,17 +930,37 @@
     }
     function shoot() {
       if (loading || active || shutter.hidden) return;
-      var seq=++serial;
+      // Freeze the instant the shutter was touched, even on the first lazy load.
+      var seq=++serial, instant=exposure();
       loading=true;
+      clearTimeout(timer); cancelAnimationFrame(animation);
+      if (seaside && seaside.silence) seaside.silence();
       Promise.all([load('camera'),load('cameraStyle')]).then(function () {
         if (seq!==serial || !world.open) return;
         layer('camera');
-        clean=window.afCamera(camera,{place:place,name:places[place][0],still:still,has:has,
-          found:found,event:news.log,capture:exposure,close:back});
+        clean=window.afCamera(camera,{place:place,name:locationName(),still:still,has:has,
+          found:found,event:news.log,capture:function () { return instant; },close:back,
+          collect:function (photo) {
+            return load('album').then(function () { return window.afAlbum.collect(photo); });
+          }});
+      }).catch(function () {
+        if (seq!==serial) return;
+        if (active) back(); else refresh();
+        caption('相机没有打开','再按一次快门试试。');
+      }).finally(function () { if (seq===serial) loading=false; });
+    }
+    function openAlbum() {
+      if (loading || active!=='map') return;
+      var seq=++serial;
+      loading=true;
+      Promise.all([load('album'),load('albumStyle')]).then(function () {
+        if (seq!==serial || !world.open || active!=='map') return;
+        layer('album');
+        clean=window.afAlbum.open(album,{back:back,world:world,has:has,url:function (id) { return files[id+'Webp']; }});
       }).catch(function () {
         if (seq!==serial) return;
         if (active) back();
-        caption('相机没有打开','再按一次快门试试。');
+        caption('相册没打开','请再试一次。');
       }).finally(function () { if (seq===serial) loading=false; });
     }
     function chartStops() {
@@ -905,7 +974,7 @@
         var rule=places[id], k=mobile?4:2;
         var el=$('[data-stop="'+id+'"]');
         el.style.left=rule[k]*100+'%'; el.style.top=rule[k+1]*100+'%';
-        return {id:id,active:id===place,x:rule[k],y:rule[k+1]};
+        return {id:id,active:id===stop(),x:rule[k],y:rule[k+1]};
       });
       if (window.afChart) window.afChart(canvas,markers);
     }
@@ -920,6 +989,7 @@
       bag.hidden=type!=='bag';
       paper.hidden=type!=='paper';
       camera.hidden=type!=='camera';
+      album.hidden=type!=='album';
       refresh();
     }
     function back() {
@@ -930,7 +1000,7 @@
         var r=lastFocus.getBoundingClientRect();
         if (r.left<12 || r.right>width-12) lastFocus=controls.firstElementChild;
       }
-      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=cafe.hidden=camera.hidden=paper.hidden=true;
+      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=cafe.hidden=camera.hidden=album.hidden=paper.hidden=true;
       hud.inert=pan.inert=false;
       active=null;
       if (world.open) {
@@ -940,7 +1010,10 @@
     }
     function showPage(page) {
       book.dataset.zone=page;
-      $('.aw-pages').hidden=!has('street');
+      var far=has('orbital')||has('narvik');
+      $('.aw-pages').hidden=!has('street')&&!far;
+      $('[data-page=city]').hidden=!has('street');
+      $('[data-page=far]').hidden=!far;
       $('[data-page=nightshift]').hidden=!(has('records')||has('garage')||has('fuel')||has('duty'));
       $('.aw-pages').querySelectorAll('button').forEach(function (btn) {
         btn.setAttribute('aria-pressed',String(btn.dataset.page===page));
@@ -959,7 +1032,7 @@
           }
         });
         el.dataset.stop=id;
-        if (id===place) el.setAttribute('aria-current','location');
+        if (id===stop()) el.setAttribute('aria-current','location');
       });
       // Positions are useful even if the illustration module can't be loaded.
       paintChart();
@@ -997,10 +1070,12 @@
     });
     $('[data-act=map]').onclick=map;
     $('[data-act=bag]').onclick=openBag;
+    $('[data-act=album]').onclick=openAlbum;
     $('[data-act=exit]').onclick=function () { world.close(); };
     overlay.onclick=function (e) { if (e.target===overlay) back(); };
     function leave() {
       if (active) back();
+      else if (place==='cabin') loadScene('narvik');
       else if (trip) cancelRide();
       else if (lens>=0) leaveLens();
       else world.close();
@@ -1066,6 +1141,7 @@
       serial++; loading=false; clearTimeout(timer); cancelAnimationFrame(animation); stopWalking();
       if (active) back();
       if (coast) coast.dispose();
+      if (seaside && seaside.dispose) seaside.dispose();
       clearRide(); place=coast=seaside=service=drag=null;
       controls.replaceChildren(); points.replaceChildren(); points.hidden=false;
       picture.removeAttribute('src');
