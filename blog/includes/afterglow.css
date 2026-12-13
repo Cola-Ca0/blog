@@ -148,7 +148,8 @@ html[data-scene="afterglow"] .af-home {
     & #af-mixtape .af-icon { width:32px; height:26px }
     & #af-mixtape[aria-pressed=false] span:last-child, & #af-mixtape[aria-pressed=true] span:first-child { display:none }
     & .af-timeline { display:flex; align-items:center; gap:11px; width:100%; margin:5px 0 -6px; color:#cfbfdf; font:11px/1.4 var(--mono) }
-    & .af-timeline div { flex:1; position:relative }
+    & #af-elapsed { min-width:5ch; text-align:right }
+    & .af-timeline div { flex:1; min-width:0; position:relative }
     & .af-timeline i { position:absolute; top:calc(50% - 3px); width:2px; height:6px; pointer-events:none; background:var(--ink) }
     & #af-seek {
       --played:0%; display:block; width:100%; height:26px; appearance:none; cursor:pointer; border:none; border-radius:0;

@@ -67,9 +67,24 @@ if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
             }
             $afLast = $cue['at'];
         }
+        $afFile = __DIR__ . '/../' . $afStem . '.mp3';
+        $afVersion = filemtime($afFile);
         $afTapes[$afNo] = ['audio' => $afAsset($afStem . '.mp3'), 'chapters' => $afCues,
-            'date' => gmdate('Y.m.d', filemtime(__DIR__ . '/../' . $afStem . '.mp3') + 28800)];
+            'date' => gmdate('Y.m.d', $afVersion + 28800)];
+        // PHP 内置预览服务直接返回静态 MP3 时忽略 Range。保留原始资源地址作为存档版本。
+        if (PHP_SAPI === 'cli-server') {
+            $afTapes[$afNo]['stream'] = $BASE . '/?theme=afterglow&af_audio=' . $afNo . '&v=' . $afVersion;
+            if (($_GET['af_audio'] ?? null) === (string)$afNo) {
+                require_once __DIR__ . '/afterglow-stream.php';
+                afStreamPreview($afFile);
+                return;
+            }
+        }
     }
+}
+if (PHP_SAPI === 'cli-server' && isset($_GET['af_audio'])) {
+    http_response_code(404);
+    return;
 }
 ?>
 <!DOCTYPE html>
@@ -184,7 +199,9 @@ require __DIR__ . '/reading-assets.php';
               <span id="af-tape-name"></span>
               <select id="af-tapes" aria-label="Choose a tape"<?= count($afTapes) < 2 ? ' disabled' : '' ?>>
                 <?php foreach ($afTapes as $afNo => $afEntry): ?>
-                <option value="<?= $afNo ?>" data-audio="<?= $afE($afEntry['audio']) ?>" data-cues="<?= $afE(json_encode($afEntry['chapters'], JSON_UNESCAPED_UNICODE)) ?>"<?= $afNo === array_key_last($afTapes) ? ' selected' : '' ?>><?= $afNo === 'demo' ? 'Memory Tape 02 · Demo' : sprintf('Memory Tape %02d', $afNo) ?></option>
+                <option value="<?= $afNo ?>" data-audio="<?= $afE($afEntry['audio']) ?>"
+                        <?php if (isset($afEntry['stream'])): ?>data-stream="<?= $afE($afEntry['stream']) ?>"<?php endif; ?>
+                        data-cues="<?= $afE(json_encode($afEntry['chapters'], JSON_UNESCAPED_UNICODE)) ?>"<?= $afNo === array_key_last($afTapes) ? ' selected' : '' ?>><?= $afNo === 'demo' ? 'Memory Tape 02 · Demo' : sprintf('Memory Tape %02d', $afNo) ?></option>
                 <?php endforeach; ?>
               </select>
             </span>

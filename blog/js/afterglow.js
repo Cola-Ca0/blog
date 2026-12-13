@@ -56,6 +56,7 @@
   var mix = $('#af-mixtape'), recording = $('#af-recording'), chapters = $('#af-chapters');
   var tapes = $('#af-tapes'), activeTape = '', positions = {};
   var seek = $('#af-seek'), timeline = $('.af-timeline'), tape = false, chapter = -1, pendingCue = null;
+  var scrubbing = false;
   var index = 0, savedVolume = 40, playing = false, tuneId = 0, soundId = 0;
   var memoryKey = window.BLOG_BASE + ':afterglow:';
   // 分开记录每盘的音轨版本，替换母带后不能用旧的切点。
@@ -217,6 +218,7 @@
 
   // 各段共享同一音轨。读当前播放位置来换景，不靠定时器预测切点。
   function tapeMode(on) {
+    scrubbing = false;
     tape = on;
     chapter = -1;
     chapters.hidden = timeline.hidden = tapes.parentNode.hidden = !on;
@@ -259,7 +261,7 @@
     $('#af-duration').textContent = '–:––';
     all('.af-timeline i').forEach(function (tick) { tick.remove(); });
     recording.preload = 'metadata';
-    recording.src = selected.dataset.audio;
+    recording.src = selected.dataset.stream || selected.dataset.audio;
   }
   function cueTape(on, at, matchSong) {
     if (audio) audio.pause();
@@ -295,6 +297,9 @@
       showScene($('[data-channel="' + scene + '"]'));
     }
     seek.value = pos;
+    showTime(pos);
+  }
+  function showTime(pos) {
     seek.style.setProperty('--played', (seek.disabled ? 0 : 100 * pos / seek.max) + '%');
     seek.setAttribute('aria-valuetext', stamp(pos));
     $('#af-elapsed').textContent = stamp(pos);
@@ -351,8 +356,21 @@
     };
     tapes.onchange = function () { cueTape(playing, null, true); };
     chapters.onchange = function () { jump(chapters.selectedIndex); };
-    seek.oninput = function () { recording.currentTime = Number(seek.value); updateTape(); savePosition(); };
+    // 拖动中只预览时间，松手后再跳转、换景和保存。
+    seek.oninput = function () {
+      scrubbing = true;
+      showTime(Number(seek.value));
+    };
+    seek.onchange = seek.onpointerup = seek.onblur = function () {
+      if (!scrubbing) return;
+      scrubbing = false;
+      recording.currentTime = Number(seek.value);
+      updateTape();
+      savePosition();
+    };
+    seek.onpointercancel = function () { scrubbing = false; updateTape(); };
     recording.ontimeupdate = function () {
+      if (scrubbing) return;
       updateTape();
       if (tape && Math.abs(position() - (positions[activeTape] || 0)) >= 3) savePosition();
     };
