@@ -1,9 +1,9 @@
 RewriteEngine On
 
-# Afterglow 正式两盘（1 / 2）对外可播；Demo 只供本机对照，外部直连一律拒绝。
+# Afterglow 正式两盘（1 / 2）对外可播；Demo 与 Narvik/Orbital 本机试听只供本机，外部直连一律拒绝。
 # 章节表 JSON 不下发：由 PHP 在服务端读取，下面通用的 json 拦截规则继续生效。
 RewriteCond %{REMOTE_ADDR} !^(127\.0\.0\.1|::1)$
-RewriteRule ^assets/music/afterglow-mixtape-02-demo\.mp3$ - [F,L,NC]
+RewriteRule ^assets/music/afterglow-(?:mixtape-02-demo|narvik|orbital)\.mp3$ - [F,L,NC]
 # 本机校谱素材和修改备注不作为网站资源提供。
 RewriteRule ^assets/music/修改(?:/|$) - [F,L]
 

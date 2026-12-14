@@ -1,0 +1,76 @@
+/* Only the travel notebook and the apartment's keepsake print. */
+html[data-scene="afterglow"] .af-home #af-world {
+  & :is(.aw-notes,.aw-welcome) {
+    display:grid; min-width:0; min-height:0; max-height:100%; overflow:hidden;
+    background:linear-gradient(148deg,#172f47,#0b1c32 64%); border-radius:20px; border:1px solid #98bcd84f;
+    & header, & footer { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:17px 24px }
+    & small { color:var(--soft); font:600 11px/1.5 var(--mono); letter-spacing:.11em }
+    & h2 { color:var(--ice); margin:0; font:600 22px/1.35 var(--font-body,sans-serif) }
+    & :is(button,a) {
+      color:var(--ice); text-decoration:none; font-size:14px; min-height:38px; padding:6px 15px;
+      border-radius:50px; background:#0a1b30a8; border:1px solid #98bcd852; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center; touch-action:manipulation;
+    }
+    & header button { flex:none; width:40px; height:40px; font-size:22px; padding:0 }
+    & :is(button:enabled,a):is(:hover,:focus-visible,[aria-pressed=true],[aria-current]) { background:#183b5c; border-color:var(--blue) }
+    & button:disabled { opacity:.54; cursor:default }
+    & footer { border-top:1px solid #5ba0e049; color:var(--soft); font-size:13px }
+    & p { color:var(--soft); font:14px/1.65 'Segoe UI','Microsoft YaHei',sans-serif; margin:4px 0 0; text-wrap:pretty }
+  }
+  & .aw-notes {
+    width:min(740px,100%); height:min(690px,100%); grid-template-rows:auto auto minmax(0,1fr) auto;
+    & nav { display:flex; gap:7px; padding:0 24px 16px }
+    & nav button { flex:1 }
+    & .aw-pageset {
+      overflow-y:auto; scrollbar-color:#355574 transparent; min-height:0; overscroll-behavior:contain;
+      border-top:1px solid #98bcd833; padding:14px 24px; background:#0819296e;
+      & > small { display:block; margin:8px 0 15px }
+      & canvas { width:100%; height:auto; border-radius:8px }
+      & > button { margin-block:10px; border-color:var(--blue) }
+    }
+    & .aw-entry {
+      padding:13px 0; border-bottom:1px dashed #98bcd834; font-size:15px;
+      &:last-child { border-bottom:0 }
+      & + small { margin-top:24px }
+    }
+    & .aw-index { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+    & .aw-index button { border-radius:14px; display:grid; justify-content:start; text-align:left; padding:14px; gap:5px }
+    & .aw-index small { font-size:10px; letter-spacing:.045em }
+  }
+  & .aw-welcome {
+    width:min(100%,1060px,136dvh); grid-template-rows:auto minmax(0,1fr) auto auto;
+    & canvas { max-width:100%; max-height:100%; width:auto; height:auto; align-self:center; justify-self:center }
+    & p { color:var(--ice); margin:0; padding:12px 20px; text-align:center }
+    & footer { justify-content:center }
+  }
+  @media (max-width:600px), (max-height:540px) {
+    & :is(.aw-notes,.aw-welcome) {
+      & header, & footer { padding:10px 12px }
+      & h2 { font-size:18px }
+      & small { font-size:10px }
+      & nav { padding:0 12px 10px }
+      & :is(button,a) { padding:5px 10px; font-size:13px; min-height:36px }
+      & header button { font-size:20px }
+    }
+    & .aw-notes .aw-pageset { padding:10px 13px }
+    & .aw-notes .aw-index { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+    & .aw-notes .aw-index button { padding:9px 7px }
+    & .aw-notes .aw-index small { font-size:9px }
+  }
+  @media (max-height:540px) and (orientation:landscape) {
+    & .aw-notes {
+      grid-template-columns:auto 1fr; grid-template-rows:auto 1fr auto;
+      & header, & footer { grid-column:1/-1; padding-block:5px }
+      & nav { flex-direction:column; padding:2px 10px; gap:3px }
+      & button { min-height:29px }
+      & .aw-index { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    }
+    & .aw-welcome {
+      width:min(980px,100%); grid-template-columns:minmax(0,1fr) minmax(145px,27%); grid-template-rows:auto 1fr auto;
+      & header,& footer { flex-wrap:wrap; padding:5px; gap:4px }
+      & header small { display:none }
+      & canvas { grid-row:1/4; grid-column:1 }
+      & p { align-self:center; padding:6px; font-size:13px }
+    }
+  }
+}

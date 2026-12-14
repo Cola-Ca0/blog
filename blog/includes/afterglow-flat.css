@@ -1,0 +1,69 @@
+/* The common room stays visible above the small stage. */
+html[data-scene="afterglow"] .af-home #af-world {
+  &[data-place=flat] {
+    & .aw-film { box-shadow:0 0 80px #36416d70 }
+    & .aw-film::after {
+      content:''; position:absolute; inset:0; pointer-events:none;
+      background:linear-gradient(#13152c,transparent 10%,transparent 87%,#101429);
+    }
+    & .aw-pan { background:linear-gradient(#13152c 25%,#101429 75%) }
+    & .aw-hud { background:linear-gradient(#080d20cf,transparent 22%,transparent 67%,#0a0e21df 96%) }
+    & .aw-overlay:has(.aw-visit:not([hidden])) {
+      place-items:end center; background:linear-gradient(#080d2120,#080d2150 33%,#080d21dc);
+      padding:12px 14px max(3.5vh,env(safe-area-inset-bottom));
+    }
+    & .aw-overlay:has(.aw-visit[data-view=photo]:not([hidden])) { place-items:center; background:#080d21c9 }
+  }
+  & .aw-visit {
+    width:min(580px,100%); max-height:100%; min-height:0; overflow:auto; overscroll-behavior:contain;
+    color:var(--ice); border-radius:18px; border:1px solid #98bcd85c;
+    background:linear-gradient(150deg,#1f304bf7,#10192ffc 80%); box-shadow:0 12px 50px #050e22b0;
+    text-align:left; scrollbar-width:thin;
+    & header, & nav, & footer { display:flex; align-items:center; gap:8px }
+    & header { padding:10px 16px 10px 22px; justify-content:space-between }
+    & header small { color:var(--soft); font:600 11px/1.4 var(--mono); letter-spacing:.12em }
+    & button, & a {
+      color:var(--ice); border:1px solid #98bcd84a; border-radius:10px; background:#192c47;
+      padding:7px 14px; font:500 14px/1.5 'Segoe UI','Microsoft YaHei',sans-serif;
+      min-height:39px; touch-action:manipulation; text-decoration:none; text-align:center;
+      transition:background .14s,border-color .14s;
+    }
+    & button:is(:hover,:focus-visible,[aria-pressed=true]), & a:hover { border-color:var(--blue); background:#214774 }
+    & header button { min-width:38px; border-radius:50%; padding:0; font-size:22px; background:transparent }
+    & canvas { display:block; width:100%; height:auto; image-rendering:pixelated }
+    & nav { padding:14px 20px 0; gap:6px }
+    & nav button { display:inline-flex; align-items:center; justify-content:center; flex:1; padding-inline:3px; font-size:13px }
+    & nav [data-met]::before { content:''; background:var(--blue); display:inline-block; width:5px; height:5px; border-radius:50%; vertical-align:middle; margin-right:5px }
+    & article { font-size:15px; padding:15px 22px 12px }
+    & strong { color:var(--ice); font-weight:600; letter-spacing:.04em; font-size:17px }
+    & p { margin:4px 0 0; line-height:1.7; color:#c4d9ed; text-wrap:pretty; white-space:pre-line }
+    & footer { padding:0 20px 20px; flex-wrap:wrap }
+    & footer > :first-child { border-color:#5ba0e0a6; background:#1e456d }
+    & footer > :first-child:hover { background:#295786 }
+    &[data-view=photo] { width:min(620px,100%,94vh); padding:6px }
+    & figure { background:#e5e3db; color:#253455; margin:4px 14px 16px; padding:10px 10px 0; border-radius:3px }
+    & figcaption { text-align:center; font:600 13px/3 var(--mono); letter-spacing:.07em }
+    & img { display:block; width:100%; max-height:55dvh; object-fit:contain }
+    &[data-view=photo] footer { justify-content:center; padding-bottom:12px }
+  }
+  @media (max-width:600px) {
+    & .aw-visit {
+      & article { font-size:14px; padding-inline:15px }
+      & nav, & footer { padding-inline:12px; gap:5px }
+      & header { padding:8px 12px 8px 16px }
+      & header small { font-size:10px; letter-spacing:.05em }
+      & button, & a { padding-inline:10px; font-size:13px }
+      & nav button { font-size:12px; padding-inline:1px }
+    }
+  }
+  @media (max-height:560px) and (orientation:landscape) {
+    & .aw-visit[data-view=talk] {
+      width:min(780px,100%);
+      & header { padding-block:5px }
+      & canvas { float:left; width:42%; margin-top:12px }
+      & nav, & article, & footer { margin-left:42%; padding:8px 12px; font-size:13px }
+      & button { min-height:33px; padding-block:4px; font-size:12px }
+      & header button { font-size:18px }
+    }
+  }
+}

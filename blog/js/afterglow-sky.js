@@ -116,7 +116,7 @@
     toggle.setAttribute('aria-pressed', String(paused));
     body.classList.toggle('af-still',paused || reduced.matches);
     pen.clearRect(0,0,1086,362);
-    if (!paused && !reduced.matches && visible && !document.hidden && body.dataset.station !== 'sideb') paint();
+    if (!paused && !reduced.matches && visible && !document.hidden && !document.querySelector('#af-world[open]') && body.dataset.station !== 'sideb') paint();
   }
   toggle.onclick = function () {
     paused = !paused;
@@ -125,6 +125,8 @@
   };
   reduced.addEventListener('change',sync);
   document.addEventListener('visibilitychange',sync);
+  var world = document.getElementById('af-world');
+  if (world) new MutationObserver(sync).observe(world,{attributes:true,attributeFilter:['open']});
   new MutationObserver(function () { connect(); sync(); }).observe(body,{attributes:true,attributeFilter:['data-station']});
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (entries) { visible = entries[0].isIntersecting; sync(); }).observe(sky);

@@ -1,0 +1,425 @@
+/* Another Side. Keep the full-bleed illustration outside the blog's regular layout. */
+html:has(#af-world[open]) { overflow:hidden }
+html[data-scene="afterglow"] .af-home #af-world {
+  --ice:#d8eaf8; --soft:#98bcd8; --blue:#5ba0e0; --void:#081828;
+  --pad:clamp(18px,3.4vw,68px);
+  width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:none;
+  color:var(--ice); background:var(--void); font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif;
+  overflow:hidden; overscroll-behavior:none; user-select:none; isolation:isolate;
+  &::backdrop { background:var(--void) }
+  & :focus-visible { outline:2px solid var(--blue); outline-offset:3px }
+  & .aw-pan, & .aw-hud, & .aw-overlay, & .aw-scope, & .aw-coast { position:absolute; inset:0; overflow:hidden }
+  & .aw-pan { touch-action:none; cursor:grab; overflow:clip; background:linear-gradient(170deg,#151531,var(--void)) }
+  & .aw-pan:active { cursor:grabbing }
+  & .aw-film { position:absolute; top:50%; left:0; transform-origin:0 0; will-change:transform; height:100%; aspect-ratio:3 }
+  & .aw-film > *, & .aw-sea > * { width:100%; height:100%; position:absolute; inset:0 }
+  & .aw-film .aw-detail { pointer-events:none; width:7.37%; height:17.68%; transform:translate(-50%,-50%); image-rendering:pixelated }
+  & .aw-picture { pointer-events:none; transition:filter .45s }
+  & .aw-pixel { pointer-events:none; image-rendering:pixelated }
+  &[data-place=roof] .aw-pan:has(.aw-scope:not([hidden])) .aw-picture { image-rendering:pixelated }
+  &[data-dim] .aw-picture { filter:brightness(.51) saturate(.78) }
+  & .aw-weather, & .aw-coast { image-rendering:pixelated; width:100%; height:100% }
+  & .aw-hud { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; pointer-events:none;
+    padding:calc(var(--pad) * .74) var(--pad) max(env(safe-area-inset-bottom),var(--pad));
+    background:linear-gradient(#090e20ba,transparent 19%,transparent 66%,#080f22b0 89%,#080f22ed) }
+  & :is(.aw-hud,.aw-book) header { display:flex; align-items:center; gap:16px; width:100%; margin-bottom:auto; justify-content:space-between }
+  & :is(.aw-hud,.aw-book) small { display:block; font:600 11px/1.4 var(--mono); letter-spacing:.17em }
+  & :is(.aw-hud,.aw-book) h2 { font:600 clamp(21px,2.15vw,36px)/1.4 'Segoe UI','Microsoft YaHei',sans-serif; margin:3px 0 0; color:inherit; letter-spacing:.05em }
+  & .aw-hud header, & .aw-caption { text-shadow:0 1px 6px #081828de }
+  & .aw-hud nav, & .aw-controls { display:flex; align-items:center; gap:9px; pointer-events:auto }
+  & :is(.aw-hud,.aw-book) button {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 15px; min-width:42px; min-height:42px;
+    background:#081828b8; color:var(--ice); border:1px solid #d8eaf84d; border-radius:50px; font:500 14px/1.35 'Segoe UI','Microsoft YaHei',sans-serif;
+    transition:background .15s,border-color .15s; touch-action:manipulation; white-space:nowrap }
+  & :is(.aw-hud,.aw-book) button:has(> svg:only-child) { padding:0 }
+  & .aw-controls button:has(> span) { padding-inline:14px }
+  &[data-place=coast] .aw-controls button:not(:has(span)) { touch-action:none; -webkit-touch-callout:none }
+  &[data-place=coast] .aw-controls button:active { background:#265789; border-color:var(--blue) }
+  & :is(.aw-hud,.aw-book) button:is(:hover,:focus-visible,[aria-pressed=true]) { background:#143557eb; border-color:var(--blue); color:var(--ice) }
+  & :is(.aw-hud,.aw-book) svg { width:19px; height:19px; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none }
+  & #aw-count { font:500 13px var(--mono) }
+  & .aw-caption { max-width:min(39vw,560px); min-height:64px; text-wrap:pretty }
+  & .aw-caption strong { font-size:17px; font-weight:600; letter-spacing:.05em }
+  & .aw-caption p { margin:4px 0 0; line-height:1.7; font-size:14px }
+  & .aw-controls { position:absolute; bottom:max(env(safe-area-inset-bottom),var(--pad)); right:var(--pad); flex-wrap:wrap; justify-content:end; max-width:54vw }
+  & .aw-points { pointer-events:none }
+  & .aw-pan[inert] .aw-points button { visibility:hidden }
+  & .aw-figures { position:absolute; width:6%; height:auto; left:53.1%; bottom:48.8%; image-rendering:pixelated;
+    border-bottom:3px solid #91523c; box-shadow:0 3px 0 #4a2837; filter:drop-shadow(1px 3px 3px #100c2299) }
+  & .aw-visit[data-view=figures] {
+    width:min(460px,100%); color:var(--ice); background:#13253c; border:1px solid #98bcd85c; border-radius:18px; padding:20px;
+    & header { display:flex; align-items:center; justify-content:space-between; padding:0 }
+    & button { border:1px solid #98bcd84a; border-radius:50%; min-width:38px; height:38px; color:var(--ice); font-size:22px; padding:0 }
+    & canvas { width:100%; height:auto; image-rendering:pixelated; border-bottom:3px solid #91523c }
+    & p { margin:12px 0 0; color:var(--soft); font-size:14px }
+  }
+  & .aw-points button { position:absolute; pointer-events:auto; width:48px; height:48px; padding:0; transform:translate(-50%,-50%); border-radius:50px; color:var(--ice) }
+  & .aw-points button::before, & .aw-points button::after { content:''; position:absolute; border-radius:50%; width:19px; height:19px; background:#08182863; border:1px solid #d8eaf89c }
+  & .aw-points button::after { width:7px; height:7px; background:var(--ice); box-shadow:0 0 8px #d8eaf8; border:none }
+  & .aw-points button[data-seen]:not(:hover,:focus-visible,.aw-ascent)::after { background:transparent; border:1px solid var(--ice); box-shadow:none }
+  & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
+  & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
+  & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  & .aw-points button.aw-ascent {
+    &::before { width:28px; height:28px; background:#081828ca }
+    &::after {
+      width:8px; height:8px; margin-top:4px; transform:rotate(45deg);
+      border:solid var(--ice); border-width:2px 0 0 2px; border-radius:1px;
+      background:transparent; box-shadow:none;
+    }
+    & span { opacity:1; bottom:94%; padding:3px 9px; pointer-events:auto }
+    &:is(:hover,:focus-visible) span { background:#143557 }
+  }
+  &[data-signal] .aw-points button:is([aria-label="老式电脑"],[aria-label="收音机调频旋钮"],[aria-label="跨街大屏"]):not(:hover,:focus-visible) {
+    &::before, &::after { display:none }
+  }
+  & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::before,
+  & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::after,
+  & .aw-points button.aw-visitor:not(:hover,:focus-visible)::before,
+  & .aw-points button.aw-visitor:not(:hover,:focus-visible)::after { display:none }
+  & .aw-points button.aw-visitor { width:max(48px,5%); height:max(44px,15%) }
+  & .aw-points button.aw-visitor:is(:hover,:focus-visible)::before,
+  & .aw-points button.aw-visitor:is(:hover,:focus-visible)::after { transform:translateY(30px) }
+  & .aw-scope { pointer-events:none; display:grid; place-items:center; background:radial-gradient(circle closest-side,#08182800 85%,#081828ec 92%) }
+  & .aw-scope span { width:min(87vw,87dvh); aspect-ratio:1; border-radius:50%; border:1px solid #d8eaf8ac; outline:6px double #08182888; display:grid; place-items:center }
+  & .aw-scope span::before, & .aw-scope span::after { content:''; position:absolute; background:#d8eaf8cc; width:52px; height:1px; box-shadow:0 1px #08182866 }
+  & .aw-scope span::after { transform:rotate(90deg) }
+  & .aw-scope:has(.aw-bay:not([hidden])) {
+    background:radial-gradient(ellipse at center,#213855c7,#070f20f7 76%);
+    & span { display:none }
+  }
+  & .aw-bay {
+    position:absolute; left:50%; top:48%; transform:translate(-50%,-50%);
+    height:min(48vw,78dvh); width:min(96vw,156dvh); overflow:hidden; border-radius:12% / 25%;
+    border:1px solid #98bcd89e; outline:5px double #98bcd84a; background:#0b1b33;
+  }
+  & .aw-bay canvas { position:absolute; top:0; height:100%; width:auto; max-width:none }
+  & .aw-bay::after { content:''; position:absolute; inset:0; box-shadow:inset 0 0 6vw #081125b5; border-radius:inherit }
+  @media (max-aspect-ratio:5/4) {
+    & .aw-bay { top:46%; height:min(60dvh,115vw); width:96vw; border-radius:32px }
+  }
+  & .aw-overlay { display:grid; place-items:center; background:#050c1dcc; pointer-events:auto; padding:16px }
+  & .aw-paper {
+    --print:#263644; --muted:#5a6061;
+    display:flex; flex-direction:column; width:min(554px,100%); max-height:min(100%,730px); min-height:0;
+    padding:clamp(15px,4vw,34px); color:var(--print); border-radius:8px; overflow:hidden;
+    background:repeating-linear-gradient(94deg,#98784c06 0 1px,transparent 1px 4px),
+      radial-gradient(ellipse at top,#fbf3de,#e5d8bb);
+    box-shadow:0 14px 54px #06112880,inset 0 0 0 6px #86673e17;
+    & header, & nav { display:flex; align-items:center; gap:10px }
+    & header { justify-content:space-between; padding-bottom:13px; border-bottom:4px double var(--print) }
+    & small { font:600 11px/1.45 var(--mono); letter-spacing:.08em; color:var(--muted) }
+    & h2, & h3 { margin:0; color:var(--print); font-family:Georgia,STSong,SimSun,serif }
+    & h2 { font-size:clamp(26px,5vw,37px); letter-spacing:.15em; line-height:1.35 }
+    & h3 { margin-top:16px; font-size:19px; line-height:1.5 }
+    & button { padding:0 16px; min-height:36px; color:var(--print); border-radius:50px; border:1px solid #47566088 }
+    & button:is(:hover,:focus-visible,[aria-pressed=true]) { color:#f6edda; background:var(--print) }
+    & header button { padding:0; min-width:38px; font-size:20px }
+    & article { overflow:auto; overscroll-behavior:contain; min-height:0; padding:14px 3px 12px }
+    & article div+div { border-top:1px dashed #37475655; margin-top:15px }
+    & article small { border-bottom:1px solid #48535566; display:block; padding-bottom:9px }
+    & p { margin:5px 0 0; font-size:15px; line-height:1.85; color:#354550 }
+    & nav { border-top:1px solid var(--print); padding-top:13px }
+    & nav small { margin-left:auto; font-size:10px; letter-spacing:0 }
+    & footer { text-align:right; margin-top:25px; color:#774232 }
+    &[data-edition=letter] {
+      & article { font-family:Georgia,STSong,SimSun,serif; padding-inline:6px }
+      & p { font-size:17px; margin-top:12px; line-height:2 }
+      & article small::after { content:'✦'; float:right; font-size:25px; line-height:1; color:#984636 }
+    }
+    @media (max-height:450px) {
+      padding:12px 18px;
+      & header, & nav { padding-block:5px }
+      & h2 { font-size:21px }
+      & article { padding-block:8px }
+      & h3 { margin-top:8px }
+    }
+  }
+  & .aw-book, & .aw-machine { width:min(940px,100%); height:min(700px,100%); min-height:0; min-width:0; overflow:hidden; border-radius:20px; border:1px solid #5ba0e05c; background:var(--void); box-shadow:0 0 44px #5ba0e018 }
+  & .aw-machine { width:min(850px,100%); height:min(570px,100%) }
+  & .aw-book { position:relative; display:flex; flex-direction:column }
+  & .aw-book header { padding:19px 26px; border-bottom:1px solid #5ba0e04a }
+  & .aw-book small { color:var(--soft); font-size:10px }
+  & .aw-book h2 { font-size:23px }
+  & .aw-pages:not([hidden]) {
+    display:flex; align-items:center; gap:2px; padding:3px;
+    background:#061324; border:1px solid #98bcd844; border-radius:50px;
+  }
+  & .aw-pages button {
+    min-height:34px; padding-inline:17px; font-size:13px;
+    background:transparent; border-color:transparent; color:var(--soft)
+  }
+  & .aw-pages button[aria-pressed=true] { background:#163e60; border-color:var(--blue); color:var(--ice) }
+  & #aw-progress { margin-left:auto; font:500 15px var(--mono); white-space:nowrap }
+  & .aw-sea { position:relative; flex:1; min-height:0; overflow:hidden; container-type:size }
+  & .aw-stops button {
+    position:absolute; transform:translate(-50%,-50%); margin-top:calc(min(42px,8.57cqw,7.72cqh) + clamp(14px,4cqh,18px));
+    border-radius:50px; background:#081828ef; font-size:14px; padding:0 14px;
+    min-width:min(108px,23.2cqw,20.9cqh); min-height:clamp(28px,8cqh,34px); max-width:31cqw;
+  }
+  & .aw-stops button::before {
+    content:''; position:absolute; bottom:100%; left:50%; transform:translateX(-50%);
+    width:100%; height:min(116px,23.2cqw,20.9cqh);
+  }
+  /* 城市和夜班页每行两座岛，热区和 afChart 的比例保持一致。 */
+  & .aw-book:not([data-zone=coast]) .aw-stops button {
+    --island:min(146px,31.06cqw,25.17cqh);
+    margin-top:calc(min(54px,11.49cqw,9.31cqh) + clamp(14px,4cqh,18px));
+    min-width:var(--island); max-width:42cqw;
+  }
+  & .aw-book:not([data-zone=coast]) .aw-stops button::before { height:var(--island) }
+  & .aw-stops [aria-current] { border-color:var(--blue); background:#163e60 }
+  & .aw-stops [aria-current]::after { content:'在此'; color:var(--soft); font-size:11px }
+  & .aw-book footer { padding:12px 26px; font:13px/1.5 var(--mono); color:var(--soft); border-top:1px solid #5ba0e04a; display:flex; align-items:center; justify-content:space-between }
+  & .aw-book footer button { min-height:34px; font-size:13px; padding:0 12px }
+  & .aw-book footer div { display:flex; gap:6px }
+  & .aw-carriage { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
+  &:is([data-place=road],[data-place=summit],[data-place=shrine],[data-place=vista],[data-place=tokyo],[data-place=hangar]) .aw-carriage { image-rendering:auto }
+  & .aw-rail { position:absolute; height:3px; left:0; right:0; bottom:0; background:#98bcd845 }
+  & .aw-rail i { display:block; height:100%; background:var(--blue); transform-origin:left }
+  &[data-ride] .aw-pan { cursor:default }
+  &[data-ride] :is(.aw-film,.aw-coast) { visibility:hidden }
+  &[data-ride] .aw-hud { background:linear-gradient(#07101fd6,transparent 22%,transparent 60%,#081125e8) }
+  &[data-ride][data-place=road] .aw-hud {
+    background:linear-gradient(#07101fa8,transparent 22%,transparent 75%,#08112547),
+      radial-gradient(ellipse 49% 26% at 0% 100%,#050e22ed,transparent),
+      radial-gradient(ellipse 49% 26% at 100% 100%,#050e22cb,transparent)
+  }
+  &[data-panorama]:not([data-ride]) .aw-hud {
+    background:linear-gradient(#061329bc,transparent 19%,transparent 72%,#081325ed 98%)
+  }
+  &[data-panorama] .aw-pan { background:#0c172b }
+  &[data-panorama] .aw-film::after {
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(#0c172b,transparent 10%,transparent 87%,#0c172b);
+  }
+  & .aw-surf { pointer-events:none }
+  & .aw-visit[data-view=rocks] {
+    width:min(760px,100%,145dvh); min-height:0; max-height:100%; overflow:auto;
+    border:1px solid #98bcd85e; border-radius:18px; background:#0a1c31; color:var(--ice);
+    & header, & footer { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px }
+    & strong { font-size:18px; letter-spacing:.06em }
+    & small { display:block; font:600 11px/1.6 var(--mono); letter-spacing:.12em; color:var(--soft) }
+    & button { background:#122c46; border:1px solid #98bcd84d; min-height:40px; min-width:40px; border-radius:22px; color:inherit; font-size:14px; cursor:pointer }
+    & button:is(:hover,:focus-visible) { border-color:var(--blue); background:#173e64 }
+    & header button { font-size:20px }
+    & footer button { padding:0 16px; flex-shrink:0 }
+    & footer > p:first-child { background:transparent; font-size:14px; margin:0; line-height:1.55 }
+    & section { position:relative }
+    & canvas { display:block; width:100%; height:auto; image-rendering:pixelated }
+    & section button { position:absolute; left:67.1875%; top:65%; transform:translate(-50%,-50%); background:transparent; border-color:#ffe4a6; box-shadow:0 0 12px #ffbe6059 }
+    & section button:is(:hover,:focus-visible) { background:#ffdea418; border-color:#ffda8e }
+  }
+  & .aw-points button.aw-treasure {
+    -webkit-tap-highlight-color:transparent;
+    &::before, &::after { translate:0 -17px }
+    & span { bottom:calc(100% + 12px) }
+  }
+  & .aw-points button.aw-dial {
+    &::before, &::after { display:none }
+    &:is(:hover,:focus-visible) { box-shadow:0 0 0 2px var(--blue),0 0 18px #5ba0e0a6 }
+  }
+  & .aw-points button.aw-terminal { width:max(48px,8%); height:max(44px,11%); border-radius:8px }
+  & :is(.aw-bag,.aw-cafe) {
+    max-height:100%; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
+    background:linear-gradient(150deg,#192e47,#0b192e 65%); border:1px solid #98bcd84d; border-radius:20px;
+    box-shadow:0 16px 76px #030e26ad;
+    & header { display:flex; justify-content:space-between; align-items:center; gap:8px }
+    & h2 { margin:0; font-size:21px; color:inherit }
+    & button { border:1px solid #98bcd844; background:#0a1b30; color:inherit; cursor:pointer; touch-action:manipulation }
+    & header button { width:40px; height:40px; flex:none; font-size:21px; border-radius:50% }
+    & button:enabled:is(:hover,:focus-visible,[aria-pressed=true]) { background:#1c3c5c; border-color:var(--blue) }
+    & canvas { display:block; height:auto; image-rendering:pixelated }
+    & p { color:#b5cde4; font-size:14px; text-wrap:pretty }
+  }
+  & .aw-bag {
+    display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+    width:min(612px,100%); padding:clamp(16px,3vw,26px);
+    & small { font:600 11px/1.4 var(--mono); letter-spacing:.14em; color:var(--soft) }
+    & h2 { margin-top:4px }
+    & nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:16px 0; min-height:0; overflow-y:auto }
+    & nav button { padding:12px 0; display:grid; place-items:center; gap:5px; border-radius:14px; font-size:13px }
+    & nav button.aw-missing { color:var(--soft); border-style:dashed }
+    & header button.aw-invite { width:auto; margin-left:auto; padding-inline:12px; font-size:13px; border-radius:50px; border-color:var(--blue) }
+    & canvas { width:min(94px,19vw,13dvh); aspect-ratio:4/3 }
+    & article { min-height:82px; padding-top:12px; border-top:1px solid #98bcd844 }
+    & p { margin:5px 0 0 }
+  }
+  & .aw-cafe {
+    display:grid; width:min(800px,100%,148dvh); grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"title title" "scene scene" "note orders"; align-items:center; column-gap:20px;
+    & header { grid-area:title; padding:13px 20px; border-bottom:1px solid #98bcd83d }
+    & canvas { grid-area:scene; width:100%; aspect-ratio:640/300; justify-self:center }
+    & p { grid-area:note; margin:0; padding:16px 0 16px 20px; line-height:1.6; overflow-wrap:anywhere }
+    & nav { grid-area:orders; display:flex; gap:8px; padding:16px 20px 16px 0 }
+    & nav button { flex:1; min-height:42px; min-width:92px; padding:0 14px; border-radius:50px; font-size:14px; white-space:nowrap }
+    & nav:has(> :nth-child(3)) button { min-width:0; padding:0 10px; flex:1 1 auto }
+  }
+  @media (max-width:800px), (max-height:540px) {
+    & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
+  }
+  @media (max-width:980px) {
+    & .aw-controls { position:static; justify-content:start; max-width:100%; margin-top:16px; gap:7px }
+    & .aw-caption { max-width:100% }
+    & .aw-hud { background:linear-gradient(#081325d9,transparent 18%,transparent 61%,#080f22ec 96%) }
+    & .aw-controls button { font-size:13px; padding:0 12px; min-width:40px; min-height:40px; gap:5px }
+  }
+  @media (max-width:600px) {
+    & .aw-hud { padding-top:max(20px,env(safe-area-inset-top)); padding-bottom:max(23px,env(safe-area-inset-bottom)) }
+    & .aw-hud header { gap:4px }
+    & .aw-hud nav { gap:5px }
+    & .aw-hud nav button { font-size:13px; padding:0 11px; min-width:38px; min-height:38px }
+    & .aw-hud small { font-size:9px; letter-spacing:.1em }
+    & .aw-hud nav button span { display:none }
+    & .aw-caption strong { font-size:16px }
+    & .aw-caption p { font-size:13px }
+    & .aw-controls { width:100%; flex-wrap:nowrap; gap:5px; justify-content:space-between }
+    & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
+    &:not([data-place=coast]) .aw-controls button:has(> span) svg { display:none }
+    & .aw-overlay { padding:9px }
+    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=flat]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
+    & .aw-book header { padding:13px 12px; gap:9px }
+    & .aw-pages button { min-width:39px; padding-inline:6px }
+    &:is([data-place=summit],[data-place=road],[data-place=cabin],[data-place=narvik],[data-place=orbital],[data-place=tokyo],[data-place=hangar],[data-place=lyco],[data-place=liyue],[data-place=akiba]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
+    &:is([data-place=orbital],[data-place=tokyo],[data-place=lyco]) #aw-place { font-size:clamp(16px,5vw,21px); letter-spacing:0 }
+    & .aw-book header:has([data-page=echo]:not([hidden])) { padding-inline:8px; gap:5px }
+    & .aw-pages:has([data-page=echo]:not([hidden])) button { min-width:31px; padding-inline:4px; font-size:12px }
+    & .aw-pages:has([data-page=echo]:not([hidden])) ~ #aw-progress { font-size:11px }
+    & .aw-book footer { font-size:11px; padding:14px }
+    & .aw-book footer:has(button:not([hidden])) span:last-child { display:none }
+    & .aw-book footer:has([data-act=bag]:not([hidden])) span { display:none }
+    & .aw-book footer:has([data-act=bag]:not([hidden])) { justify-content:center }
+    &[data-place=coast] .aw-controls button:has(> span) { padding-inline:6px }
+    &[data-place=coast] .aw-controls button:has(> span) svg { display:none }
+    & .aw-book small { font-size:9px }
+    & #aw-progress { font-size:13px }
+    & .aw-stops button { font-size:12px; padding:0 6px }
+    & .aw-stops [aria-current]::after { display:none }
+    &[data-place=pier] .aw-controls button:has(> span) { padding-inline:3px; flex:auto }
+    & .aw-visit[data-view=rocks] :is(header,footer) { padding:12px }
+    & .aw-visit[data-view=rocks] footer > p:first-child { font-size:13px }
+    & .aw-bag { padding:13px }
+    & .aw-bag nav { gap:5px; margin-block:10px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+    & .aw-bag nav button { padding:8px 0; font-size:12px }
+    & .aw-bag canvas { width:min(19vw,11dvh) }
+    & .aw-cafe {
+      grid-template-columns:minmax(0,1fr); grid-template-areas:"title" "scene" "note" "orders";
+      & header { padding:10px 14px }
+      & h2 { font-size:18px }
+      & p { padding:14px; font-size:13px }
+      & nav { padding:0 14px 14px }
+    }
+  }
+  @media (max-width:600px) and (max-height:670px) {
+    & .aw-bag nav button { gap:2px; padding-block:5px }
+    & .aw-bag canvas { width:min(19vw,8dvh) }
+    & .aw-bag article { padding-top:8px }
+    & .aw-bag p { font-size:13px; line-height:1.4 }
+  }
+  @media (max-width:379px) {
+    &:has([data-act=camera]:not([hidden])) .aw-hud header {
+      & h2 { font-size:17px; letter-spacing:0 }
+      & small { letter-spacing:0; font-size:8px }
+      & nav { gap:3px }
+      & nav button { min-width:35px; min-height:36px }
+      & [data-act=map] { gap:3px; padding-inline:6px }
+      & [data-act=map] svg { display:none }
+    }
+    &[data-place=duty] #aw-place { font-size:clamp(16px,15vw - 32px,21px); letter-spacing:0 }
+    & .aw-controls button:has(> span) { padding-inline:6px; font-size:12px }
+    & .aw-controls button:has(> span) svg { display:none }
+    & .aw-hud nav button { padding-inline:9px }
+    &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls { gap:3px }
+    & .aw-book header { gap:6px; padding-inline:9px }
+    & .aw-pages button { min-width:32px; font-size:12px; padding-inline:3px }
+    & .aw-pages:has([data-page=echo]:not([hidden])) button { min-width:30px; padding-inline:2px }
+    & .aw-book header [data-act=back] { min-width:32px; min-height:34px }
+    & .aw-book footer button { padding-inline:7px }
+    &:is([data-place=summit],[data-place=road]) .aw-controls { gap:3px }
+  }
+  @media (max-height:540px) and (orientation:landscape) {
+    & .aw-hud { padding:12px 18px; background:linear-gradient(#081325c9,transparent 20%,transparent 65%,#081325ec) }
+    & .aw-hud h2 { font-size:18px }
+    & .aw-caption { max-width:39%; min-height:0 }
+    & .aw-caption strong, & .aw-caption p { font-size:12px; line-height:1.35; margin:0 }
+    & .aw-controls { position:absolute; bottom:10px; right:16px; max-width:53%; justify-content:end; gap:5px }
+    & .aw-controls button { font-size:12px; padding:0 9px; min-height:34px; gap:3px }
+    & .aw-controls button:has(> span) { padding-inline:10px }
+    & .aw-controls button:has(> span) svg { display:none }
+    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=summit],[data-place=road]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
+    & .aw-book { overflow:auto }
+    & .aw-book header { padding:6px 16px }
+    & .aw-book h2 { font-size:17px }
+    & .aw-book small, & .aw-book footer:not(:has(button:not([hidden]))), & .aw-book footer span { display:none }
+    & .aw-book footer { padding:6px 12px; justify-content:center }
+    & .aw-sea { min-height:225px }
+    & .aw-stops button { min-height:27px; font-size:12px }
+    & .aw-visit[data-view=rocks] { width:min(98%,123dvh) }
+    & .aw-visit[data-view=rocks] :is(header,footer) { padding:5px 14px }
+    & .aw-visit[data-view=rocks] footer > p:first-child { font-size:12px }
+    & .aw-visit[data-view=rocks] small { display:none }
+    & .aw-bag { width:min(720px,100%); padding:10px 14px }
+    & .aw-bag small { font-size:9px }
+    & .aw-bag h2 { font-size:17px; line-height:1.3 }
+    & .aw-bag nav { grid-template-columns:repeat(5,minmax(0,1fr)); margin:8px 0; gap:5px }
+    & .aw-bag nav button { display:flex; align-items:center; justify-content:center; padding:3px 0; min-height:38px; font-size:12px; gap:3px }
+    & .aw-bag canvas { width:min(52px,7vw) }
+    & .aw-bag article { min-height:0; padding-top:7px }
+    & .aw-bag p { font-size:13px; margin-top:2px; line-height:1.4 }
+    & .aw-cafe {
+      --counter:clamp(184px,28vw,252px);
+      width:min(100%,960px,calc(150dvh + var(--counter)));
+      grid-template-columns:minmax(0,1fr) var(--counter); gap:0;
+      grid-template-areas:"title title" "scene note" "scene orders";
+      & header { padding:4px 13px }
+      & h2 { font-size:17px }
+      & p { padding:12px; font-size:13px }
+      & nav { gap:6px; padding:0 12px 12px }
+      & nav button { min-height:38px; min-width:0; padding-inline:6px; font-size:13px }
+      & nav:has(> :nth-child(3)) { display:grid; grid-template-columns:1fr 1fr }
+      & nav:has(> :nth-child(3)) button { padding-inline:3px }
+      & nav > :nth-child(3) { grid-column:1/-1 }
+    }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (min-width:560px) {
+    & .aw-book #aw-progress { margin-right:186px; font-size:12px }
+    & .aw-book header { gap:6px }
+    & .aw-pages button { min-width:34px; padding-inline:5px }
+    & .aw-book footer button { padding-inline:7px; font-size:12px }
+    & .aw-book footer { position:absolute; top:10px; right:72px; padding:0; border:0 }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (max-width:534px) {
+    & .aw-bag nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    &[data-place=room] .aw-controls { position:static; width:100%; max-width:100%; margin-top:6px; justify-content:space-between }
+    &[data-place=room] .aw-caption { max-width:100% }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (max-width:559px) {
+    & .aw-book header { padding-block:3px }
+    & .aw-book footer { padding-block:3px }
+    & .aw-book footer button { min-height:30px; font-size:12px; padding-inline:9px }
+    & .aw-sea { min-height:200px }
+  }
+  @media (max-width:540px) and (orientation:portrait), (max-width:409px) {
+    & #aw-progress { white-space:nowrap; font-size:12px }
+    & .aw-book small { font-size:8px; letter-spacing:.07em }
+    & .aw-book { overflow:auto }
+    & .aw-sea { min-height:360px }
+    & .aw-stops button { min-height:32px; padding-inline:6px }
+  }
+  @media (min-width:601px) and (min-height:541px) {
+    & .aw-bag nav button { padding-block:clamp(5px,2.5dvh - 8px,12px) }
+    & .aw-bag canvas { width:clamp(35px,(100dvh - 452px)/3,94px) }
+  }
+  @media (max-width:600px) and (min-height:671px) {
+    & .aw-bag canvas { width:min(19vw,clamp(36px,(100dvh - 486px)/4.5,90px)) }
+  }
+  @media (max-width:600px) and (max-height:670px) and (orientation:portrait) {
+    & .aw-bag nav button { padding-block:3px }
+    & .aw-bag canvas { width:clamp(32px,(100dvh - 403px)/4.5,54px) }
+  }
+  @media (max-height:355px) and (orientation:landscape) {
+    & .aw-bag nav button { min-height:34px; font-size:11px; line-height:1.25 }
+    & .aw-bag canvas { width:min(34px,5vw) }
+  }
+  @media (prefers-reduced-motion:reduce) { & * { transition:none!important; animation:none!important } }
+}

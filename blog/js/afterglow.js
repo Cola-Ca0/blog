@@ -56,6 +56,7 @@
   var mix = $('#af-mixtape'), recording = $('#af-recording'), chapters = $('#af-chapters');
   var tapes = $('#af-tapes'), activeTape = '', positions = {};
   var seek = $('#af-seek'), timeline = $('.af-timeline'), tape = false, chapter = -1, pendingCue = null;
+  var scrubbing = false;
   var index = 0, savedVolume = 40, playing = false, tuneId = 0, soundId = 0;
   var memoryKey = window.BLOG_BASE + ':afterglow:';
   // 分开记录每盘的音轨版本，替换母带后不能用旧的切点。
@@ -81,8 +82,8 @@
   }
   var descriptions = [
     landscape.alt,
-    'A crescent moon above the rooftop, with the Milky Way over the city',
-    'Gulls glide above the ocean in the morning light',
+    'Da Fei Yu wears a blue bow on her headphones and a tiny whale on her sleeve under the Milky Way',
+    'A silver-haired dragon host with ivory horns and pale wings watches gulls glide over the morning sea',
     'A shark plush rests on a CRT beside a tiny violin, a flower and a photo of the sea'
   ];
 
@@ -121,6 +122,14 @@
       if (action === soundId) deck.dataset.state = 'playing';
     }, failed);
   }
+
+  // Hand the speakers to the cabin without changing the selected station or tape.
+  window.afHoldStation = function () {
+    if (!playing) return null;
+    setPlayback(false);
+    var held = soundId;
+    return function () { if (held === soundId) setPlayback(true); };
+  };
 
   // 优先显示长卷。它加载得再慢，也让下方的文章插图独立开始下载。
   var thumbnailTimer = setTimeout(loadThumbnails, 2000);
@@ -217,6 +226,7 @@
 
   // 各段共享同一音轨。读当前播放位置来换景，不靠定时器预测切点。
   function tapeMode(on) {
+    scrubbing = false;
     tape = on;
     chapter = -1;
     chapters.hidden = timeline.hidden = tapes.parentNode.hidden = !on;
@@ -259,7 +269,7 @@
     $('#af-duration').textContent = '–:––';
     all('.af-timeline i').forEach(function (tick) { tick.remove(); });
     recording.preload = 'metadata';
-    recording.src = selected.dataset.audio;
+    recording.src = selected.dataset.stream || selected.dataset.audio;
   }
   function cueTape(on, at, matchSong) {
     if (audio) audio.pause();
@@ -295,6 +305,9 @@
       showScene($('[data-channel="' + scene + '"]'));
     }
     seek.value = pos;
+    showTime(pos);
+  }
+  function showTime(pos) {
     seek.style.setProperty('--played', (seek.disabled ? 0 : 100 * pos / seek.max) + '%');
     seek.setAttribute('aria-valuetext', stamp(pos));
     $('#af-elapsed').textContent = stamp(pos);
@@ -332,7 +345,11 @@
     ? {station:query.get('station'), tape:query.get('tape')} : recall('mode')) || {};
   var stations = {dusk:0,night:1,morning:2,sideb:'b',late:'late'};
   if (Object.prototype.hasOwnProperty.call(stations,mode.station)) tune(stations[mode.station]);
-  else if (!mode.tape && Number(clock.textContent.slice(0,2)) < 5) tune('late',true);
+  else if (!mode.tape) {
+    // 杭州时间只决定初次值班，手动选台、磁带和分享链接优先。
+    var hour = Number(clock.textContent.slice(0,2));
+    tune(hour < 5 ? 'late' : hour < 12 ? stations.morning : hour < 19 ? stations.dusk : stations.night,true);
+  }
   if (mix) {
     Array.from(tapes.options).forEach(function (o) {
       var value = recall('tape-' + o.value);
@@ -347,8 +364,21 @@
     };
     tapes.onchange = function () { cueTape(playing, null, true); };
     chapters.onchange = function () { jump(chapters.selectedIndex); };
-    seek.oninput = function () { recording.currentTime = Number(seek.value); updateTape(); savePosition(); };
+    // 拖动中只预览时间，松手后再跳转、换景和保存。
+    seek.oninput = function () {
+      scrubbing = true;
+      showTime(Number(seek.value));
+    };
+    seek.onchange = seek.onpointerup = seek.onblur = function () {
+      if (!scrubbing) return;
+      scrubbing = false;
+      recording.currentTime = Number(seek.value);
+      updateTape();
+      savePosition();
+    };
+    seek.onpointercancel = function () { scrubbing = false; updateTape(); };
     recording.ontimeupdate = function () {
+      if (scrubbing) return;
       updateTape();
       if (tape && Math.abs(position() - (positions[activeTape] || 0)) >= 3) savePosition();
     };
