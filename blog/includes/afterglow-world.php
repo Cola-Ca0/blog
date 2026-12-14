@@ -27,6 +27,7 @@ $awFiles = [
     'far' => $afAsset('js/afterglow-far.js'),
     'passageFx' => $afAsset('js/afterglow-passage-fx.js'),
     'orbitalFx' => $afAsset('js/afterglow-orbital.js'),
+    'orbitalScore' => $afAsset('js/afterglow-score.js'),
     'front' => $afAsset('js/afterglow-front.js'),
     'squadron' => $afAsset('js/afterglow-squadron.js'),
     'orbitalAvif' => $afAsset('assets/images/afterglow-orbital.avif'),

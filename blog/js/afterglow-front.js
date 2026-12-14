@@ -195,6 +195,19 @@
     }
     return {clear:clear,fall:fall};
   }
+  var cuts=[
+    {at:4.65,x:766,y:193,air:'slate'},
+    {at:7.75,x:766,y:232},
+    {at:10.9,x:772,y:168,air:'pale'},
+    {at:13.22,x:766,y:216}
+  ];
+  var collapse=cuts[cuts.length-1].at+.78;
+  // Keep the base fixed as the upper shell lists, then drops into the smoke.
+  function buckle(c,t,a) {
+    var bend=a.ramp((t-collapse+.78)/1.42),drop=a.ramp((t-collapse)/.72);
+    c.translate(769,273+drop*93);c.rotate(.24*bend+.23*drop);
+    c.translate(-769,-273);
+  }
   function damage(a,terrain) {
     var soot=a.cloud([12,19,27],[69,79,82],6),dust=a.cloud([60,52,47],[201,193,164],3);
     var f=a.field,glow=a.glow,puff=a.puff,ramp=a.ramp,part=a.part;
@@ -234,7 +247,18 @@
         puff(c,i%5?dust:soot,(1-Math.exp(-p*1.8))*94*(f[i+3]-.5)+5*p,-p*(7+13*f[i+4]),r*1.36,r,.76*ramp((4-p)/2.87));
       }
       var flash=ramp((1.2-t)/.96)*ramp(t*12);
-      glow(c,0,-8,110,73,'#fe5021',flash);glow(c,0,-10,53,54,'#ffc564',flash);
+      glow(c,0,-8,110,73,'#fe5021',flash*.68);
+      for(i=0;i<24;i++) {
+        var q=t-f[i+72]*.24;
+        if(q<0||q>1.1)continue;
+        var hot=flash*ramp((1.1-q)*1.6),radius=(6+f[i+28]*15)*ramp(q*11);
+        var dx=(f[i+52]-.5)*(26+62*q),dy=-q*(13+45*f[i+39])-5*f[i];
+        glow(c,dx,dy,radius*1.6,radius*1.44,'#ff631e',hot);
+        glow(c,dx,dy,radius,radius*.9,i%3?'#ffad38':'#ffdf84',hot);
+        puff(c,soot,dx*1.54,dy*1.45-8,radius*1.2,radius,.41*ramp(q*3));
+      }
+      c.globalAlpha=1;
+      glow(c,0,-7,27,22,'#fff4bb',flash);
       for(i=0;i<30;i++) {
         p=t-f[i+39]*.39;
         if(p<0||p>1.45)continue;
@@ -242,8 +266,70 @@
         if(yy>4)continue;
         var rad=2.1*(1.5-p);
         glow(c,xx,yy,rad*3,rad*3,'#ff6e29',.68*(1-p/1.45));
-        box(c,xx,yy,rad,rad*.56,i%3?'#ffc75b':'#253236');
+        line(c,xx,yy,xx*.95,yy+2.8-6*p,rad*.53,i%3?'#ffc75b':'#253236');
       }
+      c.restore();
+    }
+    // These are edits in the failed broadcast, all on the same clock as the
+    // score. Derive each scar from its cue so a cut works like continuous play.
+    function lightTrail(c,t,cue) {
+      var aircraft=cue.air,span=aircraft ? .59 : .42,at=cue.at-span;
+      var u=(t-at)/span;
+      if(u<0 || u>1.38)return;
+      var from=aircraft?window.afSquadron.flyby(at,aircraft==='pale'):window.afSquadron.convoy(at);
+      if(!aircraft) {from.x+=27;from.y-=2;}
+      var v=Math.min(1,u),tail=Math.max(0,u-.37),fade=ramp((1.38-u)*3);
+      var x=a.mix(from.x,cue.x,v),y=a.mix(from.y,cue.y,v);
+      var l=a.mix(from.x,cue.x,tail),h=a.mix(from.y,cue.y,tail);
+      var burst=1-ramp(u*2.55);
+      c.save();c.globalCompositeOperation='screen';
+      glow(c,from.x,from.y,34,19,'#ff8024',burst);
+      glow(c,from.x,from.y,22,4,'#ffefbe',burst);
+      if(tail<v) {
+        var g=c.createLinearGradient(l,h,x,y);
+        g.addColorStop(0,'#fe652400');g.addColorStop(.69,'#ff985e9a');g.addColorStop(1,'#ffefd1');
+        c.globalAlpha=fade;line(c,l,h,x,y,2.3,g);
+        line(c,a.mix(l,x,.73),a.mix(h,y,.73),x,y,.93,'#fff8de');
+        glow(c,x,y,12,7,'#ff8031',fade);glow(c,x,y,4,4,'#ffefa7',fade);
+      }
+      c.restore();
+    }
+    function scorchMark(c,t,cue,index) {
+      var age=t-cue.at;
+      if(age<0)return;
+      var x=cue.x,y=cue.y,side=x>769?1:-1;
+      var flash=ramp((.67-age)*1.9),heat=ramp(age*6),start=index*56;
+      c.save();c.translate(x,y);c.scale(side,1);
+      // Burnt paint tears open at the edge. The wind carries soot away from
+      // the body, leaving the older marks visible through the fresh smoke.
+      fill(c,'M-7 -7L-2 -3L3 -8L2 1L1 8L-3 4L-6 6L-4 0Z','#402f2eab');
+      fill(c,'M-5 -4L-1 -2L3 -4L2 3L-3 2L-5 4L-3 0Z','#212b31');
+      line(c,1,-3,-3,1,1,'#ffb25e');
+      for(var i=0;i<25;i++) {
+        var k=start+i,u=part(f[k]+age*(.24+.08*f[k+7]));
+        if(u>age*.62)continue;
+        var w=3+u*(11+index*4),sway=sin(t*3-u*6+i)*u*5;
+        puff(c,soot,side*(u*31+u*u*23+sway)+3+(f[k+36]-.5)*w,-u*(38+7*index),
+          w*1.14,w,.76*(1-u*u)*heat);
+      }
+      c.globalAlpha=1;
+      glow(c,1,-1,17+index*2,17,'#fc5d16',.72+.21*sin(t*16+index));
+      for(i=0;i<11;i++) {
+        u=part(f[i+start]+t*(1.61+f[i]));w=(1-u)*3.6;
+        glow(c,1+(f[i+8]-.39)*6+side*5*u,-u*(6+index*2.2),w,w*1.84,i%3?'#ff7127':'#ffdc7e',.94);
+      }
+      for(i=0;i<26;i++) {
+        k=start+i;u=(age-f[k+26]*.12)/(.62+.76*f[k]);
+        if(u<0||u>=1)continue;
+        var dx=(f[k+20]-.37)*92,dy=32*f[k+13]+6;
+        var ex=dx*u,ey=u*(76*u-dy*2);
+        c.globalAlpha=1-u*u;
+        line(c,ex,ey,ex-dx*.06,ey-(152*u-dy*2)*.06,i%3 ? .87 : 1.52,i%5?'#ffcc83':'#22292b');
+      }
+      glow(c,0,0,51,46,'#ff6222',flash);
+      glow(c,0,0,22,17,'#ffdc74',flash);
+      glow(c,0,0,33,3,'#fffad4',flash);
+      glow(c,0,0,8,11,'#fff8c9',flash);
       c.restore();
     }
     function warehouse(c,t) {
@@ -279,7 +365,13 @@
       fire(c,t,346,267,.72);fire(c,t,919,274,.43);
       warehouse(c,t);
       blow(c,t-3.2,626,275,.5);fire(c,t,626,277,.58*ramp(t-3.4));
-      var dt=t-14;
+      var dt=t-collapse;
+      if(loss && dt<.72) {
+        for(var j=0;j<cuts.length;j++)lightTrail(c,t,cuts[j]);
+        c.save();buckle(c,t,a);
+        for(j=0;j<cuts.length;j++)scorchMark(c,t,cuts[j],j);
+        c.restore();
+      }
       if(loss&&dt>0) {
         var scorch=ramp(dt*1.8);
         c.save();c.globalAlpha=scorch;
@@ -289,6 +381,7 @@
           line(c,702+i*5,221+7*sin(i*4),691+i*7,273,1.4,'#182731');
         }
         c.restore();
+        blow(c,dt,774,212,1.13);blow(c,dt-.08,785,168,.82);
         blow(c,dt-2.64,618,263,.82);
         fire(c,t,643,257,.64*ramp(dt-2.44));
         fire(c,t,709,231,.89*scorch);fire(c,t,744,269,1.58*scorch);
@@ -335,12 +428,20 @@
       c.save();
       c.drawImage(base,0,0,1200,471);
       // The launch and the blackout share the existing rocket and its timing.
-      if(!loss || t<14)paint(t,age,false,false,age>=8);
+      if(!loss)paint(t,age,false,false,age>=8,true);
       else {
-        if(!upper)upper=breakaway(base,a);
-        upper.clear(c);upper.fall(c,t-14);
+        if(t>=collapse) {
+          if(!upper)upper=breakaway(base,a);
+          upper.clear(c);upper.fall(c,t-collapse);
+        }
+        if(t<collapse+.72) {
+          c.save();buckle(c,t,a);
+          paint(t,0,false,false,false,true);
+          c.restore();
+        }
       }
       window.afSquadron.sky(c,t,a);
+      window.afSquadron.distance(c,t,a);
       ruins(c,t,loss);
       storm(c,t);
       window.afSquadron.bank(c,t,a);
@@ -358,4 +459,5 @@
       radio(c,on,t,a);
     };
   };
+  window.afFront.cuts=cuts;
 }());

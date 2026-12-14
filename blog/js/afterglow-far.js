@@ -143,16 +143,16 @@
     function enlarge() {
       close=!close;
       api.zoom(close?2.25:1);
-      api.focus(close ? .481 : .5,close ? .57 : .5);
+      api.focus(close ? (status.loss ? .617 : .554) : .51,close ? .473 : .5);
       api.rename(closer,close?'全景':'近看');
-      api.caption(close?'临时栈桥':'回到观景台',close?'桥上还有人在跑。拖动画面，能看清厂房撕开的外墙。':'远处的低云贴着水面，天线在风里轻轻晃。');
+      api.caption(close?'发射台近景':'回到观景台',close?'拖动画面，能看到桥上躲避火光的人。':'风柱正卷着铁皮，掠过海湾。');
     }
     status.photoName=function () { return status.front?'航天发射中心 · 2042':''; };
     function startFilm() {
       started=api.clock();phaseAt=-1;
       offset=api.still()?10.6:0;
-      api.focus(api.still() ? .465 : .282,.51);
-      api.caption('航天发射中心 · 2042','海上有风柱靠近。点「下一幕」向前看，「重播」能收到另一种结局。');
+      api.focus(close ? .613 : api.still() ? .49 : .282,.5);
+      api.caption('航天发射中心 · 2042','电台曲目《风切变》。点「下一幕」快进，「重播」会收到另一种结局。');
       api.draw();
     }
     function toggle() {
@@ -184,19 +184,24 @@
     function field(t) {
       var age=t-started+offset;
       var frame=age<3?0:age<8.3?1:age<14?2:age<22?3:4;
+      if(status.loss && age>=10 && age<14)frame='impact';
       if(frame!==phaseAt) {
         phaseAt=frame;
         if(frame===1) {
-          if(!close)api.focus(.349,.5,.88);
-          api.caption('海湾上空','低云擦过山脊，直升机从雨幕里飞了出来。');
+          if(!close)api.focus(status.loss ? .562 : .349,.48,.9);
+          api.caption('海湾上空',status.loss?'战机掠过云底。一道亮光划向发射台。':'低云擦过山脊，直升机从雨幕里飞了出来。');
         } else if(frame===2) {
-          if(!close)api.focus(.414,.51,.78);
+          if(!close)api.focus(.433,.51,.78);
           api.found('orbital-twister');
-          api.caption('风柱登陆','左侧的厂房塌了一角。望远镜能看清桥上的车队。');
+          api.caption('风柱登陆','厂房的屋顶被掀开，碎片飞过了桥面。');
+        } else if(frame==='impact') {
+          if(!close)api.focus(.625,.456,.66);
+          api.found('orbital-twister');
+          api.caption('发射台告急','坦克从桥上开火。火箭外壳已经有好几处在冒烟。');
         } else if(frame===3) {
           if(!close)api.focus(.626,.48,.62);
           api.found(status.loss?'orbital-loss':'orbital-flight');
-          api.caption(status.loss?'塔架失联':'穿过云墙',status.loss?'远处的塔架淹没在烟里。耳机里只剩下沙沙声。':'发射台升起一团白雾，火箭穿过了积雨云。');
+          api.caption(status.loss?'发射中断':'穿过云墙',status.loss?'火箭接连中弹，爆炸的火光照亮了海湾。塔架倒了。':'发射台升起一团白雾，火箭穿过了积雨云。');
         } else if(frame===4) api.caption('信号还在','点「重播」收听另一条时间线，或关掉电台回到黄昏。');
       }
       status.age=age;
@@ -433,34 +438,65 @@
     var status={storm:false,age:-1}, volume=document.getElementById('af-volume');
     var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api,status);
     var soundName=place==='cabin'?'炉火声':'听风';
-    function mix(quiet) {
-      if (audio) audio.mix(status.front?'front':place,quiet||!api.audible()?0:Number(volume.value)/100,
-        status.front?status.loss:status.storm,api.still()?-1:status.age);
+    function createSound() { return window.afFarSound(place==='orbital'?api.score:null); }
+    // Prepare the score on arrival without opening an AudioContext until a gesture.
+    var prepared=place==='orbital'?createSound():null;
+    var ambient=false,muted=false,resumeStation=null,quiet=false,request=0;
+    function mix(silent) {
+      quiet=silent;
+      var player=audio||prepared;
+      if (player) player.mix(status.front?'front':place,!audio||quiet||!api.audible()?0:Number(volume.value)/100,
+        status.front?status.loss:status.storm,api.still()?-1:status.age,status.age);
     }
-    var ambient=false;
+    function holdStation() {
+      if (status.front && !resumeStation && window.afHoldStation) resumeStation=window.afHoldStation();
+    }
+    function restoreStation() {
+      var resume=resumeStation;
+      resumeStation=null;
+      if (resume) resume();
+    }
+    function stopSound(failed) {
+      // Muting keeps the rendered score available for the rest of this visit.
+      if (place==='orbital' && !failed) prepared=audio;
+      else audio.dispose();
+      audio=null;
+      if (prepared) mix(quiet);
+      api.rename(sound,soundName);sound.setAttribute('aria-pressed','false');
+    }
     status.sound=function (on) {
-      if(on) {
+      if (on) {
         ambient=!!audio;
-        if (!audio && Number(volume.value) && !api.still()) sound.click();
-      } else if (audio && !ambient) sound.click();
-    };
-    var sound=api.tool('bell',soundName,function () {
-      if (audio) {
-        audio.dispose(); audio=null;
-        api.rename(sound,soundName); sound.setAttribute('aria-pressed','false'); return;
+        if (!audio && !muted && Number(volume.value)) startSound();
+        else holdStation();
+      } else {
+        if (audio && !ambient) stopSound();
+        restoreStation();
       }
-      var source=audio=window.afFarSound();
+    };
+    function startSound() {
+      holdStation();
+      var source=audio=prepared||createSound(),id=++request;
+      prepared=null;
+      function failed() {
+        if (disposed || audio!==source || request!==id) return;
+        stopSound(true);restoreStation();
+        api.caption('环境声不可用','浏览器没有打开声音。');
+      }
       source.enable().then(function (ok) {
-        if (disposed || audio!==source) return;
-        if (!ok) {
-          source.dispose(); audio=null;
-          api.caption('环境声不可用','浏览器没有打开声音。'); return;
-        }
+        if (disposed || audio!==source || request!==id) return;
+        if (!ok) { failed();return; }
         api.rename(sound,'静音'); sound.setAttribute('aria-pressed','true');
         if (!api.audible()) api.caption('已打开环境声','动效暂停时，环境声也会暂停。');
         else if (!Number(volume.value)) api.caption('电台音量为零','回到首页调大电台音量，就能听到环境声。');
-        mix(false);
-      });
+        mix(quiet);
+      },failed);
+    }
+    var sound=api.tool('bell',soundName,function () {
+      // Only a deliberate press changes mute intent, never an automatic tune-out.
+      muted=!!audio;
+      if (audio) stopSound();
+      else startSound();
     });
     sound.setAttribute('aria-pressed','false');
     var exit=place==='orbital'?['drive','公路','road']:place==='narvik'?['train','糸守','summit']:['door','出门','narvik'];
@@ -479,6 +515,8 @@
         if (status.closeRadio) status.closeRadio();
         if (glass) { canvas.width=1200; canvas.height=471; }
         if (audio) audio.dispose();
+        if (prepared) prepared.dispose();
+        restoreStation();
       }
     };
   };

@@ -72,8 +72,53 @@
     }
     return buffer;
   }
-  window.afFarSound=function () {
+  window.afFarSound=function (scoreUrl) {
     var ctx,ready=false,closed=false,buffers={},master,ambient,flight,scene,age=-1,storm=false,volume=0;
+    var worker,stereo,score,position=0,frameAge;
+    function releaseWorker() {
+      if(!worker)return;
+      worker.onmessage=worker.onerror=worker.onmessageerror=null;
+      worker.terminate();worker=null;
+    }
+    // Render silently on arrival. Keep the stereo data until the radio is used.
+    if(scoreUrl && window.Worker) {
+      try {
+        worker=new window.Worker(scoreUrl);
+        worker.onerror=worker.onmessageerror=releaseWorker;
+        worker.onmessage=function (ev) {
+          if(!worker || closed)return;
+          releaseWorker();
+          var data=ev.data;
+          if(!data || !data.left || !data.right || data.left.length!==data.right.length)return;
+          stereo=data;update();
+        };
+      } catch(e) {releaseWorker();}
+    }
+    function prepareScore() {
+      if(!stereo)return;
+      try {
+        var buffer=ctx.createBuffer(2,stereo.left.length,stereo.rate);
+        buffer.getChannelData(0).set(stereo.left);
+        buffer.getChannelData(1).set(stereo.right);
+        buffers.score=buffer;
+      } catch(e) { /* Keep the existing soundscape on unsupported devices. */ }
+      stereo=null;
+    }
+    function impacts(buffer) {
+      // Short metallic transients in the failure take, printed into its cached track.
+      var rate=buffer.sampleRate,cuts=window.afFront.cuts;
+      for(var ch=0;ch<2;ch++) {
+        var data=buffer.getChannelData(ch),noise=random(2042+ch);
+        for(var j=0;j<cuts.length;j++) {
+          var at=Math.round(cuts[j].at*rate),hz=97+7*j+ch;
+          for(var i=0;i<.48*rate;i++) {
+            var t=i/rate,p=t*tau*hz;
+            var hit=(.19*sin(p)+.075*sin(p*3.87))*Math.exp(-t*14)+(noise()-.5)*.32*Math.exp(-t*51);
+            data[at+i]+=hit*ease(t/.003)*(1-Math.abs(data[at+i]));
+          }
+        }
+      }
+    }
     function level(track,value,seconds) {
       if(track.value===value)return;
       var p=track.gain.gain,now=ctx.currentTime;
@@ -82,8 +127,11 @@
     }
     function start(kind,offset) {
       var source=ctx.createBufferSource(),gain=ctx.createGain();
-      if(!buffers[kind])buffers[kind]=texture(ctx,kind);
-      source.buffer=buffers[kind];source.loop=kind!=='launch'&&kind!=='incident'&&kind!=='liftoff';
+      if(!buffers[kind]) {
+        buffers[kind]=texture(ctx,kind);
+        if(kind==='incident')impacts(buffers[kind]);
+      }
+      source.buffer=buffers[kind];source.loop=kind!=='launch'&&kind!=='incident'&&kind!=='liftoff'&&kind!=='score';
       gain.gain.value=0;source.connect(gain);gain.connect(master.gain);
       source.onended=function () {source.disconnect();gain.disconnect();};
       var now=ctx.currentTime;
@@ -94,8 +142,27 @@
       if(!track)return;
       level(track,0,fade);track.source.stop(ctx.currentTime+fade);
     }
+    function stopScore() {
+      if(!score)return;
+      position=ctx.currentTime-score.since;
+      stop(score,.025);score=null;
+    }
+    function syncScore() {
+      prepareScore();
+      if(!buffers.score)return;
+      // Follow the film clock across cuts. With motion reduced the clock is
+      // frozen, so only the audio clock advances the cue between pauses.
+      var elapsed=age>=0?age:score?ctx.currentTime-score.since:position;
+      if(elapsed>=buffers.score.duration) {
+        stopScore();position=buffers.score.duration;return;
+      }
+      if(score && age>=0 && (age<score.age || Math.abs(ctx.currentTime-score.since-age)>.35))stopScore();
+      if(!score)score=start('score',elapsed);
+      score.age=age;level(score,.74,.05);
+    }
     function silence() {
       if(master)level(master,0,.016);
+      stopScore();
       stop(ambient,.018);stop(flight,.018);ambient=flight=null;
     }
     function update() {
@@ -106,7 +173,8 @@
         stop(ambient,.24);ambient=start(scene,0);
       }
       var front=scene==='front',sound=front?(storm?'incident':'liftoff'):'launch';
-      level(ambient,!front&&storm && scene!=='cabin'?1.48:1,.18);
+      if(front)syncScore();
+      level(ambient,score ? .65 : !front&&storm && scene!=='cabin'?1.48:1,.18);
       if((scene!=='orbital' && !front) || age<0 || age>=(front?26:13)) {
         stop(flight,.075);flight=null;return;
       }
@@ -115,14 +183,14 @@
         stop(flight,.02);flight=start(sound,age);
       }
       flight.age=age;
-      level(flight,1,.012);
+      level(flight,score ? .84 : 1,.012);
     }
     function dispose() {
       if(closed)return;
       closed=true;
       document.removeEventListener('visibilitychange',update);
       window.removeEventListener('pagehide',silence);
-      silence();buffers={};
+      releaseWorker();stereo=null;silence();buffers={};
       if(ctx)setTimeout(function () {ctx.close().catch(function () {});},30);
     }
     function enable() {
@@ -145,7 +213,11 @@
         }).catch(function () {dispose();return false;});
       } catch(e) {dispose();return Promise.resolve(false);}
     }
-    function mix(next,value,rough,elapsed) {
+    function mix(next,value,rough,elapsed,frame) {
+      if(scene!==next || (next==='front' && (storm!==!!rough || frame<frameAge))) {
+        stopScore();position=0;
+      }
+      frameAge=frame;
       scene=next==='orbital'||next==='narvik'||next==='cabin'||next==='front'?next:null;
       volume=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
       storm=!!rough;

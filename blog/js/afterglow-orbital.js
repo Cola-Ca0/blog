@@ -65,25 +65,114 @@
   }
   function flightX(u) { return padX+98*u*u; }
   function flightY(u) { return padY-(padY+8)*u; }
-  // The body and the luminous wake share one projected point at the base.
-  function spacecraft(c,age) {
+  // Paint the small curved panels once per sky, oversampled for the telescope.
+  var hullPaint=[];
+  function spacecraft(c,age,radio) {
     var u=Math.pow(unit((age-3)/5),2);
     if(u>=1)return;
-    var scale=1/(1+u*3.9);
+    var scale=1/(1+u*3.9),key=radio?1:0;
+    if(!hullPaint[key]) {
+      var pen=sheet(120,700);
+      pen.scale(5,5);pen.translate(12,138);
+      var shade=radio?'#1b3443':'#462f49',light=radio?'#d8eff6':'#ffe7b3';
+      var enamel=radio?
+        ['#506375','#b9cdc9','#edfbfe','#d8e5e7','#9baeba','#516577','#394e61','#91b3c2']:
+        ['#86554a','#ffd188','#fff2cb','#f1daba','#c4b0ac','#766e91','#454263','#fbb790'];
+      var trim=['#192938','#51636b','#a5b2af','#445967','#233846','#172638','#172033','#788586'];
+      function cylinder(w,colors) {
+        var g=pen.createLinearGradient(-w,0,w,0);
+        var stops=[0,.062,.21,.39,.58,.81,.942,1];
+        for(var i=0;i<stops.length;i++)g.addColorStop(stops[i],colors[i]);
+        return g;
+      }
+      function shape(d,color) {
+        pen.fillStyle=color;pen.fill(new Path2D(d));
+      }
+      function stripe(x,y,w,h,color) {
+        pen.fillStyle=color;pen.fillRect(x,y,w,h);
+      }
+      function ring(y,w,h,color) {
+        var bow=w*.115;
+        pen.fillStyle=color;
+        pen.beginPath();pen.moveTo(-w,y);pen.quadraticCurveTo(0,y+bow,w,y);
+        pen.lineTo(w,y+h);pen.quadraticCurveTo(0,y+h+bow,-w,y+h);pen.fill();
+      }
+      var steel=cylinder(6,trim),shell=cylinder(6,enamel);
+      shape('M-5.8 -96H5.8V-9L6.2 -5V-2H-6.2V-5L-5.8 -9Z',shell);
+      // The warm light off the apron reaches only the lower panels.
+      var spill=pen.createLinearGradient(0,-58,0,-4);
+      spill.addColorStop(0,'#ffc57400');spill.addColorStop(1,radio?'#ffc57436':'#ffb5459e');
+      stripe(-5.8,-58,11.6,54,spill);
+      stripe(2.9,-90,.57,84,'#26394765');stripe(2.65,-90,.22,84,'#faf1d58a');
+      stripe(-4.7,-90,.3,84,'#fcf5d7aa');
+      for(var j=0;j<6;j++) {
+        var y=-86+j*13;
+        ring(y,5.8,.36,'#1b314259');ring(y+.38,5.8,.27,'#f4f0d67d');
+        stripe(3.8,y+3,.56,2.6,'#28394c7a');
+        stripe(-4.2,y+2,.94,.55,'#32434d89');
+        stripe(-4.2,y+2.64,.94,.25,'#fbf9e3c4');
+      }
+      ring(-86,5.95,3.6,steel);
+      ring(-82.3,5.84,.87,'#bb5830ce');
+      ring(-61,5.96,1.8,steel);ring(-59.1,5.8,.44,light);
+      ring(-39.3,5.98,1.22,steel);ring(-37.9,5.94,.58,'#d67837cf');
+      // Fine vertical blue pennant and a little rising sun on the fairing.
+      shape('M-2.65 -77H.44V-67L-2.65 -63Z','#284b65');
+      shape('M-2.2 -69L-.04 -73V-71.65L-2.2 -67.67Z','#9bd4df');
+      stripe(-2.22,-76,1.74,.55,light);
+      var nose=new Path2D('M-5.8 -92Q-7.16 -95 -7.16 -98V-118C-7.16 -128 -2.2 -137 0 -137C2.2 -137 7.16 -128 7.16 -118V-98Q7.16 -95 5.8 -92Z');
+      pen.save();pen.clip(nose);
+      stripe(-7.2,-137,14.4,46,cylinder(7.16,enamel));
+      var crown=pen.createLinearGradient(0,-137,0,-118);
+      crown.addColorStop(0,radio?'#f3faffd9':'#ffe8c5ee');crown.addColorStop(1,'#f8dbaa00');
+      stripe(-7.2,-137,14.4,20,crown);
+      shape('M0 -137Q-6 -130 -5.4 -115L-4.8 -121Q-4.33 -131 0 -137Z',light);
+      shape('M0 -137Q3 -130 3 -120V-94H3.33V-120Q3.4 -130 0 -137Z','#34455e5a');
+      ring(-120.1,7.16,.54,'#42505d67');ring(-119.45,7.16,.34,'#f7efcd94');
+      ring(-100.6,7.16,.46,'#28425972');ring(-99.95,7.16,.46,'#f7efcd94');
+      shape('M-6 -108Q-3 -112 2 -111Q.2 -109 -6 -108Z','#2d6892');
+      shape('M-5.1 -107.26Q-1.5 -107.6 2 -109.4Q-1 -105.5 -5.1 -107.26Z','#21516d');
+      pen.fillStyle='#e57638';pen.beginPath();pen.arc(-1.4,-112.8,1.46,0,2*pi);pen.fill();
+      ring(-96,7.16,3.9,'#16263d4d');
+      glow(pen,-5.94,-119,3,5,light,.82);
+      pen.restore();
+      pen.strokeStyle=shade+'8f';pen.lineWidth=.39;pen.stroke(nose);
+      ring(-92.46,5.96,1.43,steel);ring(-91.06,5.9,.5,light);
+      glow(pen,-4.36,-84,1.9,3.3,light,.75);
+      glow(pen,-4.36,-47,2,3.4,light,.86);
+      ring(-11.7,5.96,1.56,steel);ring(-8.4,6.12,6.6,steel);
+      for(j=-4;j<=4;j++)stripe(j,-7.44,.32,4.2,'#9facc174');
+      // Silver side pods start below the lowest walkway, with a shaded
+      // inner edge. Their shared base stays on the same anchor in flight.
+      for(var side=-1;side<=1;side+=2) {
+        pen.save();pen.translate(side*7.52,0);
+        var pod=new Path2D('M-2.31 -3V-27Q-2.31 -33 0 -36.4Q2.31 -33 2.31 -27V-3Z');
+        pen.strokeStyle=shade;pen.lineWidth=.54;pen.stroke(pod);
+        pen.fillStyle=cylinder(2.31,enamel);pen.fill(pod);
+        stripe(-2.3,-27,4.6,23,spill);
+        ring(-27.35,2.36,1.2,cylinder(2.36,trim));
+        ring(-25.65,2.34,.71,'#d47534c2');
+        ring(-13.8,2.36,.54,'#21394b89');
+        ring(-7.25,2.44,4.71,cylinder(2.44,trim));
+        stripe(-1.3,-24,.44,16,light+'b7');
+        stripe(.58,-21,.63,3.24,'#303e5653');
+        ring(-4.45,2.44,.38,'#f4b37697');
+        glow(pen,-1.07,-8,1.48,5.39,'#ffd094',.7);
+        pen.restore();
+      }
+      ring(-3,4.7,2.55,steel);
+      hullPaint[key]=pen.canvas;
+    }
+    var contact=1-smooth((age-2.5)/.96);
+    glow(c,padX,padY-.32,22,2.7,radio?'#101e2a':'#57303c',.87*contact);
+    // The body and the luminous wake share one projected point at the base.
     c.save();c.translate(flightX(u),flightY(u));c.rotate(Math.atan2(196*u,padY+8));
     c.scale(scale,scale);
-    var shell=c.createLinearGradient(-7,0,7,0);
-    shell.addColorStop(0,'#ffd886');shell.addColorStop(.14,'#fff1d3');
-    shell.addColorStop(.41,'#edd8bc');shell.addColorStop(.7,'#9b99ac');shell.addColorStop(1,'#504966');
-    c.fillStyle=shell;c.strokeStyle='#4a3242';c.lineWidth=.7;
-    c.beginPath();c.moveTo(-5.6,-2);c.lineTo(-5.6,-93);c.lineTo(-7,-98);c.lineTo(-7,-117);
-    c.quadraticCurveTo(-7,-129,0,-137);c.quadraticCurveTo(7,-129,7,-117);c.lineTo(7,-98);
-    c.lineTo(5.6,-93);c.lineTo(5.6,-2);c.closePath();c.fill();c.stroke();
-    c.fillStyle='#473e50';c.fillRect(-5.6,-86,11.2,4);c.fillRect(-5.6,-67,11.2,1.4);c.fillRect(-5.6,-7,11.2,6);
-    c.fillStyle='#c46038';c.fillRect(-5.6,-80,11.2,2);
-    c.fillStyle='#2c5886';c.fillRect(-3.5,-113,5,5);
-    c.fillStyle='#fde6ac';c.fillRect(-3,-110,3,1);
+    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    c.drawImage(hullPaint[key],-12,-138,24,140);
     c.restore();
+    glow(c,padX-7,padY-2.4,10,5.7,'#ffad52',.4*contact);
+    glow(c,padX+7,padY-2.4,10,5.7,'#ffad52',.4*contact);
   }
   function launch(c,t,age,smoke,sunlit) {
     var ignite=smooth((age-2.42)/.63),plume=ignite*smooth((13-age)/4.5);
@@ -215,10 +304,10 @@
   }
   window.afOrbital=function(c) {
     var bank,mist,spin,smoke,sunlit;
-    return function(t,age,stormy,still,departed) {
+    return function(t,age,stormy,still,departed,radio) {
       c.save();
       if(still)t=0;
-      if(!departed)spacecraft(c,age);
+      if(!departed)spacecraft(c,age,radio);
       if(stormy) {
         if(!bank) {
           bank=cloud([21,29,62],[74,94,145],4);
