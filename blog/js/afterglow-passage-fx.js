@@ -16,7 +16,8 @@
   // crossfade over the seam. No timers, downloads or processing on each frame.
   function texture(ctx,kind) {
     var rate=16000,launch=kind==='launch',fire=kind==='cabin',bay=kind==='narvik';
-    var count=rate*(launch?13:15),overlap=launch?0:rate/4;
+    var front=kind==='front', incident=kind==='incident'||kind==='liftoff';
+    var count=rate*(incident?26:launch?13:15),overlap=launch||incident?0:rate/4;
     var buffer=ctx.createBuffer(2,count,rate);
     for(var ch=0;ch<2;ch++) {
       var data=buffer.getChannelData(ch),r=random(735+ch*71);
@@ -25,7 +26,27 @@
         var t=i/rate,n=r()*2-1,out;
         low+=.029*(n-low);mid+=.13*(n-mid);high+=.41*(n-high);deep+=.006*(low-deep);
         if(i%32===0)gust=.59+.22*sin(1.36*t)+.13*sin(2.75*t+ch*.41)+.06*sin(8.5*t);
-        if(launch) {
+        if(front) {
+          var engine=sin(t*11.2+ch*.24),whirl=.58+.28*sin(t*1.6);
+          phase+=tau*(68+9*gust+ch*1.1)/rate;
+          out=(.95*deep+.47*low+.1*mid+.052*high)*(.35+whirl)+.035*sin(phase)*engine*engine;
+        } else if(incident) {
+          var rush=t-2.5-ch*.16,shot=t-3.42,roof=t-8.47,blast=t-14.22;
+          var fly=1/(1+2*rush*rush);
+          phase+=tau*(110+103/(1+Math.exp(3*rush))+7*gust)/rate;
+          out=fly*(.081*sin(phase)+1.18*low+.21*mid);
+          if(t<.52)out+=(.23*high+.11*mid+.074*sin(4400*t))*ease(1-t/.52);
+          if(shot>0)out+=Math.exp(-shot*2.4)*(.33*mid+2*low+2.1*deep);
+          if(roof>0)out+=Math.exp(-roof*.82)*gust*(.39*mid+2.6*low+4*deep);
+          if(blast>0) {
+            var crash=kind==='incident';
+            var wave=crash?Math.exp(-blast*.72):ease(blast/2)*ease((10-blast)/7);
+            out+=wave*(2.27*deep+1.13*low+.24*mid+.085*sin(tau*blast*(72-3*blast)));
+            var ground=blast-2.68;
+            if(crash&&ground>0)out+=Math.exp(-ground*1.82)*(.39*mid+1.9*low+2.63*deep);
+          }
+          out=Math.tanh(out);
+        } else if(launch) {
           var beat=Math.floor(t),a=t-beat;
           var freq=beat===3?880:587;
           out=beat<=3 && a<.4 ? .095*sin(tau*freq*a)*ease(a/.011)*Math.exp(-a*15) : 0;
@@ -62,7 +83,7 @@
     function start(kind,offset) {
       var source=ctx.createBufferSource(),gain=ctx.createGain();
       if(!buffers[kind])buffers[kind]=texture(ctx,kind);
-      source.buffer=buffers[kind];source.loop=kind!=='launch';
+      source.buffer=buffers[kind];source.loop=kind!=='launch'&&kind!=='incident'&&kind!=='liftoff';
       gain.gain.value=0;source.connect(gain);gain.connect(master.gain);
       source.onended=function () {source.disconnect();gain.disconnect();};
       var now=ctx.currentTime;
@@ -84,13 +105,14 @@
       if(!ambient || ambient.kind!==scene) {
         stop(ambient,.24);ambient=start(scene,0);
       }
-      level(ambient,storm && scene!=='cabin'?1.48:1,.18);
-      if(scene!=='orbital' || age<0 || age>=13) {
+      var front=scene==='front',sound=front?(storm?'incident':'liftoff'):'launch';
+      level(ambient,!front&&storm && scene!=='cabin'?1.48:1,.18);
+      if((scene!=='orbital' && !front) || age<0 || age>=(front?26:13)) {
         stop(flight,.075);flight=null;return;
       }
       // Keep one countdown, even when mix is called on every animation frame.
-      if(!flight || age<flight.age || (age!==flight.age && Math.abs(ctx.currentTime-flight.since-age)>.45)) {
-        stop(flight,.02);flight=start('launch',age);
+      if(!flight || flight.kind!==sound || age<flight.age || (age!==flight.age && Math.abs(ctx.currentTime-flight.since-age)>.45)) {
+        stop(flight,.02);flight=start(sound,age);
       }
       flight.age=age;
       level(flight,1,.012);
@@ -124,7 +146,7 @@
       } catch(e) {dispose();return Promise.resolve(false);}
     }
     function mix(next,value,rough,elapsed) {
-      scene=next==='orbital'||next==='narvik'||next==='cabin'?next:null;
+      scene=next==='orbital'||next==='narvik'||next==='cabin'||next==='front'?next:null;
       volume=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
       storm=!!rough;
       age=Number.isFinite(elapsed)?elapsed:-1;

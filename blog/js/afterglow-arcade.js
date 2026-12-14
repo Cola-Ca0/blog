@@ -2,11 +2,18 @@
 (function () {
   'use strict';
   var ink='#10152f', mint='#8af5e4', gold='#ffcc72', ice='#d8eaf8', rose='#ff8b98';
-  var target=140, rail=242, pace=.6, windowSize=.19, goal=8;
-  // A short original phrase. The longer gaps separate four-note measures.
-  var beats=[2,3,4,5,6.5,7.5,8.5,9.5,11,12,13,14];
-  var tune=[330,392,494,440,392,330,294,262,330,392,440,523];
-  var rests=[2,4,5,8,10];
+  var target=140, rail=242, windowSize=.19;
+  // The midnight service is a second composition, with syncopated pairs.
+  var daytime={
+    beats:[2,3,4,5,6.5,7.5,8.5,9.5,11,12,13,14],
+    tune:[330,392,494,440,392,330,294,262,330,392,440,523],
+    rests:[2,4,5,8,10],goal:8,pace:.60
+  };
+  var midnight={
+    beats:[2,2.75,4,5.5,6.25,7.5,9,10,11.5,12.25,13.5,15,16,17,17.75,19],
+    tune:[294,440,587,554,440,370,330,440,294,440,659,587,494,554,440,587],
+    rests:[1,3,6,8,9,12,15],goal:10,pace:.56
+  };
   function box(c,color,x,y,w,h) {
     c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);
   }
@@ -110,23 +117,32 @@
     }
     c.restore();
   }
-  function ticket(c,score) {
-    var won=score>=goal;
+  function ticket(c,score,song) {
+    var won=score>=song.goal,beats=song.beats,late=song===midnight;
     box(c,'#13122b99',0,0,640,300);
     box(c,ink,117,76,406,156);box(c,won?'#ffdfab':'#b3cce6',121,79,398,146);
     for (var i=0;i<12;i++) {
       box(c,ink,120,84+i*12,5,5);box(c,ink,515,84+i*12,5,5);
       box(c,'#614764',394,83+i*12,2,6);
     }
-    label(c,'AKIBA  /  LAST TRAIN',259,110,19,ink);
-    label(c,won?'星轨车票':'再试一趟',259,159,34,ink);
+    label(c,late?'AKIBA  /  00:39':'AKIBA  /  LAST TRAIN',259,110,19,ink);
+    label(c,won?(late?'零点加演':'星轨车票'):'再试一趟',259,159,34,ink);
     label(c,score===beats.length?'PERFECT RUN':won?'BOARDING PASS':'TRY AGAIN',259,199,20,ink);
     star(c,455,125,5,ink);label(c,score+' / '+beats.length,455,193,22,ink);
   }
-  window.afArcade=function (panel,back,api) {
+  window.afArcade=function (panel,back,api,late) {
+    var song=late?midnight:daytime,beats=song.beats,rests=song.rests,tune=song.tune;
+    var goal=song.goal,pace=song.pace,spacing=336/beats.length;
     var canvas=panel.querySelector('canvas'),buttons=panel.querySelectorAll('nav button');
     var close=panel.querySelector('header button'),hit=buttons[0],option=buttons[1],note=panel.querySelector('p');
     var motion=matchMedia('(prefers-reduced-motion: reduce)'),manual=api.still(),scene=skyline();
+    if(late) {
+      var bg=scene.getContext('2d');
+      box(bg,'#06103aaa',0,0,scene.width,scene.height);
+      for(var j=0;j<85;j++)box(bg,j%4?ice:mint,13+j*67%scene.width,j*43%(scene.height*.53),1,1);
+      glow(bg,scene.width*.77,scene.height*.25,26,'#87d4ed77');
+      star(bg,scene.width*.77,scene.height*.25,1.6,ice);
+    }
     var state='ready',score=0,index=0,elapsed=0,origin=0,frame=0,feedback='',last=-1;
     var audio,level=document.getElementById('af-volume'),earned=api.has && api.has('echo-beat');
     canvas.width=640;canvas.height=300;
@@ -149,13 +165,13 @@
       c.drawImage(scene,0,0,640,300);
       train(c,manual?84:94-elapsed*8,score);
       box(c,'#10152fbb',0,0,640,46);
-      label(c,'AKIBA',22,31,24,ice,'left');
+      label(c,late?'00:39':'AKIBA',22,31,24,ice,'left');
       for (var i=0;i<beats.length;i++) {
-        box(c,i<score?gold:'#4e517b',135+i*28,15,21,15);
-        if (i===goal-1) box(c,mint,135+i*28,34,21,3);
+        box(c,i<score?gold:'#4e517b',135+i*spacing,15,spacing-6,15);
+        if (i===goal-1) box(c,mint,135+i*spacing,34,spacing-6,3);
       }
       label(c,score+' / '+beats.length,618,32,26,gold,'right');
-      if (state==='done') { ticket(c,score);return; }
+      if (state==='done') { ticket(c,score,song);return; }
       box(c,'#28385d',0,rail-1,640,3);
       for (i=0;i<640;i+=24) box(c,'#485172',i,rail,4,3);
       var fresh=elapsed-last<.32,lit=fresh && (feedback==='PERFECT'||feedback==='GOOD');
@@ -177,15 +193,16 @@
       else if (fresh) label(c,feedback,67,rail+7,18,lit?gold:rose);
     }
     function describe() {
+      var prize=late?'解锁零点加演':'拿到车票';
       hit.textContent=state==='ready'?'开始游戏':state==='done'?'再来一局':state==='paused'?'继续':'接星星';
       if (state==='playing' || state==='paused') {
         option.textContent=manual?'空一拍':state==='paused'?'重新开始':'暂停';
         note.textContent=manual?'第 '+(index+1)+' 拍是'+(rests.indexOf(index)>=0?'横线，选「空一拍」。':'星星，点按或按空格。'):
-          state==='paused'?'末班车在等你。按空格继续。':'星星进光圈时点按或按空格，接住 8 颗就能拿到车票。';
+          state==='paused'?'末班车在等你。按空格继续。':'星星进光圈时点按或按空格，接住 '+goal+' 颗就能'+prize+'。';
       } else {
         option.textContent=api.still()?'离开':manual?'节奏模式':'逐拍模式';
-        if (state==='done') note.textContent='命中 '+score+' / '+beats.length+'。'+(score>=goal?'星轨车票已收藏。':'还差 '+(goal-score)+' 拍就能拿到车票。');
-        else note.textContent=(earned?'已收藏星轨车票。':'')+(manual?'逐拍模式。星星点按，横线空一拍，答对 8 拍领票。':'星星进光圈时点按或按空格，接住 8 颗领车票。');
+        if (state==='done') note.textContent='命中 '+score+' / '+beats.length+'。'+(score>=goal?(late?'零点加演已完成，车票上多了一颗星。':'星轨车票已收藏。'):'还差 '+(goal-score)+' 拍就能'+prize+'。');
+        else note.textContent=(late?'隐藏曲。':earned?'已收藏星轨车票。':'')+(manual?'逐拍模式。星星点按，横线空一拍，答对 '+goal+' 拍'+(late?'过关。':'领票。'):'星星进光圈时点按或按空格，接住 '+goal+' 颗'+(late?'过关。':'领车票。'));
       }
     }
     function record(ok,result) {
@@ -196,6 +213,7 @@
       feedback=result;last=elapsed;
       if (++index===beats.length) {
         state='done';cancelAnimationFrame(frame);
+        if (late && score>=goal) api.found('akiba-midnight-star');
         if (score>=goal && !earned) { earned=true;api.found('echo-beat'); }
       }
       if (manual || state==='done') describe();
@@ -244,7 +262,7 @@
       if (manual && state==='paused') state='playing';
       describe();paint();
     }
-    panel.querySelector('h2').textContent='星轨末班车';
+    panel.querySelector('h2').textContent=late?'零点加演 · 00:39':'星轨末班车';
     close.setAttribute('aria-label','离开街机');close.onclick=back;
     buttons.forEach(function (b) { b.removeAttribute('aria-pressed'); });
     hit.onclick=tap;

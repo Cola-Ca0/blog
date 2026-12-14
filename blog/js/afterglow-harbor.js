@@ -116,6 +116,89 @@
     c.restore();
   }
 
+  // A shallow draft ferry. The lower edge shares its waterline with the
+  // inverted hull and the strips of glitter drifting away from the stern.
+  function ferry() {
+    var sprite=document.createElement('canvas');sprite.width=540;sprite.height=360;
+    var c=sprite.getContext('2d');c.scale(2,2);c.translate(136,171);
+    function shape(d,color,line,w) {
+      var p=new Path2D(d);
+      if(color){c.fillStyle=color;c.fill(p);}
+      if(line){c.lineWidth=w||1;c.strokeStyle=line;c.stroke(p);}
+    }
+    function plank(x,y,w,h,col) {c.fillStyle=col;c.fillRect(x,y,w,h);}
+    var ink='#2a192a',amber='#ffb24c',edge='#ffc56e',jade='#132f43';
+    shape('M-108 -32Q-55 -18 88 -24L121 -44Q117 -19 84 -5L68 -1H-75Q-98 -4 -108 -32Z','#462333',ink,3);
+    shape('M-108 -29Q24 -9 97 -26L119 -39Q109 -16 79 -13Q-62 -5 -102 -20Z','#974634');
+    shape('M-111 -32Q21 -16 92 -26L122 -44M-102 -21Q3 -7 94 -20L116 -33',null,edge,1.8);
+    shape('M-89 -10Q2 1 91 -12',null,'#a76844',1.5);
+    for (var i=-83;i<93;i+=12) plank(i,-18,2,3,edge);
+    // Battens catch warm light on one side of a scalloped sail.
+    plank(23,-146,4,123,ink);
+    shape('M25 -143Q43 -153 67 -145L53 -141L66 -138Q49 -133 25 -136Z','#d8472b',amber);
+    shape('M25 -136Q53 -129 75 -115Q84 -90 76 -55L27 -35Z','#edbd71','#6f3f34',2);
+    shape('M25 -136L32 -41L27 -35ZM73 -116Q75 -103 70 -92L76 -55Q84 -91 75 -115Z','#c17b47');
+    for(i=0;i<7;i++){
+      var y=-134+i*15;
+      shape('M26 '+y+' Q51 '+(y+7-i*2)+' '+(74+5*sin(i*.5))+' '+(-115+i*10),null,'#905134',1.9);
+      shape('M27 '+(y-1)+'L75 '+(-116+i*10),null,'#fae1a0',.85);
+    }
+    shape('M24 -136L-38 -58M27 -134L107 -37',null,'#bd8563',1.1);
+    plank(-70,-59,81,37,ink);
+    for(i=0;i<6;i++){
+      var x=-68+i*13;
+      plank(x,-51,10.5,21,i%2?'#ffbf62':'#ff8a45');
+      plank(x+4,-51,1,21,'#955237');plank(x,-45,11,1,'#955237');
+      plank(x,-36,11,1,'#955237');
+    }
+    shape('M-88 -60Q-68 -57 -56 -75H-4Q1 -63 27 -62L16 -54H-79Z',jade,ink,2);
+    shape('M-87 -59Q-29 -54 27 -62M-58 -75H-2',null,edge,1.5);
+    for(i=0;i<8;i++) {
+      x=-55+i*7;
+      shape('M'+x+' -72l'+(i-4)*4+' 12',null,'#416374',1.8);
+    }
+    for(i=-1;i<=1;i+=2) floatLight(c,cinnabar,-30+i*47,-44,16,1,.02);
+    c.save();glow(c,-34,-38,59,'#ff932e',.27);c.restore();
+    // One traveller and the ferryman, silhouetted against the late light.
+    [[-87,-30],[89,-28]].forEach(function (p,j) {
+      c.save();c.translate(p[0],p[1]);c.fillStyle=ink;
+      c.beginPath();c.arc(0,-16,4,0,2*pi);c.fill();
+      shape('M-6 0L-4 -11Q0 -17 4 -11L6 1Z',j?jade:ink);
+      if(j)shape('M-7 -17L0 -22L7 -17Z','#d68a45',ink);
+      else shape('M-3 -11L-15 -9L-7 -7L3 -10Z','#f87e49');
+      c.restore();
+    });
+    return sprite;
+  }
+  var ferryArt=ferry();
+  function crossing(c,t,age) {
+    if(age<0||age>15)return;
+    var u=age/15,s=u*u*(3-2*u);
+    var x=451+819*s,y=575+61*sin(pi*u)+6*s;
+    var z=.57+.36*sin(pi*u),a=unit(age*1.2)*unit(15-age);
+    c.save();c.clip(water);
+    for(var i=1;i<=63;i++) {
+      var p=(i/63+t*.26)%1;
+      c.fillStyle=i%3?'#efba7a':'#7ec4eb';c.globalAlpha=a*(1-p)*.52;
+      c.fillRect(x-z*(95+168*p),y+2+(8+26*p)*sin(i*5),z*(6+i%23),1.6);
+    }
+    for(i=0;i<40;i++) {
+      var dy=i*2.2;
+      c.globalAlpha=a*(.39-i*.008);var drift=4*sin(3*t+i*2)+.12*dy*sin(4*t+i);
+      c.drawImage(ferryArt,0,338-i*7,540,7,x-136*z+drift,y+(dy-3)*z,270*z,2.29*z);
+    }
+    c.restore();
+    c.save();c.globalAlpha=a;c.translate(x,y+2*sin(2*t));c.scale(z,z);c.rotate(.015*sin(t*1.7));
+    c.drawImage(ferryArt,-136,-171,270,180);
+    c.globalCompositeOperation='screen';glow(c,-31,6,58,'#ffaf47',a*.19);
+    c.restore();
+  }
+
+  var answers=[
+    '一张小纸条顺着水漂来。“数过了，家里多摆了一副碗筷，等你。”',
+    '掌舵人捎来一封回信。“今晚的船都已靠岸，最后一盏灯留给你。”',
+    '隔岸亮起一排小灯。“翻过山来吧，我们把沿路的灯都点上了。”'
+  ];
   var wishes=[
     ['愿常聚','明年灯会，桌上也要摆满碗筷。'],
     ['愿平安','愿海上每一条船都能平安到家。'],
@@ -129,10 +212,14 @@
   window.afHarbor=function (canvas,api) {
     var c=canvas.getContext('2d'), writing=false, released=-Infinity, served=-Infinity, snack=0;
     var labels=['放霄灯','逛夜市','去山谷','回天台'];
-    var buttons=[];
+    var buttons=[],sailed=-Infinity;
+    // Accept earlier saves which only remember the lantern ticket.
+    var wishIds=wishes.map(function (_,i) {return 'harbor-wish-'+i;});
+    var wishNo=api.lastChoice(wishIds);
     function menu(open) {
       if (writing===open) return;
       writing=open;
+      ferryButton.hidden=open||!api.has('echo-lantern');
       buttons.forEach(function (button,i) {
         api.rename(button,open ? (i ? wishes[i-1][0] : '先不写') : labels[i]);
       });
@@ -143,13 +230,14 @@
       api.draw();
     }
     function release(wish) {
-      menu(false);
       var first=!api.has('echo-lantern');
       if (first) api.found('echo-lantern');
+      wishNo=wishes.indexOf(wish);api.found(wishIds[wishNo],true);
+      menu(false);
       // In reduced motion show the lamp clear of the rooftops at once.
-      released=api.clock()-(api.still()?9:0);
+      sailed=-Infinity;released=api.clock()-(api.still()?2.93:0);
       api.focus(.484,.42);
-      api.caption(first?'手写霄灯签 · 已收入背包':wish[0],'「'+wish[1]+'」系着红签的那盏，正从双塔之间升起。');
+      api.caption(first?'手写霄灯签 · 已收入背包':wish[0],'「'+wish[1]+'」红签升起来了。坐上游船，听听回音。');
       api.draw();
     }
     function market() {
@@ -159,11 +247,18 @@
       snack=(snack+1)%snacks.length;
       api.draw();
     }
-    api.point('harbor-sail','归港的帆船',.141,.527,function () {
-      menu(false);api.focus(.149,.5);
-      api.caption('夜航归来','帆上还带着海风。有人在船头挥手，岸边一盏莲花灯也跟着晃了晃。');
+    function sail() {
+      menu(false);
+      if (!api.has('echo-lantern')) {
+        api.focus(.149,.5);api.caption('夜航归来','坐船看烟花吗？先去摊子上写一张霄灯签吧。');api.draw();return;
+      }
+      sailed=api.clock()-(api.still()?8.65:0);
+      api.found('echo-voyage');api.focus(.445,.49);
+      api.caption(wishNo<0?'灯市回信':wishes[wishNo][0]+' · 灯市回信',wishNo<0?
+        '船头捎来一张旧签。“去年那盏灯，我们替你收到了。今年也来写一张吧。”':answers[wishNo]);
       api.draw();
-    });
+    }
+    api.point('harbor-sail','归港的帆船',.141,.527,sail);
     api.point('harbor-towers','双塔灯会',.478,.551,function () {
       menu(false);api.focus(.484,.42);
       api.caption('双塔灯会','抬头看，远处的灯已经小得像星星了。选「放霄灯」，也为自己留一盏吧。');
@@ -184,14 +279,28 @@
         else api.go('roof','night');
       }));
     });
+    var ferryButton=api.tool('pier','游船',sail);
+    ferryButton.hidden=!api.has('echo-lantern');
     api.tool('pin','',function () { menu(false);api.cycle(1);api.draw(); },'下一个物件');
     api.caption('璃月港 · 海灯节','沿着栈桥逛夜市，或去右手边的摊上写一张霄灯签。');
     return {
       draw:function (t) {
         c.clearRect(0,0,1200,471);
         c.save();c.scale(1200/width,471/height);
+        var since=t-sailed;
+        var fire=since<15?since%7:t-released;
+        if (fire<6.9 && window.afFireworks) {
+          window.afFireworks(c,fire,width,height);
+          c.save();c.clip(water);c.globalCompositeOperation='screen';
+          for(var k=0;k<3;k++) {
+            var x=[515,1327,901][k],strength=unit((fire-[.7,1.64,2.35][k])*7)*unit(1-(fire-[.7,1.64,2.35][k])*.51);
+            if (strength>0)glow(c,x,569,124,['#f69f35','#ff7e4c','#79c7ee'][k],strength*.25);
+          }
+          c.restore();
+        }
         procession(c,t,t-released);
         reflections(c,t,t-released);
+        crossing(c,t,since);
         stalls(c,t,writing,t-served);
         c.restore();
       }

@@ -129,13 +129,73 @@
       }
     };
   }
-  function city(c,api) {
+  // The alarm is a short original two-voice sweep, fired by the control only.
+  function siren() {
+    var audio,bus,volume=document.getElementById('af-volume');
+    function hush() {
+      if(!audio)return;
+      var ac=audio;audio=null;bus=null;
+      if(ac.state!=='closed')ac.close().catch(function () {});
+    }
+    function mix() {
+      if(bus)bus.gain.setTargetAtTime(Number(volume.value)/100,audio.currentTime,.025);
+    }
+    function play() {
+      var Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio || !volume || !Number(volume.value))return;
+      hush();
+      try {
+        var ac=audio=new Audio();
+        bus=ac.createGain();bus.gain.value=Number(volume.value)/100;bus.connect(ac.destination);
+        [1,1.49].forEach(function (pitch,i) {
+          var voice=ac.createOscillator(),gain=ac.createGain(),t=ac.currentTime;
+          voice.type=i?'sine':'triangle';
+          voice.connect(gain);gain.connect(bus);
+          gain.gain.value=0;
+          for (var j=0;j<3;j++) {
+            var at=t+j*1.28;
+            voice.frequency.setValueAtTime(245*pitch,at);
+            voice.frequency.exponentialRampToValueAtTime(488*pitch,at+.63);
+            voice.frequency.exponentialRampToValueAtTime(268*pitch,at+1.22);
+            gain.gain.setValueAtTime(0,at);
+            gain.gain.linearRampToValueAtTime(i?.038:.096,at+.18);
+            gain.gain.linearRampToValueAtTime(0,at+1.22);
+          }
+          if(i)voice.onended=function () {if(ac===audio)hush();};
+          voice.start(t);voice.stop(t+3.91);
+        });
+      } catch (_) {hush();}
+    }
+    return {play:play,hush:hush,mix:mix};
+  }
+  function evacuation(c,t,age,level,dusk) {
+    var pulse=(.48+.42*sin(4.88*age))*(1-.78*ease((age-4.2)/3));
+    var fog=(1-level)*(.54+.2*sin(.65*t));
+    // Rows of lamps lead to the lift. Mist hides the seams as the towers sink.
+    for(var k=0;k<3;k++) {
+      mist(c,345+139*k,226+17*k,143,47,t+k*3,.72*fog,dusk>.5?'#928bc2':'#f6bb9e');
+    }
+    for(var i=0;i<17;i++) {
+      var x=500+(i%2?1:-1)*(59+8*i),y=282-i*4;
+      var a=.22+.75*Math.max(0,sin(7*age+i*.8));
+      glow(c,x,y,14,'#fd351e',a);
+      rect(c,x-1.8,y-1,3.6,1.5,'#ffad72');
+    }
+    [[313,205],[369,188],[605,202],[668,192],[824,139],[889,214],[189,239]].forEach(function (p) {
+      glow(c,p[0],p[1],31,'#fc361d',pulse*.93);
+      glow(c,p[0],p[1],4,'#ff6949',.8);
+    });
+    glow(c,501,286,151,'#f65a31',pulse*.75);
+  }
+  function city(c,api,audio) {
     var towers=[tower(377,226,23,72,.28,'utility'),tower(409,227,14,84,.19,'glass'),
       tower(625,242,23,95,.26,'utility'),tower(650,235,11,66,.1,'glass'),
       tower(443,231,13,55,.06,'glass'),tower(590,262,24,87,.12,'concrete'),
       tower(359,233,12,57,.01,'concrete')];
     var start=api.clock(),position=api.from==='hangar'&&!api.still()?0:1,goal=1;
-    var night=0,dark=0,changed=start,device=api.unit,deck=platform(c);
+    var hour=new Date().getHours(),dark=hour>=20||hour<5?1:0;
+    var night=dark,changed=start,device=api.unit,deck=platform(c);
+    var alarm=null,restoring=null,synced=api.has('echo-sync') && device;
     var sky=ramp(c,0,0,0,389,['#020e28ed','#181843d7','#071e43a8','#0b1737c9']);
     var nocturne;
     if (device) {
@@ -149,6 +209,7 @@
     var carriage=new Path2D('M0 0H1000V306H554L459 303H0Z');
     var marker=api.point('city-unit','中央升降台',.539,.275,function () {
       api.focus(.52,.46);
+      if (alarm) return api.caption('中央升降台','红灯亮起，楼群让出山谷。初号机的轮廓慢慢穿过雾层。');
       if (!device) return api.caption('中央升降台','平台上空空的。可以搭右边的电梯下机库看看。');
       api.caption(goal?'初号机':'中央升降台',goal?'风从湖那边吹来。肩甲上的最后一缕夕光，比山坡上晚了几秒才消失。':'刚才还高过屋顶的身影，已经回到脚下的机库了。');
     });
@@ -156,8 +217,46 @@
       var step=(t-start)/4.6;
       return goal?Math.min(1,position+step):Math.max(0,position-step);
     }
+    function pose(t) {
+      if (alarm) {
+        var age=t-alarm.at;
+        return {p:alarm.p*(1-ease((age-.64)/3.43)),
+          raised:alarm.raised*(1-ease((age-.18)/1.81))+ease((age-4.19)/3.65),age:age};
+      }
+      if (restoring) {
+        var r=ease((t-restoring.at)/3.1);
+        return {p:restoring.p+(goal-restoring.p)*r,raised:restoring.raised+(goal-restoring.raised)*r};
+      }
+      var p=level(t);
+      return {p:p,raised:ease((p-.15)/.85)};
+    }
+    function reset(to) {
+      audio.hush();restoring=pose(api.clock());
+      restoring.at=api.clock()-(api.still()?3.2:0);
+      alarm=null;goal=to;
+      api.rename(alertButton,'警报');alertButton.setAttribute('aria-pressed','false');
+      lift.hidden=false;api.rename(lift,goal?'收起楼群':'升起楼群');
+    }
+    function scramble() {
+      if (alarm) {
+        reset(1);api.caption('警报解除','红灯熄灭，楼顶又一座座露出雾层。');
+      } else {
+        alarm=pose(api.clock());alarm.at=api.clock()-(api.still()?8:0);
+        restoring=null;
+        if (!api.still() && api.audible()) audio.play();
+        api.found('echo-scramble');api.focus(.515,.45);
+        api.rename(alertButton,'解除');alertButton.setAttribute('aria-pressed','true');
+        lift.hidden=true;
+        api.caption('山谷警报','升降井的红灯一路亮到湖边。楼群沉入地下，初号机从雾里升了起来。');
+      }
+      api.draw();
+    }
     function move() {
-      position=level(api.clock());start=api.clock();goal=1-goal;
+      if (alarm) {scramble();return;}
+      if (restoring) reset(1-goal);
+      else {
+        position=level(api.clock());start=api.clock();goal=1-goal;
+      }
       if (api.still()) position=goal;
       api.rename(lift,goal?'收起楼群':'升起楼群');
       api.focus(.507,.5);
@@ -180,14 +279,17 @@
     api.point('city-lake','湖面落日',.125,.578,twilight);
     api.point('city-ferry','码头 · 去璃月港',.183,.653,function () { api.go('liyue'); });
     api.point('city-view','山顶望远镜',.803,.501,function () { api.go('vista'); });
-    api.caption('第三新东京市',api.from==='hangar'&&device?'从山底一路追上来的，是初号机。':'湖边的警示灯亮了。右边的电梯能下到初号机所在的机库。');
+    api.caption('第三新东京市',synced?'通行卡上的灯还亮着。按下「警报」，看看山谷会发生什么。':api.from==='hangar'&&device?'从山底一路追上来的，是初号机。':'湖边的警示灯亮了。右边的电梯能下到初号机所在的机库。');
     var lift=api.tool('city','收起楼群',move);
-    var time=api.tool('sun','入夜',twilight);
+    var alertButton=synced?api.tool('bell','警报',scramble):null;
+    if (alertButton) alertButton.setAttribute('aria-pressed','false');
+    var time=api.tool('sun',dark?'看夕阳':'入夜',twilight);
     api.tool('lift','下机库',descend);
     api.tool('cup','咖啡馆',roll);
     api.tool('pin','',function () { api.cycle(1); },'下一个物件');
     return function (t) {
-      var p=level(t),raised=ease((p-.15)/.85),top=41+(1-raised)*272;
+      var state=pose(t),p=state.p,raised=state.raised,top=41+(1-raised)*272;
+      audio.mix();
       var dusk=duskAt(t),steam=sin(raised*Math.PI);
       if (dusk>.001) {
         c.save();c.globalAlpha=dusk;rect(c,0,0,1000,389,sky);
@@ -223,6 +325,7 @@
       }
       c.globalAlpha=1;
       towers.forEach(function (draw) { draw(c,p,t,dusk); });
+      if (alarm) evacuation(c,t,state.age,p,dusk);
       deck(device?ease((raised-.94)/.06):0,steam,dusk,t);
       if (device&&raised>0) {
         c.save();c.clip(carriage);
@@ -254,7 +357,7 @@
       if (awake) api.found('echo-sync');
       api.rename(handle,awake?'待机':'接通电源');
       api.focus(.48,.45);
-      api.caption(awake?'初号机 · 同步':'初号机 · 待机',awake?'控制台的光扫过脸颊。那双眼睛，像在看向升降梯。':'一排绿灯熄灭了。脚下还传来冷却管道低低的嗡鸣。');
+      api.caption(awake?'初号机 · 同步':'初号机 · 待机',awake?'控制台的光扫过脸颊。回到地面，山谷的警报就能接通了。':'一排绿灯熄灭了。脚下还传来冷却管道低低的嗡鸣。');
       api.draw();
     }
     function check() {
@@ -300,10 +403,11 @@
     var c=canvas.getContext('2d');
     canvas.width=2000;canvas.height=778;
     c.scale(2,2);
-    var paint=place==='tokyo'?city(c,api):berth(c,api);
+    var audio=siren(),paint=place==='tokyo'?city(c,api,audio):berth(c,api);
     return {
       draw:function (t) { c.clearRect(0,0,1000,389);paint(t); },
-      dispose:function () { canvas.width=1200;canvas.height=471; }
+      silence:audio.hush,
+      dispose:function () { audio.hush();canvas.width=1200;canvas.height=471; }
     };
   };
 

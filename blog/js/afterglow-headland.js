@@ -36,11 +36,51 @@
     }
     c.restore();
   }
-  function onRoad(c,t) {
+  // The coast road keeps local time. Other stops still have their own skies.
+  function calendar() {
+    var d=new Date(),h=d.getHours(),season=Math.floor((d.getMonth()+1)%12/3);
+    var phase=h<5||h>=20?3:h<9?0:h<17?1:2;
+    return {season:season,phase:phase,
+      label:['冬','春','夏','秋'][season]+['晨','日','暮','夜'][phase]+' · '+
+        ('0'+h).slice(-2)+'∶'+('0'+d.getMinutes()).slice(-2),
+      note:['雪落到挡风玻璃上，没来得及积起来。','风从弯道里带来了一把花瓣。',
+        '护栏外的萤火虫，跟着尾灯亮了起来。','一片枫叶卡在雨刮器下面。'][season]};
+  }
+  function seasonWind(c,t,season) {
+    var snow=season===0;
+    c.save();
+    for(var i=0;i<(snow?105:31);i++) {
+      var z=.35+.65*((i*37)%34)/33+(i%4)*.09;
+      var x=1280-((i*373+t*(22+z*41)+12*sin(t+i))%1360);
+      var y=(i*141+24*sin(t*.94+i*3.6)+t*(snow?25:19)*(z+.4))%530-24;
+      c.save();c.translate(x,y);c.rotate(1.35*sin(i*2+t*1.2));c.scale(z,z);
+      c.globalAlpha=.32+.37*z;
+      c.fillStyle=snow?'#d5eaf6':season===1?(i%2?'#ffc5d2':'#ffe5df'):(i%2?'#ee7238':'#f9b742');
+      c.beginPath();
+      if(snow)c.arc(0,0,1.75,0,2*pi);
+      else {
+        c.scale((season===1?5:8)*(.62+.38*sin(2.4*t+i)),season===1?3:4);
+        c.moveTo(-1,0);c.quadraticCurveTo(0,-1.6,1,0);c.quadraticCurveTo(0,1.6,-1,0);
+      }
+      c.fill();c.restore();
+    }
+    c.restore();
+  }
+  function onRoad(c,t,local) {
+    if (local.phase===3) {
+      var night=c.createLinearGradient(0,0,0,471);
+      night.addColorStop(0,'#041439d4');night.addColorStop(.5,'#07173eb3');night.addColorStop(1,'#0a1a397d');
+      c.fillStyle=night;c.fillRect(0,0,1200,471);
+      c.save();c.beginPath();c.moveTo(0,0);c.lineTo(920,0);c.lineTo(698,112);
+      c.lineTo(480,164);c.lineTo(0,177);c.clip();stars(c,t);c.restore();
+      halo(c,914,278,101,'255,128,44',.33);
+      halo(c,214,92,48,'192,220,245',.24);
+    } else if (local.phase===0) halo(c,60,183,505,'255,221,168',.36);
     sparkles(c,t,[[10,170,255,305],[470,570,265,288]]);
     halo(c,331,286,31,'255,156,47',.32+sin(t*2)*.08);
     halo(c,202,349,13,'253,58,24',.4);
     halo(c,285,350,14,'253,58,24',.4);
+    if(local.season!==2) {seasonWind(c,t,local.season);return;}
     // Insects in the grasses at the pull-off and on the wooded bank.
     for(var i=0;i<26;i++) {
       var x=(i%2?1028:23)+i*89%132+11*sin(.5*t+i), y=(i%2?260:370)+i*43%60+8*cos(.8*t+i);
@@ -241,7 +281,7 @@
   window.afHeadland=function (canvas,place,api) {
     var c=canvas.getContext('2d'),say=api.caption,found=api.found,has=api.has;
     var start=api.clock(), signalAt=null, sky, rain=false, snapshot=false, photo;
-    var stillFrame=api.still();
+    var stillFrame=api.still(),local;
     function point(id,label,x,y,fn) { return api.point(place+'-'+id,label,x,y,fn); }
     function pier() { api.go('pier'); }
     function signal() {
@@ -287,7 +327,8 @@
       api.draw();
     }
     if (place==='road') {
-      say('最后一个弯道','穿过隧道去糸守观景台。沿海的岔路通往发射场。');
+      local=calendar();
+      say('最后一个弯道 · '+local.label,'穿过隧道去糸守观景台。沿海的岔路通往发射场。');
       point('boats','海上渔火',.141,.55,function () {say('海上渔火','船灯一盏盏亮了。往回走，码头的螃蟹食堂还开着。');});
       point('van','旧旅行车',.274,.604,api.board);
       point('pack','帆布背包',.309,.81,function () {
@@ -297,7 +338,9 @@
       function fork() { api.travel('orbital'); }
       point('fork','沿海岔路',.558,.713,fork);
       point('tunnel','隧道入口',.775,.56,api.board);
-      point('mirror','弯道反光镜',.882,.42,function () {say('最后的晚霞','镜子里有个看不见的弯道，拐过去还是黄昏。');});
+      point('mirror','弯道反光镜',.882,.42,function () {
+        local=calendar();say('沿海公路 · '+local.label,local.note+'镜子里，旅行车还停在原来的地方。');api.draw();
+      });
       api.tool('drive','进隧道',api.board);
       api.tool('right','岔路',fork);
     } else if (place==='beacon') {
@@ -342,7 +385,7 @@
     function draw(t) {
       if (!c) return;
       c.clearRect(0,0,1200,471);
-      if (place==='road') onRoad(c,t);
+      if (place==='road') onRoad(c,t,local);
       else if (place==='beacon') lantern(c,t,signalAt===null?-1:t-signalAt);
       else {
         // Starting with motion off selects a still. Pausing mid-flight keeps the current frame.

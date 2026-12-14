@@ -74,7 +74,12 @@ html[data-scene="afterglow"] .af-home #af-world {
     &::before, &::after { display:none }
   }
   & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::before,
-  & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::after { display:none }
+  & .aw-points button[aria-label="手办架"]:not(:hover,:focus-visible)::after,
+  & .aw-points button.aw-visitor:not(:hover,:focus-visible)::before,
+  & .aw-points button.aw-visitor:not(:hover,:focus-visible)::after { display:none }
+  & .aw-points button.aw-visitor { width:max(48px,5%); height:max(44px,15%) }
+  & .aw-points button.aw-visitor:is(:hover,:focus-visible)::before,
+  & .aw-points button.aw-visitor:is(:hover,:focus-visible)::after { transform:translateY(30px) }
   & .aw-scope { pointer-events:none; display:grid; place-items:center; background:radial-gradient(circle closest-side,#08182800 85%,#081828ec 92%) }
   & .aw-scope span { width:min(87vw,87dvh); aspect-ratio:1; border-radius:50%; border:1px solid #d8eaf8ac; outline:6px double #08182888; display:grid; place-items:center }
   & .aw-scope span::before, & .aw-scope span::after { content:''; position:absolute; background:#d8eaf8cc; width:52px; height:1px; box-shadow:0 1px #08182866 }
@@ -214,6 +219,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     &::before, &::after { display:none }
     &:is(:hover,:focus-visible) { box-shadow:0 0 0 2px var(--blue),0 0 18px #5ba0e0a6 }
   }
+  & .aw-points button.aw-terminal { width:max(48px,8%); height:max(44px,11%); border-radius:8px }
   & :is(.aw-bag,.aw-cafe) {
     max-height:100%; min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
     background:linear-gradient(150deg,#192e47,#0b192e 65%); border:1px solid #98bcd84d; border-radius:20px;
@@ -233,7 +239,8 @@ html[data-scene="afterglow"] .af-home #af-world {
     & h2 { margin-top:4px }
     & nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:16px 0; min-height:0; overflow-y:auto }
     & nav button { padding:12px 0; display:grid; place-items:center; gap:5px; border-radius:14px; font-size:13px }
-    & nav button:disabled { color:var(--soft); cursor:default; opacity:.65; border-style:dashed }
+    & nav button.aw-missing { color:var(--soft); border-style:dashed }
+    & header button.aw-invite { width:auto; margin-left:auto; padding-inline:12px; font-size:13px; border-radius:50px; border-color:var(--blue) }
     & canvas { width:min(94px,19vw,13dvh); aspect-ratio:4/3 }
     & article { min-height:82px; padding-top:12px; border-top:1px solid #98bcd844 }
     & p { margin:5px 0 0 }
@@ -270,7 +277,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
     &:not([data-place=coast]) .aw-controls button:has(> span) svg { display:none }
     & .aw-overlay { padding:9px }
-    &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
+    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=flat]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
     & .aw-book header { padding:13px 12px; gap:9px }
     & .aw-pages button { min-width:39px; padding-inline:6px }
     &:is([data-place=summit],[data-place=road],[data-place=cabin],[data-place=narvik],[data-place=orbital],[data-place=tokyo],[data-place=hangar],[data-place=lyco],[data-place=liyue],[data-place=akiba]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
@@ -280,6 +287,8 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-pages:has([data-page=echo]:not([hidden])) ~ #aw-progress { font-size:11px }
     & .aw-book footer { font-size:11px; padding:14px }
     & .aw-book footer:has(button:not([hidden])) span:last-child { display:none }
+    & .aw-book footer:has([data-act=bag]:not([hidden])) span { display:none }
+    & .aw-book footer:has([data-act=bag]:not([hidden])) { justify-content:center }
     &[data-place=coast] .aw-controls button:has(> span) { padding-inline:6px }
     &[data-place=coast] .aw-controls button:has(> span) svg { display:none }
     & .aw-book small { font-size:9px }
@@ -372,8 +381,8 @@ html[data-scene="afterglow"] .af-home #af-world {
       & nav > :nth-child(3) { grid-column:1/-1 }
     }
   }
-  @media (max-height:540px) and (orientation:landscape) and (min-width:535px) {
-    & .aw-book #aw-progress { margin-right:136px; font-size:12px }
+  @media (max-height:540px) and (orientation:landscape) and (min-width:560px) {
+    & .aw-book #aw-progress { margin-right:186px; font-size:12px }
     & .aw-book header { gap:6px }
     & .aw-pages button { min-width:34px; padding-inline:5px }
     & .aw-book footer button { padding-inline:7px; font-size:12px }
@@ -383,6 +392,12 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-bag nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
     &[data-place=room] .aw-controls { position:static; width:100%; max-width:100%; margin-top:6px; justify-content:space-between }
     &[data-place=room] .aw-caption { max-width:100% }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (max-width:559px) {
+    & .aw-book header { padding-block:3px }
+    & .aw-book footer { padding-block:3px }
+    & .aw-book footer button { min-height:30px; font-size:12px; padding-inline:9px }
+    & .aw-sea { min-height:200px }
   }
   @media (max-width:540px) and (orientation:portrait), (max-width:409px) {
     & #aw-progress { white-space:nowrap; font-size:12px }

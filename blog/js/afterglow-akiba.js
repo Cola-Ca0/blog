@@ -183,22 +183,109 @@
     c.restore();
   }
 
+  // Track the slanted shopfront. Its shutter and the reflection in the paving
+  // fade on different beats, leaving the last red cabinet on its own circuit.
+  var shopfront=new Path2D('M12 135L193 183L193 343L12 395Z');
+  var cabinet=new Path2D('M893 304L911 291L942 187L1000 162V402H941L902 385Z');
+  var signs=[
+    new Path2D('M0 5L207 145V401H0Z'),
+    new Path2D('M254 0H379V145H254Z'),
+    new Path2D('M610 47H792V145H610Z'),
+    new Path2D('M403 75L534 68V145H403Z')
+  ];
+  function closing(c,time,t,plate) {
+    var k=Math.max(0,Math.min(1,time));
+    if (!k)return;
+    c.save();c.fillStyle='#04132f';
+    signs.forEach(function (sign,i) {
+      c.globalAlpha=Math.min(1,Math.max(0,k*6-i))*.78;c.fill(sign);
+    });
+    c.globalAlpha=k*.73;rect(c,'#08132b',0,0,1000,402);
+    c.save();c.clip(shopfront);
+    var fall=k*k*(3-2*k);
+    // Steel slats converge towards the bridge. The last one carries the pull.
+    for(var j=0;j<=26;j++) {
+      var u=fall-j/25;
+      if(u<-.045)break;
+      var a=134+u*261,b=181+u*162;
+      c.beginPath();c.moveTo(10,a);c.lineTo(196,b);c.lineTo(196,b-7);c.lineTo(10,a-11);c.closePath();
+      c.globalAlpha=1;c.fillStyle=j%2?'#162238':'#19283c';c.fill();
+      c.lineWidth=1.6;c.strokeStyle='#0e162a';c.stroke();
+      c.beginPath();c.moveTo(10,a-2);c.lineTo(196,b-1.5);c.strokeStyle='#39405a';c.lineWidth=1;c.stroke();
+      if(j===0) {rect(c,'#0f162e',87,(a+b)/2-9,32,6);rect(c,'#756375',90,(a+b)/2-8,26,1);}
+    }
+    c.restore();
+    c.save();c.clip(cabinet);c.globalAlpha=k;
+    c.drawImage(plate,0,0,1000,402);c.restore();
+    c.globalCompositeOperation='screen';
+    glow(c,952,264,106,mint,k*(.25+.07*sin(t*4)));
+    glow(c,962,317,53,rose,k*.26);
+    glow(c,869,398,85,'#1664cb',k*.35);
+    glow(c,916,283,10,'#fa3554',k*(.56+.32*sin(t*4.4)));
+    c.globalAlpha=k;
+    for (var n=0;n<18;n++) {
+      var x=945+(n%6)*6,y=236+sin(n+t*4)*2+Math.floor(n/6)*6;
+      star(c,x,y,1.3+sin(t*4+n),n%2?mint:gold);
+    }
+    c.restore();
+  }
   window.afAkiba=function (canvas,api) {
     var c=canvas.getContext('2d'), normal=train(false), model;
     var entered=api.clock(),called=-Infinity,showcase=false,live=false,encore=false;
-    function arcade() { api.visit('arcade'); }
+    var depart=-Infinity,closed=false,leaving=false,when=new Date().getHours();
+    var lastTrain,origin,clearAt;
+    function timetable(t) {
+      var since=t-called,arrival=isFinite(since)?since-8.1:t-entered+1.8;
+      return since<8.1?512+108*since:204+110*(arrival%15);
+    }
+    function finish(focus) {
+      leaving=false;closed=true;depart=api.clock()-10;
+      api.rename(last,'开街');api.rename(game,'隐藏曲');
+      if (focus)api.focus(.89,.59);
+      api.caption('零点的秋叶原','整条街都暗了。最右边那台红色街机还亮着，屏幕里多了一首曲子。');
+    }
+    function reopen() {
+      closed=leaving=false;entered=api.clock();depart=-Infinity;
+      api.rename(last,'末班车');api.rename(game,'街机');
+      api.caption('营业中','卷帘门升起来了。高架桥下，又听见了报站声。');
+    }
+    function departure() {
+      if (closed) reopen();
+      else if (leaving || api.still()) finish(true);
+      else {
+        // Continue the car already on the bridge, including the red model.
+        departing();
+        api.rename(last,'跳过');api.focus(.5,.43);
+        api.caption('最后一班','列车驶过高架桥，店长开始收摊了。再等一会儿，看看哪盏灯没有熄灭。');
+      }
+      api.draw();
+    }
+    function departing() {
+      depart=api.clock();origin=timetable(depart);
+      lastTrain=depart-called<8.1?model:normal;
+      if (origin>1345)origin=205;
+      clearAt=(Math.sqrt(96*96+72*(1346-origin))-96)/36;
+      leaving=true;called=-Infinity;live=encore=showcase=false;
+    }
+    function arcade() {
+      if (leaving)finish(true);
+      api.visit('arcade');
+    }
     function shop() {
+      if(closed||leaving)reopen();
       showcase=true;api.focus(.13,.59);
       api.caption('手办店 · 夜班店长','白猫的爪子指向小小的红电车。玻璃上写着「轻敲车窗，实物接送」。');
       api.draw();
     }
     function special() {
+      if(closed||leaving)reopen();
       if (!model) model=train(true);
       called=api.clock();api.focus(.50,.41);
       api.caption('橱窗加开一班','模型车的前灯亮了。抬头，红色的同款电车正从高架桥上驶过。');
       api.draw();
     }
     function screen() {
+      if(closed||leaving)reopen();
       var ticket=api.has('echo-beat');
       live=!live || (ticket && !encore);
       encore=live && ticket;
@@ -214,21 +301,24 @@
     api.point('akiba-mini','橱窗里的红电车',.062,.728,special);
     api.point('akiba-screen','39 号屏幕',.515,.227,screen);
     api.point('akiba-arcade','门边的街机',.942,.656,arcade);
-    api.tool('screen','街机',arcade);
+    var game=api.tool('screen','街机',arcade);
+    var last=api.tool('train','末班车',departure);
     api.tool('cat','手办店',shop);
     api.tool('cup','咖啡馆',function () { api.go('lyco'); });
     api.tool('pin','',function () { api.cycle(1); },'下一个物件');
     api.caption('秋叶原 · 末班车','右手边有台亮着的街机，左边的手办店还没打烊。');
+    if ((when>=23||when<5) && api.has('echo-beat')) finish(false);
     return {
       draw:function (t) {
-        var since=t-called,elapsed=t-entered;
-        var specialRun=since<8.1,arrival=isFinite(since)?since-8.1:elapsed+1.8;
-        var head=specialRun?512+108*since:204+110*(arrival%15);
+        var elapsed=t-entered,away=t-depart;
+        if (leaving && away>=clearAt+1.4)finish(true);
+        var head=leaving?origin+96*away+18*away*away:timetable(t);
         c.clearRect(0,0,canvas.width,canvas.height);
         c.save();c.scale(canvas.width/1000,canvas.height/402);
         street(c,elapsed,live);
         marquee(c,elapsed,live,encore);
-        crossing(c,specialRun?model:normal,head);
+        if (!closed)crossing(c,leaving?lastTrain:t-called<8.1?model:normal,head);
+        if (leaving||closed)closing(c,closed?1:(away-clearAt)/1.4,t,api.picture);
         if (showcase) {
           c.globalCompositeOperation='screen';
           glow(c,137,188,32,gold,.39);
@@ -238,7 +328,10 @@
         }
         c.restore();
       },
-      visit:function (panel,back) { return window.afArcade(panel,back,api); }
+      visit:function (panel,back) {
+        if (closed) api.found('echo-midnight');
+        return window.afArcade(panel,back,api,closed);
+      }
     };
   };
 }());

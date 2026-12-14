@@ -30,31 +30,83 @@
     parent.appendChild(node);
     return node;
   }
-  window.afBag=function (panel,has,close) {
+  // Roommates, the bag and the journal share the same ledger, including older saves.
+  function code(entry) {return entry[0].indexOf('echo-')===0?entry[0]:'bag-'+entry[0];}
+  function clue(entry,has) {
+    var hints={
+      ticket:'汐见站的末班车快进站了。上车后看看检票钳留下了什么。',
+      shell:'西堤的钓竿旁，有个小东西贴着画面下沿。试试「下一个物件」。',
+      fish:'抛竿后别急着提竿。等浮漂一沉，按钮也会变成「收线」。',
+      crab:'水没小镇的栈桥尽头，有个横着走路的小向导。',
+      key:has('bag-crab')?'把小向导带到水没小镇的白色小船旁，看看座板下面。':'小船的座板卡住了。栈桥上有谁愿意搭把手？',
+      letter:has('tide-bell')?'放学了。回水没小镇，看看钟楼左下方一楼的教室窗台。':
+        has('bag-key')?'钥匙上的校徽还认得吗？先让水没小镇的钟楼响一回，再去窗边。':'放学以后才能取。钟停了，钥匙还在白色小船上。',
+      signal:'海边灯塔的透镜里藏着一封信。让它重放一次灯号。',
+      bottle:'灯塔的潮位表旁有一块礁石。退潮后，石缝里会有反光。',
+      star:'在糸守观景台，看彗星分成两条尾巴，再用观景台的「拍照」。',
+      soda:'雨夜街区的售货机还亮着。有一瓶橙色的饮料。',
+      bell:'跟着街角的黑猫去电线坂，看看红扶手旁的第一级台阶。',
+      pass:'从废楼天台搭一次缆车。检票员在票背面画了只猫。',
+      slip:'停车场的机器报错了。试试让它吐一张纸出来。',
+      patch:!has('bag-slip')?'先去停车场留好那张印着时间的小票。':!has('shift-coffee')?
+        '值夜班的人还在等咖啡。去 LSPD 休息室看看交班簿。':'带着咖啡和停车小票，回 LSPD 休息室交班。',
+      vinyl:'唱片店里有一张薄荷绿的唱片。让唱针落下去。',
+      north:'糸守观景台的红围巾被风吹起了一个角。翻翻看。',
+      orbit:'在航天发射中心看一次黄昏发射。等到火箭离地，邮戳才会盖好。',
+      'echo-lift':'山谷右边的电梯通向一座地下机库。到站时记得看一眼出票口。',
+      'echo-lantern':'在璃月港找摊主要一支笔。霄灯上可以写一句心愿。',
+      'echo-coffee':has('echo-order')?'饮料送到了。回到咖啡馆，翻一翻杯底垫着的纸。':'在雨夜街区的咖啡馆进店点单，喝完别急着走。',
+      'echo-beat':'秋叶原右侧的街机。十二拍里接住八拍，就能赶上星轨末班车。'
+    };
+    return hints[entry[0]];
+  }
+  window.afKeepsakes={
+    items:items,code:code,clue:clue,
+    complete:function (has) {return items.every(function (item) {return has(code(item));});}
+  };
+  window.afBag=function (panel,has,close,goHome) {
     function collected(entry) {
-      return has(entry[0].indexOf('echo-')===0 ? entry[0] : 'bag-'+entry[0]);
+      return has(code(entry));
     }
     var head=el(panel,'header'), titles=el(head,'div'), seen=items.filter(collected);
     el(titles,'small','AFTERGLOW   /   '+seen.length+' OF '+items.length);
     el(titles,'h2','旅行背包');
+    var complete=seen.length===items.length;
+    if(complete && goHome) {
+      var invitation=el(head,'button','回家看看');
+      invitation.type='button';invitation.className='aw-invite';invitation.onclick=goHome;
+    }
     var back=el(head,'button','×');
     back.type='button'; back.setAttribute('aria-label','收好背包'); back.onclick=close;
     var grid=el(panel,'nav'), note=el(panel,'article');
     grid.setAttribute('aria-label','沿途收藏');
     note.setAttribute('role','status');
     var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','汐见站的末班车会留下一张票。雨夜街角的售货机里也藏着东西。');
-    items.forEach(function (entry) {
+    function select(btn) {
+      Array.prototype.forEach.call(grid.children,function (b) {
+        b.setAttribute('aria-pressed',String(btn===b));
+      });
+    }
+    items.forEach(function (entry,index) {
       var can=collected(entry), btn=el(grid,'button'), icon=el(btn,'canvas');
-      btn.type='button'; btn.disabled=!can; icon.setAttribute('aria-hidden','true');
+      btn.type='button'; icon.setAttribute('aria-hidden','true');
       icon.width=64; icon.height=48;
       el(btn,'span',can?entry[1]:'未发现');
-      if (!can) return;
+      if (!can) {
+        btn.className='aw-missing';btn.setAttribute('aria-pressed','false');
+        btn.setAttribute('aria-label','未发现 · 查看第 '+(index+1)+' 件线索');
+        var c=icon.getContext('2d');
+        c.fillStyle='#98bcd8';c.textAlign='center';c.font='bold 23px monospace';c.fillText('?',32,32);
+        btn.onclick=function () {
+          select(btn);title.textContent='线索 · '+String(index+1).padStart(2,'0');
+          story.textContent=clue(entry,has);
+        };
+        return;
+      }
       window.afSouvenir(icon,entry[0]);
       btn.setAttribute('aria-pressed','false');
       btn.onclick=function () {
-        Array.prototype.forEach.call(grid.children,function (b) {
-          if (!b.disabled) b.setAttribute('aria-pressed',String(btn===b));
-        });
+        select(btn);
         title.textContent=entry[1]; story.textContent=entry[2];
         if (entry[0]==='letter' && has('pier-delivered')) title.textContent+=' · 已送达';
         if (entry[0]==='bottle' && has('star-post')) story.textContent='星光显出了后半句。「我没有赶上末班车。谢谢你，替我把这一晚带了回来。」';
@@ -62,9 +114,18 @@
         if (entry[0]==='slip' && has('bag-patch')) title.textContent+=' · 已交班';
         if (entry[0]==='vinyl' && has('l14')) title.textContent+=' · 街头重播';
         if (entry[0]==='north' && has('narvik')) title.textContent+=' · 已到站';
+        if (entry[0]==='echo-beat' && has('akiba-midnight-star')) {
+          title.textContent+=' · 零点加演';
+          story.textContent='票角盖了一枚小星星。高架桥上的车都开走了，副歌却还留在耳朵里。';
+        }
       };
       if (seen[seen.length-1]===entry) btn.click();
     });
+    if(complete) {
+      title.textContent='一张从门缝塞进来的纸条';
+      story.textContent='「今晚别在外面吃。回公寓，进门先别开灯。」落款是四个签名和一枚爪印。';
+      select(null);
+    } else if(!seen.length) story.textContent='点一下问号，看看有什么线索。';
     back.focus({preventScroll:true});
     return function () { panel.replaceChildren(); };
   };

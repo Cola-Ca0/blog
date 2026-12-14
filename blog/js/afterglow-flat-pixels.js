@@ -371,11 +371,10 @@
   }
 
   // Downsample the decoded cutouts just once, keeping the scenery on its pixel grid.
-  var models=null, sheet=null, density=3;
+  var models=null, sheet=null, density=3,cuts=[0,543,1057,1650,2172];
   window.afFlatFigures=function(img) {
     if(sheet===img)return;
     if(!img) {sheet=models=null;return;}
-    var cuts=[0,543,1057,1650,2172];
     models=cuts.slice(0,-1).map(function(left,i) {
       var cell=document.createElement('canvas'), width=cuts[i+1]-left;
       cell.height=62*density;cell.width=round(width*cell.height/724);
@@ -385,6 +384,16 @@
       return cell;
     });
     sheet=img;
+  };
+  // Use the full-resolution originals for outdoor cameos and keepsake prints.
+  window.afGuest=function (c,i,x,bottom,height,t) {
+    if(sheet) {
+      var w=cuts[i+1]-cuts[i],size=height*w/724;
+      c.drawImage(sheet,cuts[i],0,w,724,x-size/2,bottom-height,size,height);
+    } else {
+      c.save();c.translate(x,bottom-height*.52);c.scale(height/64,height/64);
+      doll(c,i,t,0,0,'happy');c.restore();
+    }
   };
   function surface(canvas,w,h) {
     var scale=models?density:1;

@@ -138,10 +138,75 @@
   function space(c,api,status) {
     var paint=window.afOrbital(c), since=null, phase=-1, lastStill=false, departed=false, initialized=false;
     var flying=api.tool('star','发射',launch), wind=api.tool('cloud','风暴',weather);
+    var film=window.afFront && window.afSquadron && window.afFront(api.picture,paint);
+    var dial,started,phaseAt=0,offset=0,close=false,closer;
+    function enlarge() {
+      close=!close;
+      api.zoom(close?2.25:1);
+      api.focus(close ? .481 : .5,close ? .57 : .5);
+      api.rename(closer,close?'全景':'近看');
+      api.caption(close?'临时栈桥':'回到观景台',close?'桥上还有人在跑。拖动画面，能看清厂房撕开的外墙。':'远处的低云贴着水面，天线在风里轻轻晃。');
+    }
+    status.photoName=function () { return status.front?'航天发射中心 · 2042':''; };
+    function startFilm() {
+      started=api.clock();phaseAt=-1;
+      offset=api.still()?10.6:0;
+      api.focus(api.still() ? .465 : .282,.51);
+      api.caption('航天发射中心 · 2042','海上有风柱靠近。点「下一幕」向前看，「重播」能收到另一种结局。');
+      api.draw();
+    }
+    function toggle() {
+      if (!film) return;
+      status.front=!status.front;
+      if(close)enlarge();
+      closer.hidden=!status.front;
+      status.exit.hidden=status.front;
+      dial.setAttribute('aria-pressed',String(status.front));
+      api.rename(dial,status.front?'关电台':'电台');
+      if (status.front) {
+        api.found('orbital-2042');
+        status.loss=Math.random()<.5;
+        status.tuned=api.clock();
+        status.sound(true);
+        wind.disabled=flying.disabled=false;
+        api.rename(flying,'下一幕');api.rename(wind,'重播');
+        startFilm();
+      } else {
+        if (since!==null) since+=api.clock()-status.tuned;
+        status.sound(false);
+        api.rename(flying,departed?'回放':'发射');api.rename(wind,status.storm?'放晴':'风暴');
+        phase=-1;
+        api.focus(status.storm ? .135 : .665,.49);
+        api.caption('电台已关闭','天线安静了。海面上又能看清落日的倒影。');
+        api.draw();
+      }
+    }
+    function field(t) {
+      var age=t-started+offset;
+      var frame=age<3?0:age<8.3?1:age<14?2:age<22?3:4;
+      if(frame!==phaseAt) {
+        phaseAt=frame;
+        if(frame===1) {
+          if(!close)api.focus(.349,.5,.88);
+          api.caption('海湾上空','低云擦过山脊，直升机从雨幕里飞了出来。');
+        } else if(frame===2) {
+          if(!close)api.focus(.414,.51,.78);
+          api.found('orbital-twister');
+          api.caption('风柱登陆','左侧的厂房塌了一角。望远镜能看清桥上的车队。');
+        } else if(frame===3) {
+          if(!close)api.focus(.626,.48,.62);
+          api.found(status.loss?'orbital-loss':'orbital-flight');
+          api.caption(status.loss?'塔架失联':'穿过云墙',status.loss?'远处的塔架淹没在烟里。耳机里只剩下沙沙声。':'发射台升起一团白雾，火箭穿过了积雨云。');
+        } else if(frame===4) api.caption('信号还在','点「重播」收听另一条时间线，或关掉电台回到黄昏。');
+      }
+      status.age=age;
+      film(c,true,age,status.loss,api.still());
+    }
     function weather() {
+      if(status.front) { status.loss=!status.loss;startFilm();return; }
       if (since!==null) return;
       status.storm=!status.storm;
-      api.focus(status.storm ? .135 : .65,.49);
+      api.focus(status.storm ? .135 : .665,.49);
       api.rename(wind,status.storm?'放晴':'风暴');
       if (status.storm) {
         api.event('funnel');
@@ -150,6 +215,12 @@
       if (initialized) api.draw();
     }
     function launch() {
+      if(status.front) {
+        var age=status.age;
+        if(age>=22) { startFilm();return; }
+        offset=age<3?3.6:age<8.3?10.6:age<14?14.58:22.3;
+        started=api.clock();api.draw();return;
+      }
       if (since!==null && !api.still()) return;
       if (status.storm) weather();
       api.focus(.68,.43);
@@ -178,15 +249,25 @@
       api.rename(flying,since===null?'回放':still?'下一步':'升空中');
     }
     api.point('orbital-deck','观景台望远镜',.883,.663,function () {
+      if(status.front) {
+        enlarge();return;
+      }
       api.focus(.64,.4);
       api.caption('对岸的塔架','望远镜对准发射台。平台右侧的灯亮了。');
     });
     api.point('orbital-pad','观礼倒数',.597,.417,launch);
     api.point('orbital-sea','天边的阵雨',.135,.481,weather).className='aw-dial';
-    api.caption('隔着海湾看发射','点「发射」开始倒数。西边的海面上，积雨云正往这边来。');
+    if(film) {
+      api.point('orbital-radio','栏杆上的通讯终端',.722,.792,toggle).className='aw-dial aw-terminal';
+      dial=api.tool('disc','电台',toggle);
+      dial.setAttribute('aria-pressed','false');
+      closer=api.tool('scope','近看',enlarge);closer.hidden=true;
+    }
+    api.caption('隔着海湾看发射',film?'栏杆上有台旧电台。刻度停在 20.42，旋钮还拧得动。':'点「发射」开始倒数。西边的海面上，积雨云正往这边来。');
     if (api.has('orbital') && Math.random()<1/6) weather();
     initialized=true;
     return function (t) {
+      if(status.front) {field(t);return;}
       var age=since===null?-1:Math.max(0,t-since);
       if (age>=0) {
         countdown(age);
@@ -196,6 +277,7 @@
       shimmer(c,t,622,306,215,68,'#ffbe73');
       glow(c,717,116,6,'#ff7049',.35+.25*sin(t*3));
       paint(t,age,status.storm,api.still(),departed);
+      if(film)film(c,false,t);
     };
   }
 
@@ -346,14 +428,22 @@
   window.afFar=function (canvas,place,api) {
     var c=canvas.getContext('2d'), audio=null, disposed=false;
     // Preserve fine window edges and distant silhouettes on large displays and in prints.
-    var glass=place==='cabin' && window.afNarvikWindow;
+    var glass=place==='cabin' && window.afNarvikWindow || place==='orbital';
     if (glass) { canvas.width=2001; canvas.height=786; c.scale(2001/1200,786/471); }
     var status={storm:false,age:-1}, volume=document.getElementById('af-volume');
     var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api,status);
     var soundName=place==='cabin'?'炉火声':'听风';
     function mix(quiet) {
-      if (audio) audio.mix(place,quiet||!api.audible()?0:Number(volume.value)/100,status.storm,api.still()?-1:status.age);
+      if (audio) audio.mix(status.front?'front':place,quiet||!api.audible()?0:Number(volume.value)/100,
+        status.front?status.loss:status.storm,api.still()?-1:status.age);
     }
+    var ambient=false;
+    status.sound=function (on) {
+      if(on) {
+        ambient=!!audio;
+        if (!audio && Number(volume.value) && !api.still()) sound.click();
+      } else if (audio && !ambient) sound.click();
+    };
     var sound=api.tool('bell',soundName,function () {
       if (audio) {
         audio.dispose(); audio=null;
@@ -374,7 +464,7 @@
     });
     sound.setAttribute('aria-pressed','false');
     var exit=place==='orbital'?['drive','公路','road']:place==='narvik'?['train','糸守','summit']:['door','出门','narvik'];
-    api.tool(exit[0],exit[1],function () { api.go(exit[2]); });
+    status.exit=api.tool(exit[0],exit[1],function () { api.go(exit[2]); });
     api.tool('pin','',function () { api.cycle(1); },'下一个物件');
     return {
       draw:function (t) {
@@ -382,6 +472,7 @@
         paint(t); mix(false);
       },
       silence:function () { mix(true); },
+      fast:function () { return !!status.front; },
       photoName:status.photoName,
       dispose:function () {
         disposed=true;

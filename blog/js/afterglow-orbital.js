@@ -236,4 +236,7 @@
       c.restore();
     };
   };
+  // Shared with the radio's second timeline. Both use the same pad and coastline.
+  window.afOrbital.air={glow:glow,puff:puff,cloud:cloud,noise:noise,field:field,
+    sheet:sheet,ramp:smooth,unit:unit,mix:mix,part:part};
 }());

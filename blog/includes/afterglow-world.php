@@ -4,6 +4,11 @@ $awFiles = [
     'style' => $cssV('afterglow-world.css'),
     'world' => $afAsset('js/afterglow-world.js'),
     'events' => $afAsset('js/afterglow-events.js'),
+    'notes' => $afAsset('js/afterglow-notes.js'),
+    'notesStyle' => $cssV('afterglow-notes.css'),
+    'welcome' => $afAsset('js/afterglow-homecoming.js'),
+    'festival' => $afAsset('js/afterglow-festival.js'),
+    'outings' => $afAsset('js/afterglow-outings.js'),
     'cat' => $afAsset('js/afterglow-housecat.js'),
     'whale' => $afAsset('js/afterglow-whale.js'),
     'camera' => $afAsset('js/afterglow-camera.js'),
@@ -22,6 +27,8 @@ $awFiles = [
     'far' => $afAsset('js/afterglow-far.js'),
     'passageFx' => $afAsset('js/afterglow-passage-fx.js'),
     'orbitalFx' => $afAsset('js/afterglow-orbital.js'),
+    'front' => $afAsset('js/afterglow-front.js'),
+    'squadron' => $afAsset('js/afterglow-squadron.js'),
     'orbitalAvif' => $afAsset('assets/images/afterglow-orbital.avif'),
     'orbitalWebp' => $afAsset('assets/images/afterglow-orbital.webp'),
     'narvikAvif' => $afAsset('assets/images/afterglow-narvik.avif'),
@@ -140,6 +147,7 @@ unset($stop);
       <div class="aw-sea"><canvas aria-hidden="true"></canvas><div class="aw-stops"></div></div>
       <footer><span></span><div>
         <button type="button" data-act="bag" hidden>旅行背包</button>
+        <button type="button" data-act="notes" title="旅行手账 (J)">手账</button>
         <button type="button" data-act="album">相册</button>
       </div><span>选择已发现的地点传送</span></footer>
     </section>
@@ -152,6 +160,8 @@ unset($stop);
       <nav><button type="button"></button><button type="button"></button></nav>
     </section>
     <section class="aw-bag" aria-label="旅行背包" hidden></section>
+    <section class="aw-notes" aria-label="旅行手账" hidden></section>
+    <section class="aw-welcome" aria-label="回家欢迎会" hidden></section>
     <section class="aw-camera" aria-label="取景器" hidden></section>
     <section class="aw-album" aria-label="旅行相册" hidden></section>
     <section class="aw-paper" aria-label="海湾邮报" hidden></section>
