@@ -48,32 +48,30 @@ $afThumb = static function (string $tile, bool $qctf = false) use ($afE, $afAsse
     <?php
 };
 // 每盘磁带是一条连续音轨。请求参数只用于页面选曲，不参与磁盘路径拼接。
-// 线上只登记正式发布范围（编号 1 与 2）；本机额外登记 Demo 与场景电台，线上永不登记。
+// 场景电台（Orbital / Narvik）只作探索世界音轨，不进入首页磁带列表或续播存档。
 $afTapes = [];
-$afNarvik = null;
 $afOrbitalRadio = null;
-$afLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
-    && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '');
-if ($afLocal) {
-    // 两个场景的本机试听不进入首页磁带列表或续播存档。
-    $afTrack = 'assets/music/afterglow-orbital.mp3';
-    if (is_file(__DIR__ . '/../' . $afTrack)) {
-        $afOrbitalRadio = $afAsset($afTrack);
-    }
-    $afTrack = 'assets/music/afterglow-narvik.mp3';
-    $afPath = __DIR__ . '/../' . $afTrack;
-    if (is_file($afPath)) {
-        $afNarvik = $afAsset($afTrack);
-        if (PHP_SAPI === 'cli-server') {
-            $afNarvik = $BASE . '/?theme=afterglow&af_audio=narvik&v=' . filemtime($afPath);
-            if (($_GET['af_audio'] ?? null) === 'narvik') {
-                require_once __DIR__ . '/afterglow-stream.php';
-                afStreamPreview($afPath);
-                return;
-            }
+$afTrack = 'assets/music/afterglow-orbital.mp3';
+if (is_file(__DIR__ . '/../' . $afTrack)) {
+    $afOrbitalRadio = $afAsset($afTrack);
+}
+$afNarvik = null;
+$afTrack = 'assets/music/afterglow-narvik.mp3';
+$afPath = __DIR__ . '/../' . $afTrack;
+if (is_file($afPath)) {
+    $afNarvik = $afAsset($afTrack);
+    if (PHP_SAPI === 'cli-server') {
+        $afNarvik = $BASE . '/?theme=afterglow&af_audio=narvik&v=' . filemtime($afPath);
+        if (($_GET['af_audio'] ?? null) === 'narvik') {
+            require_once __DIR__ . '/afterglow-stream.php';
+            afStreamPreview($afPath);
+            return;
         }
     }
 }
+// 线上只登记正式发布范围（编号 1 与 2）；本机额外登记 Demo 做版本对照，线上永不登记。
+$afLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
+    && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '');
 $afRegistry = $afLocal ? [1 => '', 'demo' => '-02-demo', 2 => '-02'] : [1 => '', 2 => '-02'];
 foreach ($afRegistry as $afNo => $afSuffix) {
     $afStem = 'assets/music/afterglow-mixtape' . $afSuffix;
