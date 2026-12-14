@@ -72,16 +72,16 @@
     }
     return buffer;
   }
-  window.afFarSound=function (scoreUrl) {
+  window.afFarSound=function (scoreUrl,recordingUrl) {
     var ctx,ready=false,closed=false,buffers={},master,ambient,flight,scene,age=-1,storm=false,volume=0;
-    var worker,stereo,score,position=0,frameAge;
+    var worker,stereo,score,position=0,frameAge,request;
     function releaseWorker() {
       if(!worker)return;
       worker.onmessage=worker.onerror=worker.onmessageerror=null;
       worker.terminate();worker=null;
     }
-    // Render silently on arrival. Keep the stereo data until the radio is used.
-    if(scoreUrl && window.Worker) {
+    function renderScore() {
+      if(closed || !scoreUrl || !window.Worker)return;
       try {
         worker=new window.Worker(scoreUrl);
         worker.onerror=worker.onmessageerror=releaseWorker;
@@ -94,6 +94,29 @@
         };
       } catch(e) {releaseWorker();}
     }
+    // The local recording and the generated fallback share the film clock.
+    // Decode off the live audio graph, which stays closed until a gesture.
+    async function prepareRecording() {
+      try {
+        request=new AbortController();
+        var res=await fetch(recordingUrl,{signal:request.signal,mode:'same-origin'});
+        if(!res.ok)throw new Error('Recording unavailable');
+        var bytes=await res.arrayBuffer();
+        if(closed)return;
+        var decoder=new OfflineAudioContext(2,1,44100);
+        var track=await decoder.decodeAudioData(bytes);
+      } catch(e) {
+        renderScore();
+        return;
+      } finally {
+        request=null;
+      }
+      if(closed)return;
+      buffers.score=track;
+      update();
+    }
+    if(recordingUrl)prepareRecording();
+    else renderScore();
     function prepareScore() {
       if(!stereo)return;
       try {
@@ -190,6 +213,7 @@
       closed=true;
       document.removeEventListener('visibilitychange',update);
       window.removeEventListener('pagehide',silence);
+      if(request)request.abort();
       releaseWorker();stereo=null;silence();buffers={};
       if(ctx)setTimeout(function () {ctx.close().catch(function () {});},30);
     }

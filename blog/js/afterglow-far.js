@@ -152,7 +152,7 @@
       started=api.clock();phaseAt=-1;
       offset=api.still()?10.6:0;
       api.focus(close ? .613 : api.still() ? .49 : .282,.5);
-      api.caption('航天发射中心 · 2042','电台曲目《风切变》。点「下一幕」快进，「重播」会收到另一种结局。');
+      api.caption('航天发射中心 · 2042','点「下一幕」快进，「重播」会收到另一种结局。');
       api.draw();
     }
     function toggle() {
@@ -438,7 +438,9 @@
     var status={storm:false,age:-1}, volume=document.getElementById('af-volume');
     var paint=place==='orbital'?space(c,api,status):place==='narvik'?northern(c,api):cabin(c,api,status);
     var soundName=place==='cabin'?'炉火声':'听风';
-    function createSound() { return window.afFarSound(place==='orbital'?api.score:null); }
+    function createSound() {
+      return place==='orbital'?window.afFarSound(api.score,api.orbitalRadio):window.afFarSound();
+    }
     // Prepare the score on arrival without opening an AudioContext until a gesture.
     var prepared=place==='orbital'?createSound():null;
     var ambient=false,muted=false,resumeStation=null,quiet=false,request=0;

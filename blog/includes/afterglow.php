@@ -50,9 +50,14 @@ $afThumb = static function (string $tile, bool $qctf = false) use ($afE, $afAsse
 // 每盘磁带是一条连续音轨。请求参数只用于页面选曲，不参与磁盘路径拼接。
 $afTapes = [];
 $afNarvik = null;
+$afOrbitalRadio = null;
 if (in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)
     && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '')) {
-    // 木屋有独立的本机音源，不进入首页磁带列表或续播存档。
+    // 两个场景的本机试听不进入首页磁带列表或续播存档。
+    $afTrack = 'assets/music/afterglow-orbital.mp3';
+    if (is_file(__DIR__ . '/../' . $afTrack)) {
+        $afOrbitalRadio = $afAsset($afTrack);
+    }
     $afTrack = 'assets/music/afterglow-narvik.mp3';
     $afPath = __DIR__ . '/../' . $afTrack;
     if (is_file($afPath)) {

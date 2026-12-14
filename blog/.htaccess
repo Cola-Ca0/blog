@@ -2,7 +2,7 @@ RewriteEngine On
 
 # Afterglow 的私人试听只供本机，直接请求文件也遵守同一范围。
 RewriteCond %{REMOTE_ADDR} !^(127\.0\.0\.1|::1)$
-RewriteRule ^assets/music/afterglow-(?:mixtape(?:-02(?:-demo)?)?|narvik)\.mp3$ - [F,L,NC]
+RewriteRule ^assets/music/afterglow-(?:mixtape(?:-02(?:-demo)?)?|narvik|orbital)\.mp3$ - [F,L,NC]
 # 本机校谱素材和修改备注不作为网站资源提供。
 RewriteRule ^assets/music/修改(?:/|$) - [F,L]
 
