@@ -32,6 +32,12 @@ $awFiles = [
     'winter' => $afAsset('js/afterglow-narvik.js'),
     'flyover' => $afAsset('js/afterglow-flyover.js'),
     'snowArmor' => $afAsset('assets/images/afterglow-snow-armor.webp'),
+    'geofront' => $afAsset('js/afterglow-geofront.js'),
+    'unit' => $afAsset('assets/images/afterglow-unit.webp'),
+    'harbor' => $afAsset('js/afterglow-harbor.js'),
+    'lyco' => $afAsset('js/afterglow-lyco.js'),
+    'akiba' => $afAsset('js/afterglow-akiba.js'),
+    'arcade' => $afAsset('js/afterglow-arcade.js'),
     'deck' => $afAsset('js/afterglow-deck.js'),
     'meter' => $afAsset('js/afterglow-meter.js'),
     'handover' => $afAsset('js/afterglow-handover.js'),
@@ -81,6 +87,11 @@ $awFiles = [
     'crt' => $afAsset('js/afterglow-computer.js'),
     'screen' => $cssV('afterglow-computer.css'),
 ];
+foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba'] as $stop) {
+    $awFiles[$stop . 'Avif'] = $afAsset('assets/images/afterglow-' . $stop . '.avif');
+    $awFiles[$stop . 'Webp'] = $afAsset('assets/images/afterglow-' . $stop . '.webp');
+}
+unset($stop);
 ?>
 <dialog id="af-world" lang="zh-CN" aria-labelledby="aw-place" data-files="<?= $afE(json_encode($awFiles)) ?>">
   <div class="aw-pan">
@@ -121,6 +132,7 @@ $awFiles = [
           <button type="button" data-page="city" aria-pressed="false">城市</button>
           <button type="button" data-page="nightshift" aria-pressed="false" hidden>夜班</button>
           <button type="button" data-page="far" aria-pressed="false" hidden>远行</button>
+          <button type="button" data-page="echo" aria-pressed="false" hidden>回响</button>
         </nav>
         <span id="aw-progress"></span>
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>

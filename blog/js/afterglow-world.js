@@ -20,7 +20,11 @@
     fuel:['谢谢再来','THANK YOU, COME AGAIN',.75,.23,.75,.23],
     duty:['LSPD 休息室','SHIFT CHANGE',.75,.655,.75,.655],
     orbital:['航天发射中心','ORBITAL',.27,.55,.28,.63],
-    narvik:['纳尔维克','NARVIK',.73,.35,.72,.25]
+    narvik:['纳尔维克','NARVIK',.73,.35,.72,.25],
+    tokyo:['第三新东京市','TOKYO-3',.25,.23,.25,.23],
+    liyue:['璃月港','LANTERN RITE',.75,.23,.75,.23],
+    lyco:['喫茶リコリコ','LYCORECO',.25,.655,.25,.655],
+    akiba:['秋叶原','AKIHABARA',.75,.655,.75,.655]
   };
   var panoramas={
     pier:['seaside',.49,.312],tide:['seaside',.45,.303],
@@ -28,9 +32,13 @@
     street:['city',.5,.553],lane:['city',.5,.775],shrine:['city',.53,.657],vista:['city',.5,.54],
     records:['nightshift',.5,.38],garage:['nightshift',.5,.42],
     fuel:['nightshift',.5,.468],duty:['nightshift',.5,.434],
-    orbital:['far',.56,.65],narvik:['far',.5,.603],cabin:['far',.50,.502]
+    orbital:['far',.56,.65],narvik:['far',.5,.603],cabin:['far',.50,.502],
+    tokyo:['geofront',.50,.53],hangar:['geofront',.50,.48],
+    liyue:['harbor',.50,.49],lyco:['lyco',.55,.76],akiba:['akiba',.50,.50]
   };
+  var echoes=['tokyo','liyue','lyco','akiba'];
   function pageFor(id) {
+    if (id==='hangar'||echoes.indexOf(id)>=0) return 'echo';
     var region=panoramas[id] && panoramas[id][0];
     return region==='city'||region==='nightshift'||region==='far' ? region : 'coast';
   }
@@ -79,9 +87,10 @@
     var bag=$('.aw-bag'), surf=$('.aw-surf'), carriage=$('.aw-carriage'), rail=$('.aw-rail');
     var camera=$('.aw-camera'), shutter=$('[data-act=camera]'), paper=$('.aw-paper'), pixels=$('.aw-pixel');
     var album=$('.aw-album'), cameraSpots=['street','lane','vista','fuel','records','garage','orbital','narvik','cabin'];
-    // The cabin is an interior, with one shared map pin for both sides of the door.
-    function stop() { return place==='cabin'?'narvik':place; }
-    function locationName() { return place==='cabin'?'雪夜木屋':places[place][0]; }
+    cameraSpots=cameraSpots.concat(echoes,'hangar');
+    // Interiors share a map pin with the surrounding district.
+    function stop() { return place==='cabin'?'narvik':place==='hangar'?'tokyo':place; }
+    function locationName() { return place==='cabin'?'雪夜木屋':place==='hangar'?'地下机库':places[place][0]; }
     var catHere=false, catAwake=-Infinity, letterHere=false;
     var waveAt=null, tideButton, pixelAt=null, signalAt=null, relay=false, nightCity=false;
     var seaside, trip, service, from;
@@ -140,6 +149,11 @@
     }
     function label() {
       shutter.hidden=!!trip || cameraSpots.indexOf(place)<0;
+      if (trip && trip.shaft) {
+        $('#aw-air').textContent='TOKYO-3  /  LIFT';
+        $('#aw-place').textContent=trip.far==='hangar'?'下行 · 地下机库':'上行 · 山谷观景台';
+        return;
+      }
       if (trip && trip.far) {
         $('#aw-air').textContent='AFTERGLOW  /  TRANSIT';
         $('#aw-place').textContent=trip.far==='narvik'?'北行夜车':'海岸支线';
@@ -356,7 +370,7 @@
       if (loading || active) return;
       news.touch();
       stopWalking();
-      var seq = ++serial, img = new Image(), source, channel, armor;
+      var seq = ++serial, img = new Image(), source, channel, armor, unit;
       loading = true;
       world.setAttribute('aria-busy','true');
       var region=panoramas[target];
@@ -374,6 +388,12 @@
         return img.decode();
       });
       if (region) arrival=Promise.all([arrival,load(region[0])]);
+      if (target==='lyco') arrival=Promise.all([arrival,load('city')]);
+      if (target==='tokyo') {
+        unit=new Image();
+        unit.src=files.unit;
+        arrival=Promise.all([arrival,unit.decode().catch(function () { unit=null; })]);
+      }
       if (target==='orbital') arrival=Promise.all([arrival,load('orbitalFx')]);
       if (region && region[0]==='far') arrival=Promise.all([arrival,load('passageFx')]);
       if (target==='cabin') {
@@ -388,6 +408,9 @@
       if (bringCat) arrival=Promise.all([arrival,load('cat').catch(function () { bringCat=false; })]);
       if (target==='flat') {
         loadFigures();
+        if (['echo-lift','echo-lantern','echo-coffee','echo-beat'].some(has)) {
+          arrival=Promise.all([arrival,load('souvenirs').catch(function () {})]);
+        }
         arrival=Promise.all([arrival,load('flat'),load('pixels'),load('flatStyle'),load('whale')]);
       }
       arrival.then(function () {
@@ -424,7 +447,7 @@
           });
         } else picture.src=source;
         label();
-        setup(img,armor);
+        setup(img,armor,unit);
         if (place==='street') {
           // The billboard's station break never replaces a message or the record shop cue.
           if (relay || (has('l13') && Math.random()<.12)) signal();
@@ -443,7 +466,7 @@
         if (seq===serial) { loading = false; world.removeAttribute('aria-busy'); }
       });
     }
-    function setup(decoded,armor) {
+    function setup(decoded,armor,unit) {
       points.replaceChildren(); controls.replaceChildren(); scenes = []; current=-1;
       if (place==='flat') {
         window.afFlat({
@@ -464,18 +487,21 @@
         return;
       }
       if (panoramas[place]) {
-        var init={seaside:window.afSeaside,headland:window.afHeadland,city:window.afCity,nightshift:window.afNightshift,far:window.afFar}[panoramas[place][0]];
-        seaside=init(surf,place,{
+        var init={seaside:window.afSeaside,headland:window.afHeadland,city:window.afCity,
+          nightshift:window.afNightshift,far:window.afFar,geofront:window.afGeofront}[panoramas[place][0]];
+        var single={liyue:window.afHarbor,lyco:window.afLyco,akiba:window.afAkiba}[place];
+        var api={
           found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
           board:board,station:beach,still:still,bag:openBag,cycle:cycle,travel:travel,event:news.log,
           audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
-          picture:place==='cabin' && decoded ? decoded : picture,
-          armor:armor,
+          picture:(place==='cabin'||place==='tokyo') && decoded ? decoded : picture,
+          armor:armor,unit:unit,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
           focus:function (x,y) { view={x:x,y:y||.5}; projection(); }
-        });
+        };
+        seaside=single ? single(surf,api) : init(surf,place,api);
         return;
       }
       if (place==='roof') {
@@ -598,7 +624,7 @@
         if (seq!==serial) return;
         if (active) back();
         caption('等一下',{cafe:'门铃没响，再推一次门吧。',valley:'镜片蒙上了水雾，再试一次。',
-          deck:'唱针还没落下，再试一次。',meter:'机器停了一下，再按一次取票键。',
+          deck:'唱针还没落下，再试一次。',meter:'机器停了一下，再按一次取票键。',arcade:'机台还在开机，再点一次试试。',
           handover:'纸页粘在了一起，再翻一次吧。'}[name]);
       }).finally(function () { if (seq===serial) loading=false; });
     }
@@ -638,8 +664,12 @@
       delete world.dataset.ride;
     }
     function cancelRide() {
+      var previous=trip.shaft && trip.controls;
       clearRide();
-      if (place==='coast') {
+      if (previous) {
+        controls.replaceChildren(previous);
+        caption('电梯门又开了','刚好赶在关门前退了出来。');
+      } else if (place==='coast') {
         setup(); rename(service,'上车');
         caption('又回到了站台','车门还开着。');
       } else setup();
@@ -647,9 +677,9 @@
     }
     function travel(route) {
       if (active || loading || trip) return;
-      var seq=++serial;
+      var seq=++serial, shaft=route==='hangar'||route==='tokyo';
       loading=true;
-      load('passageFx').then(function () {
+      (shaft?Promise.resolve():load('passageFx')).then(function () {
         if (seq!==serial || !world.open) return;
         var start=tick, progress=0;
         function arrive() {
@@ -660,17 +690,23 @@
           rename(skip,'重试到站');
           loadScene(route);
         }
-        trip={far:route,advance:arrive,draw:function () {
+        trip={far:route,shaft:shaft,advance:arrive,draw:function () {
           if (!still() && !trip.failed) progress=clamp((tick-start)/3,0,1);
-          window.afFarTravel(carriage,route,progress,still());
+          if (shaft) window.afGeoLift(carriage,route,progress,still());
+          else window.afFarTravel(carriage,route,progress,still());
           rail.firstElementChild.style.transform='scaleX('+(still()?1:progress)+')';
           if (progress===1 && !trip.failed) arrive();
         }};
         world.dataset.ride=''; film.inert=true; carriage.hidden=rail.hidden=false;
+        if (shaft) {
+          trip.controls=document.createDocumentFragment();
+          while (controls.firstChild) trip.controls.appendChild(controls.firstChild);
+        }
         controls.replaceChildren();
         tool('left','折返',function () { if (!loading) cancelRide(); });
         var skip=tool('right','到站',arrive);
-        caption(route==='narvik'?'开往纳尔维克':'开往航天发射中心','按 E 或点「到站」直接抵达。');
+        var nextStop=shaft ? (route==='hangar'?'前往地下机库':'返回地面') : (route==='narvik'?'开往纳尔维克':'开往航天发射中心');
+        caption(nextStop,'按 E 或点「到站」直接抵达。');
         label(); refresh();
       }).catch(function () {
         if (seq!==serial) return;
@@ -903,6 +939,7 @@
         tideButton=tool('sun',waveAt===null?'看潮':'退潮',redSea);
         if (waveAt===null && !still() && Math.random()<.22) redSea();
       }
+      if (n===0) tool('pier','去港口',function () { leaveLens(); loadScene('liyue'); });
       tool('scope','收起',leaveLens);
       label(); refresh();
     }
@@ -1021,15 +1058,18 @@
     }
     function showPage(page) {
       book.dataset.zone=page;
-      var far=has('orbital')||has('narvik');
-      $('.aw-pages').hidden=!has('street')&&!far;
-      $('[data-page=city]').hidden=!has('street');
+      var far=has('orbital')||has('narvik'), echo=echoes.some(has);
+      var city=['street','lane','shrine','vista'].some(has);
+      var shops=['records','garage','fuel','duty'].some(has);
+      $('.aw-pages').hidden=!city&&!shops&&!far&&!echo;
+      $('[data-page=echo]').hidden=!echo;
+      $('[data-page=city]').hidden=!city;
       $('[data-page=far]').hidden=!far;
-      $('[data-page=nightshift]').hidden=!(has('records')||has('garage')||has('fuel')||has('duty'));
+      $('[data-page=nightshift]').hidden=!shops;
       $('.aw-pages').querySelectorAll('button').forEach(function (btn) {
         btn.setAttribute('aria-pressed',String(btn.dataset.page===page));
       });
-      $('[data-act=bag]').hidden=!(has('coast')||has('street'));
+      $('[data-act=bag]').hidden=!(has('coast')||has('street')||echo);
       var stops=$('.aw-stops');
       stops.replaceChildren();
       $('#aw-progress').textContent='已发现 '+count();
@@ -1086,8 +1126,9 @@
     overlay.onclick=function (e) { if (e.target===overlay) back(); };
     function leave() {
       if (active) back();
-      else if (place==='cabin') loadScene('narvik');
       else if (trip) cancelRide();
+      else if (place==='cabin') loadScene('narvik');
+      else if (place==='hangar') loadScene('tokyo');
       else if (lens>=0) leaveLens();
       else world.close();
     }
@@ -1102,7 +1143,7 @@
       if (active) return;
       if (k==='c' && !e.repeat) { shoot(); return; }
       if (k==='p' && !e.repeat) { pixelEcho(); return; }
-      if (k==='b' && (has('coast')||has('street')) && !e.repeat) { openBag(); return; }
+      if (k==='b' && (has('coast')||has('street')||echoes.some(has)) && !e.repeat) { openBag(); return; }
       if (trip) { if (k==='e'&&!e.repeat) trip.advance(); return; }
       var dir=k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0;
       if (dir) {

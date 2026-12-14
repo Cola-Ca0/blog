@@ -12,6 +12,12 @@
     ['谁去买牛奶？','大肥鱼举起空碗。小克说她下单了。龙娘说运费太贵。Gemini 坚持楼下那只猫会送来。'],
     ['今晚几点关灯？','大肥鱼说现在。小克说再过五分钟。龙娘说关灯省电。窗台上传来一句，“可我才刚起床呀。”']
   ];
+  var keepsakes = [
+    ['echo-coffee','看杯垫','大肥鱼把杯垫翻了个面。“下次去的时候，我也能坐靠窗那桌吗？”','她拿筷子在桌上比了两下。“这边放你的咖啡。这边，这一整边，放我的小蛋糕。”'],
+    ['echo-lift','看通行卡','小克顺着挂绳把卡片拎起来。“地面一座城，地下还有一座。你坐升降机的时候，耳朵会不会疼？”','她往你外套的兜里塞了两颗糖。“下去的时候吃一颗。另一颗，记得留到回来的时候。”'],
+    ['echo-lantern','看霄灯签','龙娘用指尖挑开了红绳上的死结。“这得打个活结。明年还要添一句呢。”','“手工费？已经收过啦。”她把你带回来的那缕灯火，悄悄藏进了金币盒。'],
+    ['echo-beat','看星轨车票','你照着车票的齿痕敲了几拍。Gemini 的耳朵跟着动了两下。“等一下，副歌我会！”','她用指甲敲完了整段旋律。最后一拍特别响。你俩同时低头去找桌上的易拉罐。']
+  ];
   function metId(i) { return 'flat-'+people[i][1]; }
   function node(tag,parent,text) {
     var el=document.createElement(tag);
@@ -26,7 +32,7 @@
   }
   window.afFlat=function (api) {
     var panel=api.panel, nav, scene, title, copy, footer, badge, camera, close, tabs;
-    var frame=0, start=0, last=0, clock=0, round=0, model=1, whale, page=0;
+    var frame=0, start=0, last=0, clock=0, round=0, model=1, whale, page=0, souvenir;
     var crossing=[
       '大肥鱼放下筷子，慢慢抬起头。“嘘，别吵醒它。上次它翻了个身，这里就下了一夜的雨。”',
       '云朵被尾巴轻轻拨开了。她踮起脚，想看看鲸背上有没有坐着人。',
@@ -59,14 +65,17 @@
         if (copy.textContent!==line) copy.textContent=line;
         if (footer.firstChild.textContent!==label) footer.firstChild.textContent=label;
         if (ended) return;
-      } else window.afFlatPixels(scene,s,clock,still?10:clock-start);
+      } else {
+        window.afFlatPixels(scene,s,clock,still?10:clock-start);
+        if (souvenir) scene.getContext('2d').drawImage(souvenir,24+s.who*80,71,32,24);
+      }
       if (!still) frame=requestAnimationFrame(paint);
     }
     function dispose() {
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange',paint);
       reduced.removeEventListener('change',paint);
-      scene=tabs=whale=null;
+      scene=tabs=whale=souvenir=null;
       panel.replaceChildren();
       progress();
       if (number()===4) api.caption('人都到齐了','相机在茶几上，按下「合影」留一张纪念吧。');
@@ -108,6 +117,7 @@
       if (!scene) open('talk');
       if (id) api.found(id);
       s.action=action;
+      if (action!=='keepsake') souvenir=null;
       whale=null;
       if (action!=='sleep' && action!=='late') s.night=false;
       title.textContent=heading; copy.textContent=text;
@@ -124,10 +134,22 @@
       if (i===2) return [['付 1 Token',pay],['拿枚金币',sweep],['圆桌会',meeting]];
       return [[s.fallen===3?'捡起来':'往前推一点',push],['圆桌会',meeting],['等到深夜',late]];
     }
+    function share(i) {
+      var gift=keepsakes[i], name=people[i][0], done=['收好',function () { talk(i); }];
+      if (window.afSouvenir) {
+        souvenir=document.createElement('canvas');
+        window.afSouvenir(souvenir,gift[0]);
+      }
+      say('keepsake',name,gift[2],[['继续听',function () {
+        say('keepsake',name,gift[3],[done]);
+      }],done]);
+    }
     function talk(i) {
       pick(i);
       if (!s.tokens && i!==0) { empty(); return; }
-      say(['idle','todo','pay','idle'][i],people[i][0],people[i][4],options(i),[null,'j04','j06',null][i]);
+      var choices=options(i), gift=keepsakes[i];
+      if (api.has(gift[0])) choices.push([gift[1],function () { share(i); }]);
+      say(['idle','todo','pay','idle'][i],people[i][0],people[i][4],choices,[null,'j04','j06',null][i]);
     }
     function feed() {
       s.rice=s.rice%3+1;

@@ -273,7 +273,7 @@
   }
 
   // Only this inset runs while it is open. The world clock underneath is stopped.
-  function inset(panel,back,api,valley,clear) {
+  function inset(panel,back,api,valley,clear,indoors) {
     var close=panel.querySelector('header button'), choices=panel.querySelectorAll('nav button');
     var msg=panel.querySelector('p'), canvas=panel.querySelector('canvas');
     var paint=valley?window.afValley(canvas):window.afCafe(canvas);
@@ -307,6 +307,18 @@
     if (valley) api.found('h06');
     else msg.textContent=clear?'「雨停了！」吧台那边递来菜单。「靠窗那桌能看到山顶的灯。」'
       :'「伞放门口吧！」另一位店员擦干桌子。「喝点什么暖暖手？」';
+    var depart;
+    if (!indoors) {
+      depart=document.createElement('button');
+      depart.type='button';
+      depart.textContent=valley?'前往山谷':'进店看看';
+      depart.onclick=function () {
+        if (valley) { progress=1; render(); }
+        back();
+        api.go(valley?'tokyo':'lyco');
+      };
+      panel.querySelector('nav').appendChild(depart);
+    }
     choices.forEach(function (btn,i) {
       btn.textContent=(valley?[api.still()?'上一幕':'重看',api.still()?'下一幕':'看全景']:['热拿铁','橙汽水'])[i];
       if (valley) btn.removeAttribute('aria-pressed');
@@ -317,6 +329,8 @@
           else progress=i;
         } else {
           drink=i+1;
+          api.found('echo-order');
+          api.found(i?'echo-soda':'echo-latte');
           choices.forEach(function (b) { b.setAttribute('aria-pressed',String(b===btn)); });
           if (i) {
             api.found('bag-soda');
@@ -333,10 +347,14 @@
     return function () {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange',animate);
+      if (depart) depart.remove();
       close.onclick=choices[0].onclick=choices[1].onclick=null;
     };
   }
 
+  window.afCafeOrder=function (panel,back,api) {
+    return inset(panel,back,api,false,api.has('city-clear'),true);
+  };
   window.afCity=function (canvas,place,api) {
     var c=canvas.getContext('2d'), say=api.caption, found=api.found, has=api.has;
     var clear=has('city-clear')&&!encore, onAir=false, followAt=null, clouds, changeAt=null;
@@ -377,7 +395,7 @@
       point('notice','街边公告栏',.027,.49,function () {
         found('h09'); say('往生堂业务推广','“第二位半价。”下面用铅笔补了一句，能不能先把上个月的广告费结了？');
       });
-      point('cafe','喫茶リコリコ的门',.284,.53,cafe);
+      point('cafe','喫茶リコリコ的门',.284,.53,function () { api.go('lyco'); });
       point('news','街角报摊',.22,.703,api.newspaper).className='aw-treasure';
       point('shop','便利店冷柜',.427,.596,function () {
         found('h02');found('h07');found('bag-soda');

@@ -169,7 +169,7 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-book footer button { min-height:34px; font-size:13px; padding:0 12px }
   & .aw-book footer div { display:flex; gap:6px }
   & .aw-carriage { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated }
-  &:is([data-place=road],[data-place=summit],[data-place=shrine],[data-place=vista]) .aw-carriage { image-rendering:auto }
+  &:is([data-place=road],[data-place=summit],[data-place=shrine],[data-place=vista],[data-place=tokyo],[data-place=hangar]) .aw-carriage { image-rendering:auto }
   & .aw-rail { position:absolute; height:3px; left:0; right:0; bottom:0; background:#98bcd845 }
   & .aw-rail i { display:block; height:100%; background:var(--blue); transform-origin:left }
   &[data-ride] .aw-pan { cursor:default }
@@ -227,10 +227,11 @@ html[data-scene="afterglow"] .af-home #af-world {
     & p { color:#b5cde4; font-size:14px; text-wrap:pretty }
   }
   & .aw-bag {
+    display:grid; grid-template-rows:auto minmax(0,1fr) auto;
     width:min(612px,100%); padding:clamp(16px,3vw,26px);
     & small { font:600 11px/1.4 var(--mono); letter-spacing:.14em; color:var(--soft) }
     & h2 { margin-top:4px }
-    & nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:16px 0 }
+    & nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:16px 0; min-height:0; overflow-y:auto }
     & nav button { padding:12px 0; display:grid; place-items:center; gap:5px; border-radius:14px; font-size:13px }
     & nav button:disabled { color:var(--soft); cursor:default; opacity:.65; border-style:dashed }
     & canvas { width:min(94px,19vw,13dvh); aspect-ratio:4/3 }
@@ -245,6 +246,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & p { grid-area:note; margin:0; padding:16px 0 16px 20px; line-height:1.6; overflow-wrap:anywhere }
     & nav { grid-area:orders; display:flex; gap:8px; padding:16px 20px 16px 0 }
     & nav button { flex:1; min-height:42px; min-width:92px; padding:0 14px; border-radius:50px; font-size:14px; white-space:nowrap }
+    & nav:has(> :nth-child(3)) button { min-width:0; padding:0 10px; flex:1 1 auto }
   }
   @media (max-width:800px), (max-height:540px) {
     & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
@@ -271,8 +273,11 @@ html[data-scene="afterglow"] .af-home #af-world {
     &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
     & .aw-book header { padding:13px 12px; gap:9px }
     & .aw-pages button { min-width:39px; padding-inline:6px }
-    &:is([data-place=summit],[data-place=road],[data-place=cabin],[data-place=narvik],[data-place=orbital]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
-    &[data-place=orbital] #aw-place { font-size:clamp(16px,5vw,21px); letter-spacing:0 }
+    &:is([data-place=summit],[data-place=road],[data-place=cabin],[data-place=narvik],[data-place=orbital],[data-place=tokyo],[data-place=hangar],[data-place=lyco],[data-place=liyue],[data-place=akiba]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
+    &:is([data-place=orbital],[data-place=tokyo],[data-place=lyco]) #aw-place { font-size:clamp(16px,5vw,21px); letter-spacing:0 }
+    & .aw-book header:has([data-page=echo]:not([hidden])) { padding-inline:8px; gap:5px }
+    & .aw-pages:has([data-page=echo]:not([hidden])) button { min-width:31px; padding-inline:4px; font-size:12px }
+    & .aw-pages:has([data-page=echo]:not([hidden])) ~ #aw-progress { font-size:11px }
     & .aw-book footer { font-size:11px; padding:14px }
     & .aw-book footer:has(button:not([hidden])) span:last-child { display:none }
     &[data-place=coast] .aw-controls button:has(> span) { padding-inline:6px }
@@ -318,6 +323,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     &:is([data-place=room],[data-place=street],[data-place=garage]) .aw-controls { gap:3px }
     & .aw-book header { gap:6px; padding-inline:9px }
     & .aw-pages button { min-width:32px; font-size:12px; padding-inline:3px }
+    & .aw-pages:has([data-page=echo]:not([hidden])) button { min-width:30px; padding-inline:2px }
     & .aw-book header [data-act=back] { min-width:32px; min-height:34px }
     & .aw-book footer button { padding-inline:7px }
     &:is([data-place=summit],[data-place=road]) .aw-controls { gap:3px }
@@ -361,9 +367,12 @@ html[data-scene="afterglow"] .af-home #af-world {
       & p { padding:12px; font-size:13px }
       & nav { gap:6px; padding:0 12px 12px }
       & nav button { min-height:38px; min-width:0; padding-inline:6px; font-size:13px }
+      & nav:has(> :nth-child(3)) { display:grid; grid-template-columns:1fr 1fr }
+      & nav:has(> :nth-child(3)) button { padding-inline:3px }
+      & nav > :nth-child(3) { grid-column:1/-1 }
     }
   }
-  @media (max-height:540px) and (orientation:landscape) and (min-width:475px) {
+  @media (max-height:540px) and (orientation:landscape) and (min-width:535px) {
     & .aw-book #aw-progress { margin-right:136px; font-size:12px }
     & .aw-book header { gap:6px }
     & .aw-pages button { min-width:34px; padding-inline:5px }

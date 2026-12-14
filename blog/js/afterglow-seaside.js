@@ -18,7 +18,11 @@
     ['patch','夜班徽章','藏蓝布章上绣着一颗金星。天亮以前，总有人替这座城醒着。'],
     ['vinyl','薄荷绿唱片','唱片店压的纪念单曲。透过唱片看街边的灯，整个雨夜都成了薄荷色。'],
     ['north','北行旧车票','糸守观景台的红围巾里夹着一张旧车票。终点是纳尔维克，背面画着一道绿色的极光。'],
-    ['orbit','发射纪念邮票','航天发射中心寄来的纪念邮票。邮戳压住了椰树梢，那道白色的尾迹却一直伸出了齿孔。']
+    ['orbit','发射纪念邮票','航天发射中心寄来的纪念邮票。邮戳压住了椰树梢，那道白色的尾迹却一直伸出了齿孔。'],
+    ['echo-lift','升降机通行卡','第三新东京市的地下升降机通行卡。小克大概会喜欢卡面上那座倒过来的城市。'],
+    ['echo-lantern','手写霄灯签','璃月港的风掀起了纸角。朱砂印旁，墨迹还没干透。龙娘认得这种绳结。'],
+    ['echo-coffee','留言杯垫','喫茶リコリコ的纸杯垫，边上留着一道浅浅的咖啡圈。拿给大肥鱼看看，她一定会注意到角落里的小字。'],
+    ['echo-beat','星轨车票','秋叶原的街机吐出一张小票。捏住齿边，还能想起刚才的节拍。回家敲给 Gemini 听吧。']
   ];
   function el(parent,tag,text) {
     var node=document.createElement(tag);
@@ -27,7 +31,10 @@
     return node;
   }
   window.afBag=function (panel,has,close) {
-    var head=el(panel,'header'), titles=el(head,'div'), seen=items.filter(function (entry) { return has('bag-'+entry[0]); });
+    function collected(entry) {
+      return has(entry[0].indexOf('echo-')===0 ? entry[0] : 'bag-'+entry[0]);
+    }
+    var head=el(panel,'header'), titles=el(head,'div'), seen=items.filter(collected);
     el(titles,'small','AFTERGLOW   /   '+seen.length+' OF '+items.length);
     el(titles,'h2','旅行背包');
     var back=el(head,'button','×');
@@ -37,7 +44,7 @@
     note.setAttribute('role','status');
     var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','汐见站的末班车会留下一张票。雨夜街角的售货机里也藏着东西。');
     items.forEach(function (entry) {
-      var can=has('bag-'+entry[0]), btn=el(grid,'button'), icon=el(btn,'canvas');
+      var can=collected(entry), btn=el(grid,'button'), icon=el(btn,'canvas');
       btn.type='button'; btn.disabled=!can; icon.setAttribute('aria-hidden','true');
       icon.width=64; icon.height=48;
       el(btn,'span',can?entry[1]:'未发现');

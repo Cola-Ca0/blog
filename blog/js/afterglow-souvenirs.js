@@ -610,9 +610,111 @@
     for (i=0;i<2;i++) l(post,[4,23+i*3,9,22+i*3,15,23+i*3,23,22+i*3]);
   }
 
+  function liftCard(d) {
+    var b=d.box,l=d.line,p=d.poly;
+    var aqua='#59cfdb', ice='#cef1f4', slate='#374b6a', steel='#7b98ad', amber='#ffa248';
+    // 挂绳绕过金属扣。卡面上的城市与倒悬的地下街在湖面交会。
+    p(ink,[17,3,23,3,33,12,27,15]);
+    p(amber,[19,4,23,4,31,12,28,13]);
+    p(ink,[31,11,39,2,46,2,36,15]);
+    p('#e35d33',[33,11,40,3,44,3,35,14]);
+    l('#ffe276',[35,11,41,4]);
+    b(ink,8,11,48,33); b(ink,6,13,52,29);
+    b(steel,8,12,48,31); b(ice,7,13,50,28); b(slate,9,15,46,24);
+    b('#205075',10,16,31,22); b(aqua,10,28,31,1);
+    for (var i=0;i<7;i++) {
+      var x=11+4*i,h=3+i*3%8;
+      b(aqua,x,28-h,3,h); b(ice,x,28-h,1,h); b('#398098',x,29,3,h-1);
+      b(ink,x+1,30,1,h-2);
+    }
+    l(light,[20,21,20,17]); b(amber,19,17,3,1);
+    b(ink,42,15,13,24); b(amber,44,17,9,1);
+    for (i=0;i<2;i++) {
+      var y=20+i*6;
+      p(i?ice:aqua,[44,y,48,y+3,52,y,52,y+2,48,y+5,44,y+2]);
+    }
+    [44,47,48,50,52].forEach(function (x) { b(steel,x,33,1,4); });
+    b(ink,25,11,14,5); b(steel,27,10,10,5); b(ice,28,10,8,1);
+    b(ink,29,12,6,2); b(amber,30,12,4,1);
+    l(glint,[7,25,7,14,9,12,21,12]); d.star(54,12,ice);
+  }
+
+  function lanternTag(d) {
+    var p=d.poly,l=d.line,b=d.box,o=d.oval;
+    var red='#ce4551', wine='#932d44', gold='#ffb444', paper='#ffe5a6', ochre='#b76836';
+    // 红绳、纸签、印泥和一盏浮起的霄灯。
+    l(wine,[31,14,23,10,20,6,22,3,26,4,31,13,38,3,42,3,44,7,40,10,31,14]);
+    l(red,[31,13,23,9,21,6,23,4,26,5,31,13,38,4,42,4,43,7,39,10,31,13]);
+    p(ink,[17,17,22,11,40,9,46,14,49,41,20,45]);
+    p(ochre,[18,17,23,12,40,10,45,14,48,40,21,44]);
+    p(paper,[18,17,23,12,40,10,44,14,47,38,21,42]);
+    l(light,[20,36,18,17,23,12,39,10]);
+    l(ochre,[23,39,21,18,24,15,40,13,42,15,45,36,23,39]);
+    o(wine,31,14,3,2); o(gold,31,14,2,1); b(ink,30,13,3,1);
+    l(red,[32,14,34,9,44,11,50,17,53,25]);
+    o(wine,53,24,2,2); o(gold,53,23,1,1);
+    p(wine,[52,26,54,26,59,34,53,34]); l(red,[53,26,55,33]); b(gold,53,27,3,1);
+    p(red,[24,21,25,19,33,18,35,20,34,28,27,29]);
+    p(gold,[25,21,33,20,33,27,27,28]); b(light,28,22,3,5);
+    l(ochre,[26,30,33,29]); b(gold,30,31,1,3);
+    l(wine,[37,18,40,18,38,21,40,20,37,24,41,23]);
+    l(wine,[38,26,40,26,39,29,41,28]);
+    b(red,38,31,5,4); l(paper,[39,32,40,32,40,33,41,33]);
+    d.star(12,23,gold); d.star(16,35,paper); d.star(46,5,gold);
+  }
+
+  function coaster(d) {
+    var b=d.box,l=d.line,p=d.poly,o=d.oval;
+    var cork='#99543c', cream='#ffdda7', rose='#c84e55', coffee='#77414a', mint='#64bfab';
+    o(ink,31,25,21,20); o(cork,31,25,20,19);
+    o(rose,31,23,20,19); o(cream,31,23,18,17);
+    o('#db9a6a',30,23,15,14); o(light,30,23,14,13);
+    l(cream,[33,9,38,12,42,16]); l(glint,[13,21,14,16,18,11,23,8]);
+    // 杯垫中央的拉花，背后露出留言的一角。
+    o(coffee,39,21,4,4); o(light,40,21,2,2);
+    p(coffee,[20,19,37,19,36,26,33,29,25,29,22,26]);
+    p(rose,[21,19,36,19,35,26,32,28,26,28,23,26]);
+    o(cream,28,19,8,3); o(coffee,28,19,7,2);
+    l(light,[25,18,27,18,28,19,29,18,31,18,28,20,25,18]);
+    l(cream,[23,22,24,25,26,26]); b(coffee,20,30,17,1); b(rose,24,31,9,1);
+    l(cork,[26,14,25,13,27,11]); l(cork,[31,14,30,12,31,11]);
+    p(ink,[33,29,54,25,57,39,36,43]);
+    p(cream,[34,30,53,26,56,38,37,42]);
+    p(light,[34,30,53,26,55,36,37,40]);
+    l(coffee,[37,34,40,31,39,34,43,31,42,33,46,31]);
+    l(cork,[39,37,48,35]); l(rose,[48,31,49,30,50,31,51,29,52,30,51,33,48,31]);
+    p(mint,[35,30,31,26,35,26,38,29]); b(rose,36,27,3,3);
+    d.star(12,11,cream); d.star(52,16,mint);
+  }
+
+  function starTicket(d) {
+    var b=d.box,l=d.line,p=d.poly,o=d.oval;
+    var magenta='#eb5ca6',lavender='#a6a2fd',aqua='#67f6ed',night='#392561',gold='#ffcf53';
+    b(ink,5,9,54,31); b(magenta,6,10,52,28); b(night,8,12,48,24);
+    for (var i=0;i<2;i++) {
+      var x=i?58:5;
+      for (var y=12;y<=36;y+=4) b(null,i?57:5,y,2,2);
+      o(null,x,24,4,3);
+    }
+    l(aqua,[9,18,9,13,39,13]); l(lavender,[10,30,10,34,40,34]);
+    for (i=0;i<6;i++) b(lavender,43,13+4*i,1,2);
+    b(aqua,46,14,8,2); b(magenta,46,17,5,1);
+    [20,23,24,26,28,29,32].forEach(function (y) { b(lavender,46,y,7,1); });
+    // 车窗跟着节拍一格格亮起，星轨从车头掠过。
+    p(lavender,[12,23,29,23,36,28,34,29,12,29]);
+    b(aqua,12,23,18,1); l(light,[27,23,30,23,35,27]);
+    b(ink,12,25,18,2); b(magenta,12,28,21,1);
+    for (i=13;i<28;i+=4) b(aqua,i,25,3,2);
+    l(lavender,[12,31,34,31,38,28,40,24]); b(light,31,30,4,1);
+    p(gold,[33,14,34,18,38,19,34,20,33,24,32,20,28,19,32,18]);
+    d.star(33,19,light); d.star(17,18,aqua); d.star(51,9,glint);
+    l(magenta,[21,21,27,19]); b(lavender,24,16,2,1);
+  }
+
   var icons={ ticket:ticket, shell:shell, fish:fish, crab:crab, key:key, letter:letter,
     signal:signal, bottle:bottle, star:star, soda:soda, bell:bell, pass:pass,
-    slip:slip, patch:patch, vinyl:vinyl, north:north, orbit:orbit };
+    slip:slip, patch:patch, vinyl:vinyl, north:north, orbit:orbit,
+    'echo-lift':liftCard, 'echo-lantern':lanternTag, 'echo-coffee':coaster, 'echo-beat':starTicket };
   window.afSouvenir=function (canvas,id) {
     canvas.width=64;
     canvas.height=48;

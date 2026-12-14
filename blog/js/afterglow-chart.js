@@ -42,14 +42,14 @@
     c.restore();
   }
   function sea(c,w,h,small,portrait,zone) {
-    var city=zone!=='coast', night=zone==='nightshift', far=zone==='far';
+    var city=zone!=='coast', night=zone==='nightshift', far=zone==='far', echo=zone==='echo';
     var g = c.createLinearGradient(0,0,w*.55,h);
     g.addColorStop(0,night?'#132538':city?'#201938':'#17142f');
     g.addColorStop(.53,night?'#131e3b':city?'#1a2447':'#18284b');
     g.addColorStop(1,'#0c1733');
     c.fillStyle = g; c.fillRect(0,0,w,h);
-    glow(c,w*.21,h*.77,w*.57,far?'#ac525646':night?'#247c7c56':city?'#61376754':'#10597468');
-    glow(c,w*.72,h*.20,w*.45,far?'#22949955':night?'#80516d4f':city?'#3a668763':'#573c965a');
+    glow(c,w*.21,h*.77,w*.57,echo?'#a550774a':far?'#ac525646':night?'#247c7c56':city?'#61376754':'#10597468');
+    glow(c,w*.72,h*.20,w*.45,echo?'#367ab772':far?'#22949955':night?'#80516d4f':city?'#3a668763':'#573c965a');
     var step = small ? 39 : 57;
     c.fillStyle = '#879bec19';
     for (var i=step/2; i<w; i+=step) c.fillRect(i,0,.7,h);
@@ -140,7 +140,8 @@
       pier:'#296587',tide:'#258fa9',road:'#347e93',beacon:'#286582',summit:'#294872',
       street:'#434478',lane:'#7b5d79',shrine:'#667790',vista:'#293369',
       records:'#45527a',garage:'#414766',fuel:'#485071',duty:'#494871',
-      orbital:'#327a83',narvik:'#285784'}[id];
+      orbital:'#327a83',narvik:'#285784',
+      tokyo:'#355686',liyue:'#1e7580',lyco:'#805a65',akiba:'#3d437c'}[id];
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
       var face=i<0 ? '#4b496e' : '#242249';
@@ -154,7 +155,7 @@
         box(i,top+h+6,2,1,'#e6ad8580');
       }
     }
-    if (pier || tide || road || beacon) {
+    if (pier || tide || road || beacon || id==='tokyo' || id==='liyue') {
       // 海水切面和浪花。近岸水域共用波纹，在水面上单独布置地标。
       for (i=0;i<35;i++) {
         var waveX=(i*17)%61-31, waterline=Math.abs(waveX)/3;
@@ -921,6 +922,158 @@
       }
       tree(-26,9,26); tree(-20,11,10); lamp(24,-2);
       for (i=0;i<3;i++) box(-6+i*2,13+i*2,10-i*2,1,i%2?'#ffb36f':'#b97871');
+    } else if (id==='tokyo') {
+      // 夕照从箱形大楼之间漏下来。山脚的列车栈桥和左下角的松林围住湖面。
+      glow(c,-12,-27,31,'#ff8147ba');
+      disc(-12,-27,12,'#ff9167'); disc(-12,-29,10,'#ffce88');
+      for (i=0;i<3;i++) box(-30+i*3,-28+i*4,23-i,1,'#ffb18b');
+      for (i=-32;i<=32;i++) {
+        var hill=-9-Math.round(Math.max(0,17-Math.abs(i+24)*1.38,19-Math.abs(i-21)*1.3))+Math.round(Math.sin(i*.92));
+        var bankY=2+Math.round(Math.abs(i)*.12);
+        box(i,hill,1,bankY-hill,i<0?'#53426b':'#424569');
+        box(i,hill,1,2,i<0?'#c67d91':'#8d6794');
+        box(i,hill+6,1,bankY-hill-5,i<0?'#343454':'#283b57');
+        box(i,bankY,1,2,'#191e3b');
+      }
+      [[-19,21,7],[-9,28,5],[11,33,9],[21,19,6],[-15,14,9],[-3,38,11],[10,17,6]].forEach(function (tower) {
+        var x=tower[0], y=-tower[1], w=tower[2];
+        box(x,y,w,3-y,dark); box(x+1,y+1,w-3,1-y,'#4e6089');
+        box(x,y,2,1-y,'#e79977'); box(x+1,y+1,w-2,2,'#a0b5c0');
+        box(x+w-3,y,2,2-y,'#242f4b'); box(x+1,y-3,1,3,'#b07688');
+        box(x+1,y-3,1,1,'#ff6951');
+        for (var floor=y+5;floor<1;floor+=4) {
+          box(x+2,floor,w-4,2,'#22304d');
+          box(x+2,floor,2,1,(floor+x)%3?'#88d5e2':'#fed79b');
+        }
+      });
+      box(2,-44,1,8,'#958394'); box(2,-44,1,2,'#ff8d67'); glow(c,2,-43,5,'#ff6a4ad1');
+      for (i=-20;i<23;i+=8) box(i,0,2,6,'#27203d');
+      box(-24,0,49,2,dark); box(-24,0,49,1,'#efa18c');
+      box(-13,-4,24,4,'#e6b9a8'); box(-13,-1,24,1,'#cb625d');
+      for (i=0;i<6;i++) box(-12+4*i,-3,3,2,i%3?'#3e5564':'#ffe792');
+      tree(-30,7,17); tree(-25,8,12); tree(28,8,15); tree(23,9,10);
+      for (i=0;i<5;i++) {
+        box(i%2-6,6+i*2,9-i,1,i%2?'#ffc689':'#de8279');
+        box(9+i%2,7+i,5-i,1,'#78a5d6');
+      }
+    } else if (id==='liyue') {
+      // 灯市的重檐、沿水而建的回廊和一艘驶进港口的帆船。
+      var jade='#236774', tile='#174254', gold='#ffbd63';
+      disc(18,-31,8,'#ffdea2'); glow(c,18,-31,23,'#ffae6773');
+      for (i=0;i<12;i++) {
+        box(-31+i,-18-Math.min(11,i*2)+i%3,1,24+Math.min(11,i*2)-i%3,i%4?'#366b83':'#5a8a9f');
+        box(16+i,-14-Math.min(10,(11-i)*2)+i%3,1,19+Math.min(10,(11-i)*2)-i%3,'#295974');
+      }
+      box(-30,2,59,3,'#5e3843'); box(-30,1,59,1,gold);
+      for (i=-27;i<28;i+=6) box(i,5,2,3,dark);
+      [[-17,1,10],[17,1,9],[0,2,15],[0,-10,11],[0,-21,8]].forEach(function (p) {
+        var mid=p[0], base=p[1], half=p[2];
+        box(mid-half+2,base-10,half*2-3,10,'#963f3e');
+        for (var j=mid-half+4;j<mid+half-2;j+=4) {
+          box(j,base-8,3,6,'#f07631'); box(j,base-7,2,4,cream);
+        }
+        box(mid-half+1,base-1,half*2-1,1,'#ff9552');
+        for (j=-half;j<=half;j++) {
+          var r=Math.abs(j)/half, eave=base-10-Math.floor(4*Math.pow(r,6));
+          var peak=eave-2-Math.round((1-r)*5);
+          box(mid+j,peak,1,eave-peak+1,j<0?jade:tile);
+          box(mid+j,peak,1,1,j%3?'#53a19a':'#a7ba98');
+          box(mid+j,eave,1,1,j%2?gold:'#fb9d57');
+        }
+        box(mid-half+1,base-10,2,3,'#ff823e'); box(mid+half-2,base-10,2,3,'#ff823e');
+      });
+      box(0,-43,1,6,gold); box(-1,-39,3,1,gold); box(0,-43,1,2,cream);
+      glow(c,-6,-4,19,'#fc7d325e'); glow(c,12,-4,14,'#ff78324c');
+      [[-30,-37],[-16,-24],[-11,-41],[29,-26],[12,-17]].forEach(function (p) {
+        box(p[0]-1,p[1],3,4,'#ff8a31'); box(p[0],p[1]+1,1,3,cream);
+        glow(c,p[0],p[1]+1,6,'#ff9a439a');
+      });
+      for (i=0;i<6;i++) box(-4+i%2,6+i*2,9-i,1,i%2?gold:'#fd934a');
+      box(-23,9,15,2,dark); box(-20,11,10,1,'#9c5748'); box(-16,-7,1,16,dark);
+      for (i=0;i<5;i++) {
+        box(-21,-4+i*2,5+i,2,i%2?'#d54d32':'#ff873e');
+        box(-22+i%2,-4+i*2,1,2,gold);
+      }
+      box(-16,-7,4,1,cream); box(-16,-6,2,1,gold);
+    } else if (id==='lyco') {
+      // 木格窗与深红门帘。门外的茶杯灯箱比店招高半层。
+      glow(c,-6,-9,32,'#f18c526d');
+      wall(-26,7,32,3,.24,'#a57772'); wall(5,14,23,3,-.33,'#69465d');
+      box(-24,-22,47,31,dark); box(-22,-20,43,27,'#8a474c');
+      wall(23,-22,6,31,-1/3,'#493144');
+      for (i=0;i<4;i++) {
+        var left=-21+i*10;
+        box(left,-14,9,18,'#503444'); box(left+1,-13,7,16,'#ec8040');
+        box(left+1,-12,7,10,'#ffdc8d'); box(left+4,-13,1,17,'#884336');
+        box(left+1,-7,7,1,'#864533'); box(left+1,0,7,1,'#a04839');
+      }
+      box(-23,4,44,1,'#ffae6e'); glow(c,-10,-6,16,'#ffb04d5e');
+      for (i=0;i<10;i++) {
+        wall(-27+i,-18-i,55-i,2,0,i%3?'#3f4053':'#655566');
+        box(-27+i,-18-i,2,2,'#a08480');
+      }
+      box(-17,-29,44,2,'#ac8a7e'); box(-27,-18,56,2,dark);
+      for (i=0;i<14;i++) box(-27+i*4,-18,2,1,'#95808a');
+      box(4,-16,16,25,dark); box(5,-10,14,17,'#7f4947'); box(7,-8,10,10,'#ffba69');
+      for (i=0;i<3;i++) {
+        box(5+i*5,-15,4,8,i===1?'#d9554f':'#b93c4b');
+        box(6+i*5,-13,2,2,'#ffd8a0');
+      }
+      box(11,-10,1,13,'#824048'); box(3,8,17,2,'#ca946e');
+      // 陶瓷杯与杯托，背后两缕蒸汽。
+      disc(-6,-28,14,'#612d40'); disc(-6,-28,13,'#ec9b5f'); disc(-6,-28,12,'#933447');
+      box(-14,-30,13,5,cream); box(-13,-25,11,2,cream); box(-12,-23,9,1,cream);
+      box(-1,-29,4,5,cream); box(-1,-28,3,3,'#92334a');
+      box(-13,-29,11,2,'#713c43'); box(-15,-21,16,1,'#ffc278');
+      box(-13,-25,2,1,'#f8b16f'); box(-12,-24,2,1,'#f8b16f');
+      for (i=0;i<6;i++) {
+        box(-10+Math.round(Math.sin(i)),-37+i,1,1,cream);
+        box(-5+Math.round(Math.sin(i)),-38+i,1,1,'#fac699');
+      }
+      lamp(23,-6);
+      box(-17,2,8,8,'#d59663'); box(-16,3,6,6,'#254953');
+      box(-15,4,4,1,cream); box(-15,6,3,1,'#97b3a8');
+      [-25,27].forEach(function (x) {
+        box(x-2,4,5,5,'#bd6160'); disc(x,2,4,'#254953');
+        disc(x-1,1,3,'#458372'); disc(x+2,1,2,'#78a57b');
+        box(x,0,2,2,'#ff957e'); box(x-3,2,2,2,'#f35659');
+      });
+    } else if (id==='akiba') {
+      // 电器街的楼群、像素街机灯箱和越过路口的黄色列车。
+      glow(c,-12,-23,26,'#b63b9f8c'); glow(c,20,-20,23,'#3d92ed8a');
+      [[-28,-29,11,'#6475b5'],[-17,-39,15,'#a53773'],[-1,-31,13,'#456391'],[11,-35,16,'#455597']].forEach(function (p) {
+        var x=p[0],y=p[1],w=p[2];
+        box(x+2,y-3,w-6,3,shade); box(x+w-2,y,w/3,4-y,dark);
+        box(x,y,w,6-y,p[3]); box(x,y,w,1,'#9ddbf7');
+        for (var j=y+3;j<0;j+=6) {
+          box(x+1,j,w-2,4,dark);
+          for (var k=2;k<w-2;k+=4) box(x+k,j+1,2,2,(x+j+k)%3?'#6bcde0':'#ffba74');
+        }
+      });
+      box(-19,-35,30,19,dark); box(-18,-34,28,17,'#fa79b0'); box(-17,-33,26,15,'#462765');
+      var sprite=['00100000100','00010001000','00111111100','01101110110','11111111111','10111111101','10100000101','00011011000'];
+      for (i=0;i<sprite.length;i++) {
+        for (var bit=0;bit<11;bit++) {
+          if (sprite[i][bit]==='1') box(-15+bit*2,-32+i*1.7,2,2,i<4?'#65ece6':'#a2d5fd');
+        }
+      }
+      glow(c,-5,-26,19,'#9271ed65');
+      box(17,-30,10,23,dark); box(18,-29,8,21,'#c62a65');
+      for (i=0;i<3;i++) {
+        box(20,-27+i*6,4,4,'#ffd37e'); box(21,-26+i*6,2,2,'#c62a65');
+      }
+      box(-27,-21,6,18,'#49c9c0'); box(-26,-19,4,13,'#27407e');
+      for (i=0;i<4;i++) box(-25,-18+i*3,2,2,'#a2ffeb');
+      wall(-29,-1,58,4,.14,dark); wall(-29,-1,58,1,.14,'#ac94c7');
+      box(-21,2,4,6,'#33315a'); box(12,6,4,7,'#33315a');
+      wall(-25,-13,42,12,.14,'#d2cae3');
+      wall(-25,-11,42,6,.14,'#26304e'); wall(-25,-5,42,3,.14,'#f8ad24');
+      for (i=0;i<7;i++) box(-24+i*6,-10+i*.85,4,4,i%3?'#ffdd96':'#6abdcf');
+      box(16,-7,12,12,'#e9dce6'); box(17,-6,10,7,'#29234b');
+      box(16,1,12,3,'#efaa2d'); box(18,1,2,2,cream); box(24,1,2,2,cream);
+      glow(c,19,2,6,'#ffdd8797'); glow(c,25,2,6,'#ffdd8797');
+      for (i=0;i<5;i++) wall(-14+i*4,7+i,2,4,-.33,'#b7a4d0');
+      box(7,9,3,1,'#83dee6'); box(5,14,5,1,'#ff8ea9');
     } else if (id==='orbital') {
       // 日落时的热带海岸，林线后面依次是水塔、移动厂房和发射塔。
       glow(c,-4,-20,43,'#ff894792');
@@ -1091,13 +1244,15 @@
     points.forEach(function (p) { stops[p.id]=p; });
     var night=!!(stops.records || stops.garage || stops.fuel || stops.duty);
     var far=!!(stops.orbital || stops.narvik);
+    var echo=!!(stops.tokyo || stops.liyue || stops.lyco || stops.akiba);
     var city=!!(stops.street || stops.lane || stops.shrine || stops.vista);
-    var zone=far?'far':night?'nightshift':city?'city':'coast';
+    var zone=echo?'echo':far?'far':night?'nightshift':city?'city':'coast';
     sea(c,w,h,small,portrait,zone);
     // 海岸三列，其他页两列。地名与点击区域使用相同的缩放比例。
     var compact=zone!=='coast';
     var scale=compact ? Math.min(2,h/290,w/235) : Math.min(1.55,h/350,w/315);
-    var routes=far ? [['orbital','narvik']] :
+    var routes=echo ? [['liyue','tokyo'],['tokyo','lyco'],['lyco','akiba']] :
+      far ? [['orbital','narvik']] :
       night ? [['records','garage'],['garage','fuel'],['fuel','duty']] :
       city ? [['street','lane'],['lane','shrine'],['shrine','vista']] :
       [['room','roof'],['room','flat'],['room','coast'],['coast','pier'],['coast','tide'],
