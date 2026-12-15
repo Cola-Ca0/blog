@@ -152,9 +152,48 @@
         if(id===api.stop)b.setAttribute('aria-current','location');
       });
     }
+    function finalPage() {
+      var first=places[0],name=api.places[first][0];
+      var card=el(body,'div',null,'aw-return');
+      var canvas=el(card,'canvas');canvas.width=1600;canvas.height=900;
+      canvas.setAttribute('aria-label','返程纪念票，从现实站开往'+name);
+      canvas.setAttribute('role','img');
+      el(card,'strong','最后一页 · 七号的返程票');
+      var note=el(card,'p');note.setAttribute('role','status');
+      var row=el(card,'div');
+      var save=button(row,'保存车票',null);
+      button(row,'回到第一站',function () {api.go(first);});
+      function retry() {
+        if(!card.isConnected)return;
+        note.textContent='车票没印好。可以重试，也可以直接回到'+name+'。';
+        save.textContent='重新印票';save.disabled=false;save.onclick=print;
+      }
+      function print() {
+        save.disabled=true;save.textContent='印票中';
+        note.textContent='「过了零点，还有一班车送你回'+name+'。」';
+        api.ticket().then(function (station) {
+          if(!card.isConnected)return;
+          window.afReturnTicket(canvas,station,api.places[first],[places.length,collected.length,tales.length]);
+          canvas.toBlob(function (blob) {
+            if(!card.isConnected)return;
+            if(!blob) {retry();return;}
+            save.textContent='保存车票';save.disabled=false;
+            save.onclick=function () {
+              var a=document.createElement('a'),url=URL.createObjectURL(blob);
+              a.href=url;a.download='Afterglow-Return-Ticket.png';a.click();
+              setTimeout(function () {URL.revokeObjectURL(url);},30000);
+            };
+          },'image/png');
+        }).catch(retry);
+      }
+      print();
+    }
     function stories() {
       var done=tales.filter(function (s) {return has(s[0]);});
       el(body,'small','手账里的故事  '+done.length+' / '+tales.length);
+      if(full && done.length===tales.length && places.length===Object.keys(api.places).length) {
+        button(body,'翻到最后一页',function () {turn(2);tabs[2].focus({preventScroll:true});});
+      }
       done.forEach(function (s) {nameplate(body,s[1],s[2]);});
       if(!done.length)nameplate(body,'从一张票开始','去汐见站搭末班车吧。每段故事都会留下一笔。');
     }
@@ -206,7 +245,7 @@
         var endings=section('未完的故事',left.length);
         left.forEach(function (s) {el(endings,'p',s[3],'aw-entry');});
       }
-      if (!routes.length && full && !left.length) nameplate(body,'最后一页','这页留白，等下一次出发。');
+      if (!routes.length && full && !left.length && places.length===Object.keys(api.places).length) finalPage();
     }
     function fm() {
       var name='回声电台  ·  '+signals.length+' / '+stations.length;

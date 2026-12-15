@@ -918,7 +918,12 @@
       travelPanel('notes',[load('notes'),load('seaside'),load('notesStyle')],function () {
         return window.afNotes(journal,{still:still,has:has,found:found,back:back,home:returnHome,places:places,
           seen:Array.from(discoveries),stop:stop(),count:count(),saved:durable,
-          go:followClue});
+          go:followClue,
+          ticket:function () {
+            return load('ticket').then(function () {
+              return scenery('platformAvif').catch(function () {return scenery('platformWebp');});
+            });
+          }});
       });
     }
     function bagAvailable() {

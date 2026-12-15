@@ -14,6 +14,7 @@ $awFiles = [
     'trails' => $afAsset('js/afterglow-trails.js'),
     'wheel' => $afAsset('js/afterglow-wheel.js'),
     'starmap' => $afAsset('js/afterglow-starmap.js'),
+    'ticket' => $afAsset('js/afterglow-ticket.js'),
     'closeup' => $afAsset('js/afterglow-closeup.js'),
     'closeupStyle' => $cssV('afterglow-closeup.css'),
     'cat' => $afAsset('js/afterglow-housecat.js'),
