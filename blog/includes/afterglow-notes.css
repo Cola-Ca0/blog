@@ -33,6 +33,18 @@ html[data-scene="afterglow"] .af-home #af-world {
       &:last-child { border-bottom:0 }
       & + small { margin-top:24px }
     }
+    & .aw-clues {
+      border-bottom:1px solid #98bcd833;
+      & summary { cursor:pointer; padding:12px 2px; font-size:15px; line-height:1.5; color:var(--ice) }
+      & summary::marker { color:var(--blue) }
+      & summary small { float:right; margin:3px 4px }
+      & .aw-entry button { margin-top:8px; min-height:34px; padding:4px 12px; font-size:13px }
+      &[open] { padding-bottom:4px }
+    }
+    & .aw-depart {
+      display:flex; align-items:center; gap:10px; font-size:12px; margin:8px 0 12px;
+      &::after { content:''; flex:1; border-top:1px dashed #98bcd844 }
+    }
     & .aw-path {
       display:grid; grid-template-columns:minmax(92px,24%) auto; gap:12px; align-items:center; margin-bottom:14px;
       & button { padding-inline:8px; text-wrap:balance }

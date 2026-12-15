@@ -87,23 +87,13 @@
     '背面的字迹很工整。「谢谢你来看我的星空。七号」',
     '盒子里还有一双筷子。隔壁传来一阵很急的敲门声。'
   ];
-  var cardKey=window.BLOG_BASE+':afterglow:mail:v1',last;
-  function letter() {
-    var data=last;
-    if(!data)try {data=JSON.parse(localStorage.getItem(cardKey));}catch (_) {}
-    return data && typeof data.text==='string' && Number.isInteger(data.number) && parcels[data.number] ?
-      data:{text:'今天的海，像一张刚洗出来的照片。',number:2,opened:false};
-  }
-  function saveLetter(data) {
-    last=data;
-    try {localStorage.setItem(cardKey,JSON.stringify(data));return true;}catch (_) {return false;}
-  }
+  var greeting='今天的海，像一张刚洗出来的照片。';
   function mail(ui,options,api) {
     ui.title('WEST PIER   /   POST','寄回房间');
-    var data=letter(),card=el(ui.main,'div',null,'paper');
+    var data=api.mail(),card=el(ui.main,'div',null,'paper');
     el(card,'strong','给开门的我');el(card,'small','西堤邮局　✧');
     var input=el(card,'textarea');
-    input.value=data.text.slice(0,80);input.maxLength=80;input.rows=3;
+    input.value=data?data.text.slice(0,80):greeting;input.maxLength=80;input.rows=3;
     input.setAttribute('aria-label','写给自己的话');
     input.oninput=function () {ui.music.tone(190,.045,.07,0,'triangle',72);};
     ui.say('可以改写信里的话。只在本机留存最新一封，随信附上一件小礼物。');
@@ -113,22 +103,62 @@
     var send=ui.action('盖章寄出',function () {
       var value=input.value.trim();
       if(!value) {ui.say('纸还是空的呢。');input.focus();return;}
-      var number=(data.number+1+Math.floor(Math.random()*(parcels.length-1)))%parcels.length;
-      var ok=saveLetter({text:value,number:number,opened:false});
+      var latest=api.mail();
+      if (latest && !latest.opened) {
+        waiting('另一边刚寄来一封信。这里的草稿还没寄出，可以先复制，再回房间拆信。');
+        return;
+      }
+      var number=((latest?latest.number:2)+1+Math.floor(Math.random()*(parcels.length-1)))%parcels.length;
+      var ok=api.mail({text:value,number:number,opened:false});
       api.found('parcel-sent');api.event('postmark');
       ui.music.tone(96,.19,.31,0,'triangle',62);ui.music.bell(698);
       card.classList.add('stamped');input.readOnly=true;next.hidden=true;
       options.sent();ui.say(ok?'邮戳盖好了。到房门外看看吧。':'本机无法保存。请在关闭页面前回房间拆信。');
       send.textContent='回房间';send.onclick=function () {api.go('room');};
     });
-    if(api.has('parcel-sent') && !data.opened) {
-      ui.say('上一件包裹还没拆，先带它回房间吧。');
-      input.readOnly=true;next.hidden=true;send.textContent='回房间';send.onclick=function () {api.go('room');};
+    function waiting(message) {
+      api.found('parcel-sent');
+      ui.say(message);input.readOnly=true;next.hidden=true;
+      send.textContent='回房间';send.onclick=function () {api.go('room');};
     }
+    if(data && !data.opened)waiting('上一件包裹还没拆，先带它回房间吧。');
   }
+  // The tag is local to this blog. A later wish replaces the last one.
+  function lantern(ui,options,api) {
+    ui.title('LANTERN RITE   /   灯市','写一张霄灯签');
+    var tag=el(ui.main,'div',null,'lantern');
+    tag.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 400 86" aria-hidden="true">'+
+      '<path fill="#456985" d="M0 74L27 60 40 63 52 54 89 60 128 40 145 47 170 45 228 70 274 53 330 65 381 48 400 49V86H0Z"/>'+
+      '<path fill="#274660" d="M0 70L34 68 36 63H42V56L35 54 42 53 47 50V45L41 43 53 40 57 32 62 40 74 43 68 45V50L81 54 74 56V65L95 67 115 63 130 66V72L164 71 175 67 193 71 214 68 232 76 294 71 312 58 314 65 323 63 335 70 353 69 358 59 373 58 384 52 400 55V86H0Z"/>'+
+      '<path stroke="#f6da9f" stroke-dasharray="3 3" stroke-width="3" d="M46 59H72M51 47H65M82 71H132M16 75H43M153 76H185M325 76H395"/>'+
+      '<g fill="#eeb977" stroke="#ffe4ad"><path d="M237 18L256 15 253 32 244 34Z M298 39L310 38 307 48 302 48Z M176 26L183 25 182 32 178 32Z M97 37L102 36 102 41 99 41Z"/>'+
+      '<path fill="none" d="M249 34q0 7 4 10m51 4v6"/></g></svg>');
+    var input=el(tag,'input');
+    input.type='text';input.maxLength=24;input.autocomplete='off';
+    input.setAttribute('aria-label','灯上的心愿');
+    input.placeholder='留一句想说的话';
+    input.value=options.text;
+    function note() {ui.say('只在本机保留最近一张签。再放一盏灯，会换掉这句话。');}
+    input.oninput=note;note();
+    function send() {
+      var value=input.value.trim();
+      if (!value) {ui.say('灯纸上还是空的。');input.focus();return;}
+      api.back();options.release(value);
+    }
+    ui.action('放飞',send);
+    ui.onkey=function (e) {
+      if (e.key==='Enter' && e.target===input) {e.preventDefault();send();}
+    };
+  }
+
   function parcel(ui,options,api) {
     ui.title('SIDE B   /   POST','房门外的包裹');
-    var data=letter(),card=el(ui.main,'div',null,'gift');
+    var data=api.mail(),card=el(ui.main,'div',null,'gift');
+    function missing() {
+      ui.say('本机没有找到信件。再去西堤寄一封吧。');
+      ui.action('再去邮局',function () {api.go('mailroom');});
+    }
+    if(!data) {missing();return;}
     var icons=[
       'M8 40L27 21M19 29L24 8M19 29L33 10M19 29L42 19',
       'M11 43Q42 13 21 9T17 30Q27 45 38 32T33 15T14 31Q11 36 34 43',
@@ -139,8 +169,13 @@
     var open=ui.action('拆开',unwrap);
     function unwrap() {
       open.hidden=true;
-      if(!data.opened)ui.music.key(12,.02,true);
-      data.opened=true;saveLetter(data);api.found('m03');card.classList.add('opened');
+      data=api.mail();
+      if(!data) {missing();return;}
+      if(!data.opened) {
+        ui.music.key(12,.02,true);
+        data.opened=true;api.mail(data);
+      }
+      api.found('m03');card.classList.add('opened');
       card.replaceChildren();
       card.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 48 48" aria-hidden="true"><path d="'+icons[data.number]+'"/></svg>');
       el(card,'strong',parcels[data.number]);el(card,'p',data.text.slice(0,80));
@@ -150,7 +185,6 @@
     if(data.opened)unwrap();
     else {el(card,'b','WEST PIER');ui.say('寄件人那一栏是空的。');}
   }
-  window.afParcelWaiting=function () {return !letter().opened;};
   function curtain(ui,options,api) {
     ui.title('FLOOR 0   /   STAFF ONLY','百叶窗里的光');
     var canvas=el(ui.main,'canvas',null,'office');
@@ -439,7 +473,7 @@
       if(ui.cleanup)ui.cleanup();root.replaceChildren();
     }
     try {
-      var views={keys:piano,mail:mail,parcel:parcel,curtain:curtain,shelf:shelf,radio:radio,teahouse:tea,crossroads:crossroads};
+      var views={keys:piano,lantern:lantern,mail:mail,parcel:parcel,curtain:curtain,shelf:shelf,radio:radio,teahouse:tea,crossroads:crossroads};
       views[id](ui,options,api);
       document.addEventListener('keydown',key);document.addEventListener('visibilitychange',hide);
       close.focus({preventScroll:true});

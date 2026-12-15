@@ -61,11 +61,87 @@
     };
     return hints[entry[0]];
   }
+  // Every route starts at a real stop. Following a suggestion only points to
+  // the exit there. The player still has to solve the puzzle or take the ride.
+  // A leading @ denotes a toolbar button; other keys are scene hotspot IDs.
+  var roads={
+    roof:['room','@天台','点「天台」，去看看今天是谁在值班。'],
+    room:['roof','@回房间','收音机还开着，点「回房间」去看看。'],
+    flat:['room','@串门','隔壁传来碗筷声，去「串门」吧。'],
+    coast:['room','@看照片','点「看照片」，沿着铁轨去海边。'],
+    pier:['coast','@码头','往左走到栈桥，或点「码头」。'],
+    tide:['coast','@等车','先等车，车门开后上车，一直坐到海的另一边。'],
+    beacon:['pier','@灯塔','堤岸尽头的灯塔，每晚都在重复一段灯号。'],
+    road:['pier','@公路','从「公路」出发，看看旅行车停在哪个弯道。'],
+    summit:['road','@进隧道','穿过隧道，山顶还有人在等彗星。'],
+    street:['room','@出门','选「出门」，走进雨里的霓虹街区。'],
+    lane:['street','city-cat','跟着巷口的黑猫走一段。'],
+    shrine:['lane','@上天台','顺着红扶手上天台，听听雨声。'],
+    vista:['shrine','city-rope','如果还在下雨，先摇红绳祈晴，再搭缆车。'],
+    records:['street','city-records','点亮唱片招牌，看看谁在值夜班。'],
+    garage:['records','@停车场','自行车筐里的纸条写着「停车场见」。'],
+    fuel:['garage','@加油站','跟着停车场出口的灯去加油站。'],
+    duty:['fuel','@休息室','从便利店旁走到休息室，桌上还有一本交班簿。'],
+    orbital:['road','road-fork','隧道前有条沿海岔路，去看海湾上空的白线。'],
+    narvik:['summit','summit-scarf','翻翻长椅上的红围巾，再搭「北上」的列车。'],
+    lyco:['street','city-cafe','推开咖啡馆的门，柜台上还亮着灯。'],
+    akiba:['lyco','@秋叶原','点「秋叶原」，沿电车线进城。'],
+    tokyo:['lyco','lyco-radio','把柜台右边的收音机调到山谷。'],
+    liyue:['roof','@望远镜','用望远镜看海湾，选「去港口」。'],
+    school:['room','bear','提琴小熊还记得最后一节音乐课。'],
+    platform:['school','piano-keys','弹完约定的旋律，推开走廊的门。'],
+    dome:['platform','station-case','在皮箱旁检票，再搭那班没有终点的车。'],
+    park:['dome','dome-exit','从放映厅侧门出去，看看海风里的灯。'],
+    mailroom:['pier','pier-post','西堤上，螃蟹食堂右边有家邮局。'],
+    grove:['road','road-forest','抬头看隧道上方的树林。'],
+    temple:['grove','maple-road','拾级而上，顺着红枫去找铃声。'],
+    hall:['garage','shift-office','缴费机右后方，写字楼亮着灯的侧门虚掩着。']
+  };
+  function route(id,has) {
+    // Point to the next step even when a local puzzle is already half solved.
+    if (id==='vista' && has('city-clear')) return ['shrine','@搭缆车','天已经放晴了，去搭缆车。'];
+    if (id==='platform' && has('k14')) return ['school','class-door','琴声还没散，走廊的门已经开了。'];
+    if (id==='narvik' && has('bag-north')) return ['summit','@北上','车票在背包里，点「北上」去坐夜车。'];
+    if (id==='garage' && has('street')) return ['street','city-garage','穿过斑马线，去找总在报错的缴费机。'];
+    if (id==='temple' && has('shrine')) return ['shrine','city-path','穿过鸟居，沿着山道去听铃声。'];
+    if (id==='park' && has('mailroom')) return ['mailroom','@乐园','港口的船还能搭一趟，去对岸的乐园。'];
+    if (id==='liyue' && has('tokyo')) return ['tokyo','city-ferry','点山谷湖边的码头，跟晚归的帆船走。'];
+    return roads[id];
+  }
+  function detours(has) {
+    return Object.keys(roads).filter(function (id) {return !has(id);})
+      .map(function (id) {return route(id,has);})
+      .filter(function (row) {return has(row[0]);});
+  }
+  function lead(entry,has) {
+    var locations={
+      ticket:['coast','@等车'],shell:['pier','pier-shell'],fish:['pier','pier-rod'],
+      crab:['tide','tide-crab'],key:['tide','tide-boat'],letter:['tide',has('tide-bell')?'tide-class':'tide-clock'],
+      signal:['beacon','beacon-lens'],bottle:['beacon','beacon-dial'],star:['summit','@彗星'],
+      soda:['street','city-soda'],bell:['street','city-cat'],pass:['shrine',has('city-clear')?'@搭缆车':'city-rope'],
+      slip:['garage','shift-meter'],patch:['duty','shift-board'],vinyl:['records','shift-player'],
+      north:['summit','summit-scarf'],orbit:['orbital','orbital-pad'],
+      'echo-lift':['tokyo','@下机库'],'echo-lantern':['liyue','harbor-ink'],
+      'echo-coffee':['lyco',has('echo-order')?'lyco-note':'lyco-bell'],'echo-beat':['akiba','akiba-arcade']
+    };
+    var id=entry[0];
+    if (id==='letter' && !has('bag-key') && !has('tide-bell')) id='key';
+    if (id==='key' && !has('bag-crab')) id='crab';
+    if (id==='patch' && !has('bag-slip')) id='slip';
+    var step=locations[id].concat(clue(entry,has)),checked=new Set();
+    while (!has(step[0])) {
+      if (checked.has(step[0])) return null;
+      checked.add(step[0]);
+      step=route(step[0],has);
+    }
+    return step;
+  }
   window.afKeepsakes={
+    detours:detours,lead:lead,
     items:items,code:code,clue:clue,
     complete:function (has) {return items.every(function (item) {return has(code(item));});}
   };
-  window.afBag=function (panel,has,close,goHome) {
+  window.afBag=function (panel,has,close,goHome,wish,go) {
     function collected(entry) {
       return has(code(entry));
     }
@@ -83,7 +159,10 @@
     grid.setAttribute('aria-label','沿途收藏');
     note.setAttribute('role','status');
     var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','汐见站的末班车会留下一张票。雨夜街角的售货机里也藏着东西。');
+    var marker=el(note,'button','带路');
+    marker.className='aw-lead';marker.type='button';marker.hidden=true;
     function select(btn) {
+      marker.hidden=true;
       Array.prototype.forEach.call(grid.children,function (b) {
         b.setAttribute('aria-pressed',String(btn===b));
       });
@@ -101,6 +180,10 @@
         btn.onclick=function () {
           select(btn);title.textContent='线索 · '+String(index+1).padStart(2,'0');
           story.textContent=clue(entry,has);
+          var step=lead(entry,has);
+          if (step) {
+            marker.hidden=false;marker.onclick=function () {go(step[0],step);};
+          }
         };
         return;
       }
@@ -114,6 +197,7 @@
         if (entry[0]==='star' && has('star-post')) title.textContent+=' · 零点零七分';
         if (entry[0]==='slip' && has('bag-patch')) title.textContent+=' · 已交班';
         if (entry[0]==='vinyl' && has('l14')) title.textContent+=' · 街头重播';
+        if (entry[0]==='echo-lantern' && wish) story.textContent='霄灯签上的字还没干。「'+wish+'」';
         if (entry[0]==='north' && has('narvik')) title.textContent+=' · 已到站';
         if (entry[0]==='echo-beat' && has('akiba-midnight-star')) {
           title.textContent+=' · 零点加演';

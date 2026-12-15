@@ -47,6 +47,15 @@ html[data-scene="afterglow"] .af-home #af-world .aw-closeup {
     & .acu-score span { font-size:18px }
     & .acu-piano { margin-bottom:14px; height:clamp(100px,33vh,152px) }
   }
+  & .acu-lantern {
+    display:grid; grid-template-rows:auto auto; background:linear-gradient(#102443,#406286 65%,#e4b47d 92%);
+    border-radius:8px; overflow:hidden; padding-top:20px;
+    & svg { grid-row:2; width:100%; display:block }
+    & input { width:86%; margin:auto; border-radius:14px; padding:10px 14px; min-width:0;
+      color:#503826; background:#faeaca; border:1px solid #dbbd8c; text-align:center;
+      font:500 17px/1.65 'Noto Serif SC',SimSun,serif; user-select:text }
+    & input::placeholder { color:#755c43 }
+  }
   & .acu-paper {
     color:#26384e; background:repeating-linear-gradient(125deg,#95564c 0 13px,#f4e9ce 13px 26px,#416595 26px 39px,#f4e9ce 39px 52px);
     border:6px solid transparent; border-radius:8px; padding:20px; position:relative; isolation:isolate

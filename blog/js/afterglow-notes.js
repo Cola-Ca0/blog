@@ -159,42 +159,54 @@
       if(!done.length)nameplate(body,'从一张票开始','去汐见站搭末班车吧。每段故事都会留下一笔。');
     }
     function unfinished() {
-      // Give directions from a known pin. Never turn the destination into a shortcut.
-      var detours=[
-        ['room','roof','从天台「回房间」，桌上散着很多入口。'],
-        ['street','room','选「出门」，去雨里的霓虹街区。'],
-        ['lyco','street','在街口选「咖啡馆」，进店看看柜台。'],
-        ['akiba','lyco','点咖啡馆右下角的「秋叶原」，沿电车线进城。'],
-        ['tokyo','lyco','把柜台右手边的收音机调到山谷。'],
-        ['liyue','tokyo','点山谷湖边的码头，跟着晚归的帆船走。'],
-        ['school','room','提琴小熊还记得最后一节音乐课。'],
-        ['platform','school','弹完约定的旋律，推开走廊的门。'],
-        ['dome','platform','打开皮箱检票，搭乘目的地空白的末班车。'],
-        ['park','dome','从放映厅侧门出去，看看海风里的灯。'],
-        ['coast','room','选「看照片」，走到海边。'],
-        ['pier','coast','顺着栈桥去「码头」。'],
-        ['mailroom','pier','西堤上，螃蟹食堂右边有家邮局。'],
-        ['grove','road','看隧道上方那片树林。'],
-        ['temple','grove','拾级而上，顺着红枫去找铃声。'],
-        ['hall','garage','缴费机右后方，亮着灯的写字楼有扇侧门。']
-      ].filter(function (row) {return has(row[1])&&!has(row[0]);});
-      if(detours.length) {
-        el(body,'small','从走过的地方再出发');
-        detours.forEach(function (row) {
-          var here=api.places[row[1]][0],n=el(body,'div',null,'aw-path');
-          button(n,here,function () {api.go(row[1]);});
-          el(n,'p',row[2]);
+      var routes=ledger.detours(has);
+      var missing=ledger.items.filter(function (entry) {return !has(ledger.code(entry));});
+      var left=tales.filter(function (s) {return !has(s[0]);});
+      function section(title,count) {
+        var group=el(body,'details',null,'aw-clues');
+        group.open=group===body.firstElementChild;
+        var heading=el(group,'summary',title);
+        el(heading,'small',String(count).padStart(2,'0'));
+        return group;
+      }
+      if (routes.length) {
+        var roads=section('从走过的地方再出发',routes.length);
+        var shortNames={
+          'city-cat':'跟猫走','city-rope':'摇红绳','city-records':'看招牌','city-garage':'过马路',
+          'road-fork':'走岔路','summit-scarf':'翻围巾','city-cafe':'推门','lyco-radio':'调频',
+          'city-ferry':'去码头',bear:'找小熊','piano-keys':'弹琴','class-door':'开门',
+          'station-case':'找皮箱','dome-exit':'走侧门','pier-post':'去邮局','road-forest':'看树林',
+          'maple-road':'上山','city-path':'过鸟居','shift-office':'进侧门'
+        };
+        var starts=new Set(routes.map(function (step) {return step[0];}));
+        starts.forEach(function (id) {
+          var here=api.places[id][0];
+          el(roads,'small',here+(id===api.stop?'   /   你在这里':''),'aw-depart');
+          routes.forEach(function (step) {
+            if (step[0]!==id) return;
+            var n=el(roads,'div',null,'aw-path');
+            var name=step[1][0]==='@'?step[1].slice(1):shortNames[step[1]];
+            var b=button(n,name,function () {api.go(id,step);});
+            b.setAttribute('aria-label',here+' · '+name);
+            b.title='回到'+here+'，标出入口';
+            el(n,'p',step[2]);
+          });
         });
       }
-      var missing=ledger.items.filter(function (entry) {return !has(ledger.code(entry));});
-      el(body,'small',missing.length?'尚未收起的纪念品':'所有纪念品都收好了');
-      missing.forEach(function (entry) {
-        nameplate(body,'线索 '+String(ledger.items.indexOf(entry)+1).padStart(2,'0'),ledger.clue(entry,has));
-      });
-      var left=tales.filter(function (s) {return !has(s[0]);});
-      if(left.length)el(body,'small','还可以去看看');
-      left.forEach(function (s) { nameplate(body,'未完的故事',s[3]); });
-      if(full&&!left.length)nameplate(body,'最后一页','这页留白，等下一次出发。');
+      if (missing.length) {
+        var keepsakes=section('尚未收起的纪念品',missing.length);
+        missing.forEach(function (entry) {
+          var index=String(ledger.items.indexOf(entry)+1).padStart(2,'0');
+          var row=nameplate(keepsakes,'线索 '+index,ledger.clue(entry,has));
+          var step=ledger.lead(entry,has);
+          if (step) button(row,'从'+api.places[step[0]][0]+'出发',function () {api.go(step[0],step);});
+        });
+      }
+      if (left.length) {
+        var endings=section('未完的故事',left.length);
+        left.forEach(function (s) {el(endings,'p',s[3],'aw-entry');});
+      }
+      if (!routes.length && full && !left.length) nameplate(body,'最后一页','这页留白，等下一次出发。');
     }
     function fm() {
       var name='回声电台  ·  '+signals.length+' / '+stations.length;

@@ -48,7 +48,7 @@ html[data-scene="afterglow"] .af-home #af-world {
   & #aw-count { font:500 13px var(--mono) }
   & .aw-caption { max-width:min(39vw,560px); min-height:64px; text-wrap:pretty }
   & .aw-caption strong { font-size:17px; font-weight:600; letter-spacing:.05em }
-  & .aw-caption p { margin:4px 0 0; line-height:1.7; font-size:14px }
+  & .aw-caption p { overflow-wrap:anywhere; margin:4px 0 0; line-height:1.7; font-size:14px }
   & .aw-controls { position:absolute; bottom:max(env(safe-area-inset-bottom),var(--pad)); right:var(--pad); flex-wrap:wrap; justify-content:end; max-width:54vw }
   & .aw-points { pointer-events:none }
   & .aw-pan[inert] .aw-points button { visibility:hidden }
@@ -68,6 +68,11 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
   & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
   & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  & .aw-points button[data-guide]::before {
+    width:30px; height:30px; background:var(--blue); border:2px solid var(--ice);
+    box-shadow:0 0 0 6px #0818287d,0 0 18px var(--blue)
+  }
+  & .aw-controls button[data-guide] { border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); background:#163759 }
   & .aw-points button.aw-ascent {
     &::before { width:28px; height:28px; background:#081828ca }
     &::after {
@@ -250,7 +255,10 @@ html[data-scene="afterglow"] .af-home #af-world {
     & nav button.aw-missing { color:var(--soft); border-style:dashed }
     & header button.aw-invite { width:auto; margin-left:auto; padding-inline:12px; font-size:13px; border-radius:50px; border-color:var(--blue) }
     & canvas { width:min(94px,19vw,13dvh); aspect-ratio:4/3 }
-    & article { min-height:82px; padding-top:12px; border-top:1px solid #98bcd844 }
+    & article:has(.aw-lead:not([hidden])) { position:relative; padding-right:70px }
+    & button.aw-lead { position:absolute; right:1px; top:50%; transform:translateY(-42%); font-size:14px;
+      min-height:38px; border-radius:50px; padding:5px 12px; border-color:var(--blue); color:var(--ice) }
+    & article { overflow-wrap:anywhere; min-height:82px; padding-top:12px; border-top:1px solid #98bcd844 }
     & p { margin:5px 0 0 }
   }
   & .aw-cafe {

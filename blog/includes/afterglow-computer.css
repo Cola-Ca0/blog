@@ -58,7 +58,8 @@ html[data-scene="afterglow"] .af-crt {
     filter:drop-shadow(2px 2px var(--crt-ink)) drop-shadow(0 0 8px #5ba0e05c);
   }
   & .crt-app span { padding:2px 6px; border-radius:8px; background:rgba(8,24,40,.83) }
-  & .crt-app:last-child {
+  & .crt-app.crt-sketch { bottom:34% }
+  & .crt-app:is(:last-child,.crt-sketch) {
     position:absolute; bottom:4%; right:4%; width:clamp(78px,13cqw,105px); height:22%;
   }
   & .crt-panel {
@@ -94,6 +95,7 @@ html[data-scene="afterglow"] .af-crt {
   & .crt-error { background:#123f84 }
   & .crt-error .crt-glyph { width:64px; height:64px; float:right; margin-left:12px; transform:rotate(-8deg) }
   & .crt-photo { display:block; width:100%; max-height:15em; object-fit:cover; margin-bottom:12px; image-rendering:pixelated }
+  & .crt-draft { display:block; width:100%; max-height:clamp(110px,41cqh,203px); object-fit:contain; margin-bottom:10px }
   & .crt-qr { display:block; width:164px; height:164px; image-rendering:pixelated; margin-bottom:8px }
   & .crt-console { display:flex; flex-direction:column; gap:6px; padding:12px }
   & .crt-log { flex:1 0 4em; overflow:auto; white-space:pre-wrap; scrollbar-color:var(--crt-blue) transparent }
@@ -120,8 +122,8 @@ html[data-scene="afterglow"] .af-crt {
   }
   @container (max-height:372px) {
     & .crt-panel { inset:43px 4px 4px }
-    & .crt-apps { grid-template-columns:repeat(3, minmax(0,80px)); grid-template-rows:repeat(3,1fr) }
-    & .crt-app:last-child { position:static; width:auto; height:100% }
+    & .crt-apps { grid-template-columns:repeat(4,minmax(0,80px)); grid-template-rows:repeat(3,minmax(0,1fr)) }
+    & .crt-app:is(:last-child,.crt-sketch) { position:static; width:auto; height:100% }
     & .crt-app { gap:4px; font-size:12px }
     & .crt-console { padding:7px 10px }
   }
