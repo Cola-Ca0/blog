@@ -14,6 +14,10 @@ $awFiles = [
     'trails' => $afAsset('js/afterglow-trails.js'),
     'wheel' => $afAsset('js/afterglow-wheel.js'),
     'starmap' => $afAsset('js/afterglow-starmap.js'),
+    'cinema' => $afAsset('js/afterglow-cinema.js'),
+    'cinemaStyle' => $cssV('afterglow-cinema.css'),
+    'projection' => $afAsset('js/afterglow-projection.js'),
+    'nocturne' => $afAsset('js/afterglow-nocturne.js'),
     'ticket' => $afAsset('js/afterglow-ticket.js'),
     'closeup' => $afAsset('js/afterglow-closeup.js'),
     'closeupStyle' => $cssV('afterglow-closeup.css'),
@@ -106,7 +110,7 @@ $awFiles = [
 ];
 foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba', 'school', 'platform', 'dome', 'park',
           'grove', 'temple', 'hall', 'mailroom', 'shelf', 'highbay', 'listener',
-          'teahouse', 'crossroads'] as $stop) {
+          'teahouse', 'crossroads', 'overture', 'nighttrain', 'starroad', 'skywhale'] as $stop) {
     $awFiles[$stop . 'Avif'] = $afAsset('assets/images/afterglow-' . $stop . '.avif');
     $awFiles[$stop . 'Webp'] = $afAsset('assets/images/afterglow-' . $stop . '.webp');
 }
@@ -178,6 +182,7 @@ unset($stop);
     <section class="aw-notes" aria-label="旅行手账" hidden></section>
     <section class="aw-welcome" aria-label="回家欢迎会" hidden></section>
     <section class="aw-closeup" aria-labelledby="aw-closeup-title" hidden></section>
+    <section class="aw-cinema" aria-label="夜航组曲" hidden></section>
     <section class="aw-camera" aria-label="取景器" hidden></section>
     <section class="aw-album" aria-label="旅行相册" hidden></section>
     <section class="aw-paper" aria-label="海湾邮报" hidden></section>

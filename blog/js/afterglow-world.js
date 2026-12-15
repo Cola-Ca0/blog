@@ -70,6 +70,7 @@
     pier:'M2 13l3 1 4-1 3 1 3-1 4 1 3-1M3 18l3 1 3-1 3 1 3-1 3 1 3-1M6 11l1-6h10l1 6M9 5V2h6v3',
     fish:'M4 5l4 7-4 7 4-3c6 5 12-1 14-4-2-3-8-9-14-4zM17 11h.5',
     clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
+    score:'M9 18V6l11-3v12M9 10l11-3M9 18c0 4-7 4-7 1s7-4 7-1Zm11-3c0 4-7 4-7 1s7-4 7-1Z',
     door:'M3 21h18M6 21V3h12v18M14 12h1',
     friends:'M10 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0M2 19v-1a5 5 0 0 1 10 0v1M15 6a3 3 0 1 1 0 6m1 2a5 5 0 0 1 6 5',
     chat:'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM7 9h10m-10 4h6',
@@ -97,7 +98,7 @@
     var overlay = $('.aw-overlay'), book = $('.aw-book'), machine = $('.aw-machine'), shore = $('.aw-coast');
     var visit = $('.aw-visit'), cafe = $('.aw-cafe'), files = JSON.parse(world.dataset.files), ratio;
     var bag=$('.aw-bag'), surf=$('.aw-surf'), carriage=$('.aw-carriage'), rail=$('.aw-rail');
-    var journal=$('.aw-notes'), welcome=$('.aw-welcome'), closeup=$('.aw-closeup');
+    var journal=$('.aw-notes'), welcome=$('.aw-welcome'), closeup=$('.aw-closeup'), cinema=$('.aw-cinema');
     var camera=$('.aw-camera'), shutter=$('[data-act=camera]'), paper=$('.aw-paper'), pixels=$('.aw-pixel');
     var album=$('.aw-album'), cameraSpots=['street','lane','vista','fuel','records','garage','orbital','narvik','cabin'];
     cameraSpots=cameraSpots.concat(echoes,'hangar','road','pier','tide','shrine','beacon','duty',
@@ -658,7 +659,7 @@
           audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
           score:files.orbitalScore,orbitalRadio:files.orbitalRadio,inspect:inspectObject,shoot:shoot,wish:wish,
-          picture:decoded || picture,scenery:scenery,
+          picture:decoded || picture,scenery:scenery,concert:concert,
           armor:armor,unit:unit,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
@@ -849,8 +850,17 @@
         if(seq!==serial)return;
         if(active)back();
         caption('还没有准备好',type==='notes'?'手账没有打开，按 J 可以重试。':
+          type==='cinema'?'放映机没能启动，再点一次试试。':
           type==='closeup'?'这件东西没能看清，再碰一下试试。':'窗边的灯没有亮起来。再点一次「欢迎会」吧。');
       }).finally(function () {if(seq===serial)loading=false;});
+    }
+    function concert() {
+      if(loading||active||trip)return;
+      var first=['school','platform','road','dome'].indexOf(place);
+      if(first<0)return;
+      travelPanel('cinema',[load('cinemaStyle'),load('cinema'),load('projection')],function () {
+        return window.afCinema(cinema,first,{still:still,close:back,scenery:scenery,score:files.nocturne});
+      });
     }
     function inspectObject(id,options) {
       var jobs=[load('closeup'),load('closeupStyle'),load('scenery')];
@@ -1298,7 +1308,7 @@
       Promise.all([load('album'),load('albumStyle')]).then(function () {
         if (seq!==serial || !world.open || active!=='map') return;
         layer('album');
-        clean=window.afAlbum.open(album,{back:back,world:world,has:has,url:function (id) { return files[id+'Webp']; }});
+        clean=window.afAlbum.open(album,{back:back,world:world,has:has,url:function (id,fallback) { return files[id+(fallback?'Webp':'Avif')]; }});
       }).catch(function () {
         if (seq!==serial) return;
         if (active) back();
@@ -1330,7 +1340,7 @@
       cafe.hidden=type!=='cafe';
       bag.hidden=type!=='bag';
       journal.hidden=type!=='notes';welcome.hidden=type!=='welcome';
-      closeup.hidden=type!=='closeup';
+      closeup.hidden=type!=='closeup';cinema.hidden=type!=='cinema';
       paper.hidden=type!=='paper';
       camera.hidden=type!=='camera';
       album.hidden=type!=='album';
@@ -1344,7 +1354,7 @@
         var r=lastFocus.getBoundingClientRect();
         if (r.left<12 || r.right>width-12) lastFocus=controls.firstElementChild;
       }
-      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=cafe.hidden=camera.hidden=album.hidden=paper.hidden=journal.hidden=welcome.hidden=closeup.hidden=true;
+      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=cafe.hidden=camera.hidden=album.hidden=paper.hidden=journal.hidden=welcome.hidden=closeup.hidden=cinema.hidden=true;
       hud.inert=pan.inert=false;
       active=null;
       if (world.open) {
@@ -1431,7 +1441,7 @@
       var k=e.key.toLowerCase();
       // Consecutive native dialog cancel events can become non-cancelable.
       if (k==='escape') { e.preventDefault(); if (!e.repeat) leave(); return; }
-      if (active==='closeup') return;
+      if (active==='closeup'||active==='cinema') return;
       if (k==='m' && !e.repeat) { if (active) back(); else map(); return; }
       if (k==='j' && !e.repeat) { if (active==='notes') back(); else if (!active||active==='map') openNotes(); return; }
       if (k==='b' && !e.repeat && bagAvailable()) {

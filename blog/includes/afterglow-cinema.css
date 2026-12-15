@@ -1,0 +1,180 @@
+/* Night radio. A film frame and its playable, illuminated piano roll. */
+html[data-scene="afterglow"] .af-home #af-world .aw-cinema {
+  --edge:clamp(22px,4.2vw,78px);
+  --ink:#eff6fb;
+  --film:#071323;
+  --dim:#b8ccde;
+  --sub:'FangSong','STFangsong','Songti SC','SimSun',serif;
+  position:absolute; inset:0; isolation:isolate; overflow:hidden;
+  background:var(--film); color:var(--ink); text-shadow:0 2px 8px #071323;
+  & button {
+    flex:none; display:inline-flex; align-items:center; justify-content:center;
+    border:0; color:inherit; font:inherit; min-width:42px; min-height:42px;
+    background:transparent; padding:0; margin:0; border-radius:50%;
+    line-height:1; cursor:pointer; touch-action:manipulation; transition:background .15s,color .15s;
+  }
+  & button:disabled { opacity:.49; cursor:default }
+  & button:is(:focus-visible,:hover):enabled { color:var(--ink); background:#5ba0e045 }
+  & svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round }
+  & .anc-stage { position:absolute; inset:0; overflow:hidden; z-index:0 }
+  & .anc-screen { display:block; width:100%; height:100%; object-fit:fill }
+  & .anc-head, & .anc-foot {
+    position:absolute; inset-inline:0; padding-inline:var(--edge); transition:opacity .38s;
+    padding-left:max(env(safe-area-inset-left),var(--edge)); padding-right:max(env(safe-area-inset-right),var(--edge));
+  }
+  & .anc-head {
+    top:0; display:flex; align-items:center; gap:12px; justify-content:space-between;
+    padding-top:max(env(safe-area-inset-top),clamp(22px,4dvh,56px)); padding-bottom:clamp(35px,7dvh,102px);
+    background:linear-gradient(#071323b8,#07132360 57%,transparent); pointer-events:none;
+  }
+  & .anc-title small { display:block; font:500 10px/1.5 var(--mono); color:var(--ice); letter-spacing:.17em; white-space:pre }
+  & h2 { margin:4px 0 0; font:600 clamp(24px,2vw,36px)/1.25 var(--sub); letter-spacing:.09em; color:inherit }
+  & .anc-actions { display:flex; align-items:center; gap:6px; pointer-events:auto; filter:drop-shadow(0 1px 3px #071323b5) }
+  & .anc-close { margin-left:10px; border:1px solid #d8eaf87a; background:#0713233d }
+  & .anc-foot {
+    bottom:0; padding-top:clamp(78px,18dvh,212px); padding-bottom:max(env(safe-area-inset-bottom),clamp(21px,3.9dvh,54px));
+    background:linear-gradient(transparent,#0713239c 43%,#071323de 77%,#071323f5);
+    display:grid; grid-template-columns:1fr auto; grid-template-areas:"verse chapters" "deck deck";
+    gap:clamp(12px,2.7dvh,28px) 32px; align-items:end; pointer-events:none;
+  }
+  & .anc-verse { grid-area:verse; text-align:left; max-width:43em }
+  & .anc-speaker {
+    display:flex; align-items:center; gap:11px; color:var(--ice);
+    font:500 13px/1.5 'Microsoft YaHei',sans-serif; letter-spacing:.16em;
+  }
+  & .anc-speaker::before { content:""; width:20px; height:1px; background:var(--ice) }
+  & .anc-line { margin:7px 0 0; font:600 clamp(18px,1.58vw,29px)/1.55 var(--sub); letter-spacing:.035em; color:inherit; text-wrap:pretty }
+  & .anc-chapters { grid-area:chapters; display:flex; gap:clamp(12px,1.8vw,34px); pointer-events:auto }
+  & .anc-chapter {
+    position:relative; gap:9px; font:500 14px/1.3 'Microsoft YaHei',sans-serif; letter-spacing:.06em;
+    text-shadow:0 1px 4px #071323; color:var(--dim); border-radius:3px;
+  }
+  & .anc-chapter::before {
+    content:""; width:7px; height:7px; box-sizing:border-box; border:1px solid currentColor;
+    border-radius:50%; transition:transform .2s;
+  }
+  & .anc-chapter:is(:focus-visible,:hover):enabled { background:transparent }
+  & .anc-chapter[aria-pressed=true] { color:var(--ink) }
+  & .anc-chapter[aria-pressed=true]::before {
+    background:var(--ice); border-color:var(--ice); border-radius:1px; transform:rotate(45deg) scale(1.17);
+    box-shadow:0 0 6px var(--blue),0 0 14px var(--blue);
+  }
+  & .anc-deck {
+    grid-area:deck; display:flex; align-items:center; gap:clamp(12px,1.65vw,30px);
+    font:400 13px/1 var(--mono); font-variant-numeric:tabular-nums; pointer-events:auto;
+  }
+  & .anc-play {
+    width:54px; height:54px; background:var(--ice); color:var(--void);
+    box-shadow:0 2px 26px #08182866;
+  }
+  & .anc-play:is(:focus-visible,:hover):enabled { background:var(--blue); color:var(--void) }
+  & .anc-play svg { width:23px; height:23px; stroke-width:2.6 }
+  &:not([data-playing],[data-ended]) .anc-play svg { fill:currentColor; stroke-width:1.5; transform:translateX(1px) }
+  & .anc-length { color:var(--dim) }
+  & .anc-rail { position:relative; flex:1; height:44px; min-width:30px; --cue:0% }
+  & .anc-rail canvas { position:absolute; inset:8px 0; width:100%; height:28px; pointer-events:none; opacity:.48 }
+  & .anc-rail .anc-lit { opacity:.95; clip-path:inset(0 calc(100% - var(--cue)) 0 0); filter:drop-shadow(0 0 3px #5ba0e0bd) }
+  & .anc-rail::after {
+    content:""; position:absolute; top:8px; left:var(--cue); width:2px; height:30px;
+    background:var(--ink); border-radius:4px; box-shadow:0 0 7px var(--blue); pointer-events:none;
+  }
+  & .anc-rail::before {
+    content:""; position:absolute; left:var(--cue); top:8px; height:8px; width:8px; background:var(--ink);
+    transform:translate(-3px,-3px) rotate(45deg); box-shadow:0 0 8px var(--blue); pointer-events:none;
+  }
+  & .anc-rail:focus-within { outline:1px solid var(--blue); outline-offset:3px; border-radius:5px }
+  & .anc-seek { position:absolute; inset:0; margin:0; width:100%; height:100%; cursor:pointer; opacity:0; touch-action:none }
+  & .anc-level { display:flex; align-items:center; gap:3px }
+  & .anc-gain { width:clamp(60px,8vw,116px); height:32px; padding:0; margin:0; cursor:pointer; accent-color:var(--ice); touch-action:none }
+  & .anc-status, & .anc-message {
+    display:flex; align-items:center; gap:12px; position:absolute; top:45%; left:50%; transform:translate(-50%,-50%);
+    max-width:92%; width:max-content; padding:9px 14px; color:var(--ice); border-radius:10px;
+    background:#081828e6; text-shadow:none; font-size:14px;
+  }
+  & .anc-message { top:min(22%,135px); z-index:3 }
+  & :is(.anc-retry,.anc-renew) { border-radius:24px; padding-inline:12px; min-height:37px; border:1px solid var(--blue) }
+  @media (min-aspect-ratio:11/10) and (min-height:400px) and (hover:hover) and (prefers-reduced-motion:no-preference) {
+    &[data-quiet]:not(:has(.anc-message:not([hidden]),.anc-status:not([hidden]))) {
+      & .anc-head { opacity:.04 }
+      & .anc-foot { background:linear-gradient(transparent,#07132352 46%,#07132392) }
+      & :is(.anc-chapters,.anc-deck) { opacity:.05 }
+    }
+    & :is(.anc-chapters,.anc-deck) { transition:opacity .32s }
+  }
+  @media (max-width:1040px) {
+    & .anc-foot { column-gap:14px }
+    & .anc-line { font-size:17px }
+    & .anc-chapter { font-size:13px; gap:6px; letter-spacing:0 }
+    & .anc-chapters { gap:15px }
+  }
+  @media (max-aspect-ratio:11/10) {
+    --edge:clamp(17px,4.3vw,42px);
+    display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+    & .anc-stage { position:relative; align-self:center; height:100%; max-height:153vw }
+    & .anc-screen { position:absolute; inset:0 }
+    & .anc-foot {
+      position:relative; padding-block:clamp(12px,2dvh,24px) max(env(safe-area-inset-bottom),20px);
+      background:var(--film); grid-template-columns:minmax(0,1fr); grid-template-areas:"verse" "chapters" "deck";
+      row-gap:6px;
+    }
+    & .anc-verse { min-height:5.2em; align-self:start }
+    & .anc-line { margin-top:4px; font-size:clamp(16px,4vw,21px) }
+    & .anc-chapters { justify-content:space-between; gap:4px }
+    & .anc-play { width:46px; height:46px }
+    & .anc-head {
+      grid-area:1/1; position:relative; padding-block:max(env(safe-area-inset-top),12px) 12px; background:var(--film);
+    }
+    & .anc-title small { font-size:9px; letter-spacing:.11em }
+    & h2 { font-size:clamp(18px,4.72vw,31px) }
+  }
+  @media (max-width:720px) {
+    & .anc-actions { gap:0 }
+    & .anc-actions button, & .anc-volume { min-width:36px; min-height:38px }
+    & .anc-close { margin-left:4px }
+    & .anc-actions svg, & .anc-volume svg { width:18px; height:18px }
+    & .anc-deck { gap:10px; font-size:12px }
+    & .anc-level { gap:0 }
+    & .anc-gain { width:50px }
+    & .anc-chapter { font-size:12px; gap:5px }
+    & .anc-chapter::before { width:6px; height:6px }
+  }
+  @media (max-width:379px) {
+    --edge:14px;
+    & .anc-head { gap:3px; padding-block:max(env(safe-area-inset-top),8px) 8px }
+    & .anc-title small { font-size:8px; letter-spacing:.08em }
+    & h2 { letter-spacing:.04em }
+    & .anc-deck { gap:7px; font-size:11px }
+    & .anc-play { width:42px; height:42px }
+    & .anc-gain { width:43px }
+    & .anc-volume { min-width:31px }
+    & .anc-line { font-size:15px }
+    & .anc-speaker { font-size:12px }
+    & .anc-chapter { gap:4px }
+    & .anc-foot { padding-block:10px max(env(safe-area-inset-bottom),11px); row-gap:0 }
+    & .anc-verse { min-height:4.85em }
+  }
+  @media (max-height:555px) and (min-aspect-ratio:11/10) {
+    --edge:clamp(13px,2.8vw,32px);
+    & .anc-head { padding-block:9px 16px }
+    & .anc-title small { font-size:8px }
+    & h2 { margin-top:2px; font-size:18px }
+    & .anc-foot { padding-block:44px max(env(safe-area-inset-bottom),8px); gap:2px 14px; align-items:center }
+    & .anc-verse { font-size:12px; line-height:1.45 }
+    & .anc-line { display:inline; font-size:13px; margin:0; line-height:1.42; letter-spacing:0 }
+    & .anc-speaker { display:inline; font:500 11px var(--mono); margin-right:6px; letter-spacing:0 }
+    & .anc-chapters { gap:12px; justify-content:space-between }
+    & .anc-chapter { gap:5px; font-size:12px; min-height:34px }
+    & .anc-play { width:39px; height:39px; min-width:39px; min-height:39px }
+    & .anc-play svg { width:19px; height:19px }
+    & .anc-message { top:34%; font-size:12px }
+  }
+  @media (max-width:560px) and (min-aspect-ratio:11/10) {
+    & .anc-chapter { font-size:11px; min-width:35px; padding:0; gap:3px }
+    & .anc-chapters { gap:6px }
+    & .anc-speaker, & .anc-chapter::before { display:none }
+    & .anc-chapter[aria-pressed=true] { text-decoration:underline; text-underline-offset:6px }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    & *, & *::before, & *::after { transition:none!important }
+  }
+}

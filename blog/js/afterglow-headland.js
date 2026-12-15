@@ -337,8 +337,8 @@
       point('van','旧旅行车',.274,.604,api.board);
       point('forest','山坡上的林间小路',.733,.273,function () {api.go('grove');});
       point('pack','帆布背包',.309,.81,function () {
-        found('road-journal');starMap=!starMap;
-        say('公路旅行相册',starMap?'菲莉娅在车顶画了一条星路。「去航天发射中心，隧道前走岔路。」':'最后一页夹着一片叶子。抬头，隧道上方的山坡藏着一条小路。');
+        found('road-journal');starMap=!starMap;snapshotButton.hidden=false;
+        say('公路旅行相册',starMap?'菲莉娅的「车顶照」夹在这里。「去航天发射中心，隧道前走岔路。」':'最后一页夹着一片叶子。抬头，隧道上方的山坡藏着一条小路。');
         api.draw();
       });
       function fork() { api.travel('orbital'); }
@@ -349,6 +349,8 @@
       });
       api.tool('drive','进隧道',api.board);
       api.tool('right','岔路',fork);
+      var snapshotButton=api.tool('photo','车顶照',api.concert);
+      snapshotButton.hidden=!has('road-journal');
     } else if (place==='beacon') {
       say('海岬值班室','灯室的透镜每晚会重放一封信。窗边的潮位表，记着另一件事。');
       point('log','守塔日志',.151,.717,function () {

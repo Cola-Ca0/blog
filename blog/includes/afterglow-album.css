@@ -21,7 +21,7 @@ html[data-scene="afterglow"] .af-home #af-world .aw-album {
   & button:disabled { opacity:.48; cursor:default }
   & :is([data-album=close],footer nav button) { padding:0; width:40px; font:24px/1 'Segoe UI',sans-serif }
   & figure {
-    display:grid; margin:0; min-height:clamp(140px,30dvh,222px); padding:clamp(9px,1.7vw,22px);
+    display:grid; position:relative; margin:0; min-height:clamp(140px,30dvh,222px); padding:clamp(9px,1.7vw,22px);
     place-items:center; background-color:#112036;
     background-image:repeating-linear-gradient(90deg,#98bcd80a 0 1px,transparent 1px 3px),
       repeating-linear-gradient(#07142540 0 2px,transparent 2px 4px);
@@ -30,7 +30,31 @@ html[data-scene="afterglow"] .af-home #af-world .aw-album {
   & canvas { display:block; width:auto; height:auto; max-width:100%; max-height:max(80px,min(54dvh,calc(100dvh - 268px))); box-shadow:0 5px 12px #06112085 }
   & p { text-align:center; line-height:1.55; text-wrap:pretty; margin:0 }
   & figure p { color:#cfdfef }
-  & [role=status] { margin:12px 0 14px; font-size:14px; color:#b6cfe6 }
+  & .aw-album-line {
+    display:flex; justify-content:center; align-items:center; min-height:48px; gap:12px;
+    font-size:14px; color:#b6cfe6;
+  }
+  & [data-album=read] {
+    min-height:36px; background:transparent; border-color:transparent; padding:0 4px;
+    color:#cde8ff; text-decoration:underline; text-underline-offset:4px;
+  }
+  /* Keep the same footprint when reading. PNG always comes from the canvas. */
+  & figure:has(blockquote:not([hidden])) canvas { visibility:hidden }
+  & blockquote {
+    position:absolute; inset:5px; border:none; border-radius:3px; margin:0; max-width:none;
+    overflow:auto; display:grid; align-content:safe center; justify-content:center;
+    color:#263952; background:linear-gradient(117deg,#efd5ab,#fcf0d6 42%,#eed2a9);
+    font:bold clamp(17px,min(4.9vw,3.5dvh),26px)/1.57 'KaiTi','Microsoft YaHei',sans-serif;
+    text-align:left; white-space:pre-line; letter-spacing:.035em;
+  }
+  & blockquote :is(span,cite) { color:inherit; font:inherit }
+  & blockquote span { background:repeating-linear-gradient(transparent 0 calc(1.57em - 1px),#aa8b7577 calc(1.57em - 1px) 1.57em) }
+  & blockquote cite { text-align:right; color:#903e3b }
+  @media (max-height:470px) {
+    & blockquote { font-size:16px; line-height:1.35 }
+    & blockquote span { background:none }
+    & figure:has(blockquote:not([hidden])) { min-height:126px }
+  }
   & footer { justify-content:space-between; flex-wrap:wrap }
   & footer small { font:500 14px/1.4 var(--mono); color:var(--soft); min-width:54px; text-align:center }
   & footer > div { margin-left:auto }
@@ -42,7 +66,7 @@ html[data-scene="afterglow"] .af-home #af-world .aw-album {
     & header small { display:none }
     & header nav button { flex:1 }
     & h2 { font-size:19px }
-    & [role=status] { margin:10px 0; font-size:13px }
+    & .aw-album-line { min-height:42px; font-size:13px }
     & button { padding-inline:11px; font-size:13px }
     & footer, & footer div, & footer nav { gap:5px }
     & footer small { min-width:42px; font-size:12px }
@@ -61,6 +85,7 @@ html[data-scene="afterglow"] .af-home #af-world .aw-album {
     & :is([data-album=close],footer nav button) { width:34px }
     & figure { padding:5px; min-height:74px }
     & canvas { max-height:max(80px,calc(100dvh - 180px)) }
-    & [role=status] { margin:5px 0; font-size:13px }
+    & .aw-album-line { min-height:32px; font-size:13px }
+    & [data-album=read] { min-height:32px }
   }
 }

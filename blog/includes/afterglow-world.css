@@ -293,6 +293,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
     &:not([data-place=coast]) .aw-controls button:has(> span) svg { display:none }
     & .aw-overlay { padding:9px }
+    &:is([data-place=dome],[data-place=school],[data-place=platform]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
     &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=flat]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
     & .aw-book header { padding:13px 12px; gap:9px }
     & .aw-pages button { min-width:39px; padding-inline:6px }
@@ -362,7 +363,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button { font-size:12px; padding:0 9px; min-height:34px; gap:3px }
     & .aw-controls button:has(> span) { padding-inline:10px }
     & .aw-controls button:has(> span) svg { display:none }
-    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=summit],[data-place=road]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
+    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=summit],[data-place=road],[data-place=school],[data-place=platform],[data-place=dome]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
     & .aw-book { overflow:auto }
     & .aw-book header { padding:6px 16px }
     & .aw-book h2 { font-size:17px }

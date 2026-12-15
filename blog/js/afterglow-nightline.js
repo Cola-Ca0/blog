@@ -13,7 +13,7 @@
     function opened() {
       api.rename(door,'去站台');
       api.focus(.11,.46,.75);
-      api.caption('下课铃响了','门上的小窗映着雨。走廊尽头，有人在报站。');
+      api.caption('下课铃响了','走廊尽头，有人在报站。小克的明信片收进了地图里的相册。');
     }
     function play() { api.inspect('keys',{opened:opened}); }
     function knock() {
@@ -42,6 +42,7 @@
       api.caption('退潮时间','最后一趟车不在时刻表上。要先听见放学铃，它才肯停。');
     });
     api.tool('disc','弹琴',play);
+    api.tool('score','夜航曲',api.concert);
     door=api.tool('door',api.has('k14')?'去站台':'推门',leave);
     api.tool('room','回房间',function () {api.go('room');});
     f.paint=function (t) {
@@ -73,7 +74,7 @@
       lit=true;time=api.clock();
       api.found('station-lit');api.rename(next,'乘车');
       f.music.key(7);f.music.key(16,.29);api.focus(.246,.53,.68);
-      api.caption('请上车','车窗里有一片倒过来的星空。行李箱上，多了一道今天的检票孔。');
+      api.caption('请上车','车窗里有一片倒过来的星空。大肥鱼的明信片上，多了一道检票孔。');
       api.draw();
     }
     function schedule() {
@@ -91,6 +92,7 @@
     api.point('station-floor','月光下的海岸',.089,.563,function () {api.go('coast');});
     var next=api.tool('train',lit?'乘车':'检票',stamp);
     api.tool('clock','时刻表',schedule);
+    api.tool('score','夜航曲',api.concert);
     api.tool('left','音乐室',function () {api.go('school');});
     f.paint=function (t) {
       c.save();c.translate(557,248);c.rotate(.018);
@@ -161,6 +163,7 @@
     api.point('dome-exit','侧门外的灯火',.067,.565,function () {api.go('park');});
     var screen=api.tool('star','放映',project);
     var atlas=api.tool('scope','星图',chart);atlas.hidden=!api.has('m06');
+    api.tool('score','夜航曲',api.concert);
     api.tool('door','去乐园',function () {api.go('park');});
     api.tool('train','站台',function () {api.go('platform');});
     function rise(x) { return 90+Math.pow((x-860)/80,2); }
