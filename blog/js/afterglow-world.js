@@ -44,7 +44,7 @@
     tokyo:['geofront',.50,.53],hangar:['geofront',.50,.48],
     liyue:['harbor',.50,.49],lyco:['lyco',.55,.76],akiba:['akiba',.50,.50],
     school:['nightline',.48,.415],platform:['nightline',.49,.372],
-    dome:['nightline',.5,.712],park:['nightline',.5,.65],
+    dome:['nightline',.5,.712],park:['nightline',.695,.695],
     mailroom:['trails',.5,.53],hall:['trails',.5,.5],
     grove:['trails',.51,.52],temple:['trails',.5,.56]
   };
@@ -843,6 +843,12 @@
     function inspectObject(id,options) {
       var jobs=[load('closeup'),load('closeupStyle'),load('scenery')];
       if(id==='curtain')jobs.push(loadFigures(),load('pixels'));
+      if(id==='starmap') {
+        jobs.push(load('starmap'));
+        options=Array.from(discoveries).filter(function (id) {
+          return Object.hasOwn(places,id);
+        }).map(function (id) {return {id:id,name:places[id][0]};});
+      }
       travelPanel('closeup',jobs,function () {
         return window.afCloseup(closeup,id,options||{},{
           still:still,has:has,found:found,back:back,event:news.log,caption:caption,scenery:scenery,mail:mail,

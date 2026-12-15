@@ -473,7 +473,7 @@
       if(ui.cleanup)ui.cleanup();root.replaceChildren();
     }
     try {
-      var views={keys:piano,lantern:lantern,mail:mail,parcel:parcel,curtain:curtain,shelf:shelf,radio:radio,teahouse:tea,crossroads:crossroads};
+      var views={keys:piano,starmap:window.afStarMap,lantern:lantern,mail:mail,parcel:parcel,curtain:curtain,shelf:shelf,radio:radio,teahouse:tea,crossroads:crossroads};
       views[id](ui,options,api);
       document.addEventListener('keydown',key);document.addEventListener('visibilitychange',hide);
       close.focus({preventScroll:true});

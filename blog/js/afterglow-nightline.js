@@ -134,10 +134,10 @@
         api.caption('散场以后','七号把最后一张票根夹进星图。她说明天也会在。');
         return;
       }
-      api.found('m06');api.event('theater');
+      api.found('m06');api.event('theater');atlas.hidden=false;
       api.focus(.425,.224,.68);
       [0,4,7,2,0,12].forEach(function (n,i) {f.music.key(n+12,.48*i,true);});
-      api.caption('今夜的节目 · 归途','「把你坐过的车连起来。瞧，多了一座星座。」');
+      api.caption('今夜的节目 · 归途','「把你坐过的车连起来。瞧，多了一座星座。」她把星图推到你面前。');
     }
     api.caption('第七号讲解员',api.has('m06')?'「你回来啦。还是上次那个靠过道的座位，对吗？」':'「欢迎光临。今天有一位观众，刚好可以开场。」');
     api.point('dome-guide','掌心的星星',.664,.559,function () {
@@ -148,11 +148,14 @@
       }
     });
     api.point('dome-machine','光学投影仪',.482,.4,project);
-    api.point('dome-chart','桌上的星图',.68,.788,function () {
+    function chart() {
+      if(api.has('m06')) {api.inspect('starmap');return;}
       api.caption('星图背面的涂鸦','一只蓝色的鲸鱼绕着摩天轮游泳。轮子最高的地方，铅笔写着「在这里等一下」。');
-    });
+    }
+    api.point('dome-chart','桌上的星图',.68,.788,chart);
     api.point('dome-exit','侧门外的灯火',.067,.565,function () {api.go('park');});
     var screen=api.tool('star','放映',project);
+    var atlas=api.tool('scope','星图',chart);atlas.hidden=!api.has('m06');
     api.tool('door','去乐园',function () {api.go('park');});
     api.tool('train','站台',function () {api.go('platform');});
     function rise(x) { return 90+Math.pow((x-860)/80,2); }

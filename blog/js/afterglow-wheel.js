@@ -1,7 +1,10 @@
 /* Harbor wheel. The two rims rotate together but each gondola hangs vertically. */
 (function () {
   'use strict';
-  var cabins=48,r=181,oval=.933,step=2*Math.PI/cabins;
+  var cabins=60,r=181,oval=.933,step=2*Math.PI/cabins;
+  // The rotating light strips and the stationary supports are separate layers.
+  var lights=['#76cdff','#76eeef','#84e5be','#dde6a7','#ffc282','#ff9284','#ff809c',
+    '#fb86bb','#f599dd','#c282fc','#927bfe','#878aff','#799dff','#75b5ff','#6bc9ff'];
   function buffer(w,h) {
     var surface=document.createElement('canvas');surface.width=w;surface.height=h;
     return surface.getContext('2d');
@@ -17,17 +20,18 @@
   function truss() {
     var c=buffer(860,860);
     c.translate(430,430);c.scale(2,2);
-    circle(c,0,0,181,'#402b59',5);circle(c,0,0,181,'#ffe8db',2);
-    circle(c,0,0,170,'#9182d6',2);circle(c,0,0,158,'#67dbfc',1);
+    circle(c,0,0,170,'#38365d',4);circle(c,0,0,170,'#dbc9ef',1.15);
+    circle(c,0,0,155,'#ad93cf',1);circle(c,0,0,129,'#8276ae',.9);
+    circle(c,0,0,104,'#686592',1.1);
     for(var i=0;i<cabins;i++) {
-      c.rotate(step);
-      line(c,0,-181,-11,-169,'#e9ceff',1.55);line(c,0,-181,11,-169,'#bda0e7',1.4);
-      line(c,-13,0,0,-169,'#3f3c88',.98);line(c,13,0,0,-169,'#ffbed57f',1.2);
-      line(c,0,-9,0,-181,'#583547',2.15);
-      line(c,0,-10,0,-86,i%2?'#ffa6d4':'#ff6fa1',1.3);
-      line(c,0,-86,0,-166,i%2?'#7bd8ff':'#cabaff',1.4);
-      for(var k=0;k<14;k++)circle(c,0,-30-k*11,k%3 ? .92 : 1.4,k<6?'#ffbbae':'#c8f6ff');
-      circle(c,0,-171,2.4,'#ffe5b2');
+      var tint=lights[i%lights.length];
+      line(c,0,-170,-8,-155,'#d0bce3a8',1);line(c,0,-170,8,-155,'#b2a6d2aa',1);
+      line(c,-10,0,0,-169,'#343b6f',.82);line(c,10,0,0,-169,'#b09bc97f',.9);
+      line(c,-8,-161,0,-181,'#563e61',1.65);line(c,8,-161,0,-181,'#563e61',1.65);
+      line(c,0,-10,0,-181,'#342b57',3.45);
+      line(c,0,-10,0,-181,tint,2);
+      for(var k=0;k<17;k++)circle(c,0,-21-k*9.3,k%4 ? .7 : 1.25,k%3?tint:'#f6f0e6');
+      circle(c,0,-170,1.8,'#ffe6bf');c.rotate(step);
     }
     return c.canvas;
   }
@@ -47,7 +51,7 @@
   function shore(f,fx) {
     var c=f.c,layer=buffer(520,500),spokes=truss();
     var pods=['#ee677d','#7acaed','#f5ad42','#c89bf1','#5cd4ba','#ff779e'].map(carriage);
-    var hubX=1361,hubY=257;
+    var windowPod=carriage('#bfecff8c'),hubX=1361,hubY=257;
     function legs(offset,back) {
       layer.save();layer.translate(offset,0);
       for(var i=-1;i<=1;i+=2) {
@@ -80,12 +84,13 @@
     function clock() {
       var d=new Date();
       var stamp=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-      circle(layer,5,0,27,'#d67391');circle(layer,5,0,24,'#32214d');
-      for(var j=0;j<24;j++) {
-        var a=fx.tau*j/24;circle(layer,5+25*Math.cos(a),25*Math.sin(a),1.3,'#ffdc9d');
-      }
-      layer.fillStyle='#352546';layer.fillRect(-25,-10,60,20);
-      layer.fillStyle='#ffeaa1';layer.font='bold 17px monospace';layer.textAlign='center';layer.fillText(stamp,5,6);
+      circle(layer,5,0,13,'#30214d');circle(layer,5,0,10,'#9b8ec7');
+      circle(layer,5,0,7,'#4b4370');circle(layer,5,0,3,'#ffe5b8');
+      line(layer,-17,39,28,39,'#312746',5);
+      layer.fillStyle='#302544';layer.beginPath();layer.roundRect(-25,29,60,20,7);layer.fill();
+      layer.strokeStyle='#e6a76f';layer.lineWidth=1;layer.stroke();
+      layer.fillStyle='#ffdc89';layer.font='bold 16px monospace';layer.textAlign='center';
+      layer.shadowColor='#ff9a37';layer.shadowBlur=6;layer.fillText(stamp,5,45);
     }
     return function (t) {
       var a=t*fx.tau/92;
@@ -95,13 +100,16 @@
       for(var i=0;i<cabins;i++) {
         var u=a+i*step,x=Math.sin(u)*r*oval,y=-Math.cos(u)*r;
         var intensity=Math.pow(.5+.5*Math.cos(4*u-t*1.08),4);
-        line(layer,x+5,y,x+5-14*Math.sin(u),y+14*Math.cos(u),'#ebecff',1.55);
-        layer.drawImage(pods[i%pods.length],x-16,y-6,32,44);
         if(intensity>.1) {
+          layer.globalAlpha=intensity*.52;
+          line(layer,5+x*.12,y*.12,5+x,y,lights[i%lights.length],3.6);
           layer.globalAlpha=intensity;
-          fx.glow(layer,x,y+10,26,i%3?'#ff9ad982':'#71d9ffaf');
-          fx.star(layer,x+1,y+10,4,'#fff1c5');layer.globalAlpha=1;
+          fx.glow(layer,x,y+8,26,i%3?'#ff9ad982':'#71d9ffaf');
+          layer.globalAlpha=1;
         }
+        line(layer,x-5,y,x+5,y,'#554063',1.7);
+        // The full diagonal of a pod fits even the shortest projected chord.
+        layer.drawImage(i%15===0?windowPod:pods[i%pods.length],x-11.2,y-8.4,22.4,30.8);
       }
       station();legs(9,false);clock();layer.restore();
       c.drawImage(layer.canvas,hubX-260,hubY-251);
@@ -179,7 +187,7 @@
     }
     function exit() {
       ride=null;f.hold=false;onTop=false;
-      api.focus(.631,.5,0);
+      api.focus(.695,.5,0);
       api.rename(board,'乘坐');api.rename(next,'天文馆');
       post.hidden=false;
       api.caption('一圈以后','长椅上的书被风翻了一页。轮子还在慢慢地转。');api.draw();
