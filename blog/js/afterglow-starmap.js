@@ -103,7 +103,7 @@
     }
     c.strokeStyle='#aac9e078';c.lineWidth=1;c.strokeRect(26.5,26.5,W-53,H-53);
     c.fillStyle='#c1ddf0';c.font='bold 21px monospace';c.fillText('AFTERGLOW    /    STAR THEATER',62,77);
-    c.textAlign='right';c.fillText('Nº 07    ✧    归途',1538,77);
+    c.textAlign='right';c.fillText('PHILIA    ✧    归途',1538,77);
   }
 
   function whale(c,fx) {
@@ -123,8 +123,8 @@
     canvas.width=back.width=W;canvas.height=back.height=H;
     ui.main.appendChild(canvas);canvas.setAttribute('role','img');
     var c=canvas.getContext('2d'),paper=back.getContext('2d');
-    ui.title('No. 07   /   STAR THEATER','星图 · 归途');
-    api.caption('七号的星图','「每次来，都可以把新去过的地方画进去。」');
+    ui.title('PHILIA   /   STAR THEATER','星图 · 归途');
+    api.caption('菲莉娅的星图','「每次来，都可以把新去过的地方画进去。」');
     var points=route.map(function (_,i) {
       var index=(26+i*outline.length/n)%outline.length,k=Math.floor(index);
       var a=outline[k],b=outline[(k+1)%outline.length];
@@ -149,7 +149,7 @@
       c.fillText(pad(at+1)+' / '+pad(n),62,847);
       c.font='bold 35px "Microsoft YaHei", sans-serif';c.fillStyle='#e2f1fc';c.fillText(route[at].name,234,849);
       c.textAlign='right';c.font='23px "Microsoft YaHei", sans-serif';c.fillStyle='#bad2eb';
-      c.fillText('七号  ·  为你留着靠过道的座位',1537,847);
+      c.fillText('菲莉娅  ·  为你留着靠过道的座位',1537,847);
     }
     function select(index,sound) {
       at=(index+n)%n;

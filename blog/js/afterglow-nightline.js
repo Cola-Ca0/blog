@@ -131,7 +131,8 @@
       show=!show;began=api.clock();api.draw();
       api.rename(screen,show?'熄灯':'放映');
       if(!show) {
-        api.caption('散场以后','七号把最后一张票根夹进星图。她说明天也会在。');
+        api.focus(.767,.46,.76);
+        api.caption('散场以后','菲莉娅把最后一张票根夹进星图。她说明天也会在。');
         return;
       }
       api.found('m06');api.event('theater');atlas.hidden=false;
@@ -139,12 +140,16 @@
       [0,4,7,2,0,12].forEach(function (n,i) {f.music.key(n+12,.48*i,true);});
       api.caption('今夜的节目 · 归途','「把你坐过的车连起来。瞧，多了一座星座。」她把星图推到你面前。');
     }
-    api.caption('第七号讲解员',api.has('m06')?'「你回来啦。还是上次那个靠过道的座位，对吗？」':'「欢迎光临。今天有一位观众，刚好可以开场。」');
+    api.caption('菲莉娅',api.has('m06')?'「你回来啦。还是上次那个靠过道的座位，对吗？」':
+      api.has('road-journal')?'「认得这张图吗？那晚在车顶上只画了一半。坐下吧，我把另一半放给你看。」':
+      '「欢迎光临。今天有一位观众，刚好可以开场。」');
     api.point('dome-guide','掌心的星星',.664,.559,function () {
       if(!show)project();
       else {
-        f.music.bell(880);
-        api.caption('七号','「他们把我的关机时间设在最后一个人离场之后。所以，我总把自己也算进去。」');
+        f.music.bell(880);api.focus(.767,.46,.76);
+        api.caption('菲莉娅',api.has('road-journal')?
+          '「你看，车顶上那颗星也在这里。那时候我还以为，得一直跟着它走呢。」':
+          '「我试过一个人放映。可是，想说『快看』的时候，不知道该说给谁听。」');
       }
     });
     api.point('dome-machine','光学投影仪',.482,.4,project);
@@ -188,14 +193,20 @@
       c.restore();
     }
     f.paint=function (t) {
-      fx.glow(c,1301,451,41+Math.cos(t*2)*9,'#a7eaff84');
+      var glow=.5+.5*Math.cos(t*2);
+      fx.glow(c,1301,451,32+glow*18,'#a7eaff84');
+      fx.glow(c,1710,285,22+glow*16,'#90cafa72');
+      fx.star(c,1710,285,4+glow*5,'#cff8fa');
       if(!show)return;
       var u=api.still()?8.3:api.clock()-began,p=fx.ease(u/1.2);
       c.fillStyle='rgba(5,10,33,'+(.38*p)+')';c.fillRect(0,0,1960,800);
       fx.glow(c,1301,451,56,'#a7eaff99');
       c.save();
       c.beginPath();c.moveTo(0,0);c.lineTo(1960,0);c.lineTo(1960,225);
-      c.lineTo(1780,277);c.lineTo(1675,179);c.lineTo(1470,200);c.lineTo(1415,330);
+      // Trace above Philia's hair ornament, her wrist and the projector.
+      c.lineTo(1818,295);c.lineTo(1818,270);c.lineTo(1765,256);c.lineTo(1765,174);
+      c.lineTo(1697,149);c.lineTo(1633,133);c.lineTo(1633,181);
+      c.quadraticCurveTo(1480,157,1424,319);c.lineTo(1415,330);
       c.lineTo(1320,306);c.lineTo(1260,384);c.lineTo(1110,413);c.lineTo(1080,244);
       c.lineTo(1018,222);c.lineTo(838,316);c.lineTo(792,408);
       c.quadraticCurveTo(279,399,0,238);c.closePath();c.clip();

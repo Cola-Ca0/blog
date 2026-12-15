@@ -338,7 +338,7 @@
       point('forest','山坡上的林间小路',.733,.273,function () {api.go('grove');});
       point('pack','帆布背包',.309,.81,function () {
         found('road-journal');starMap=!starMap;
-        say('公路旅行相册',starMap?'菲利娅在车顶画了一条星路。「去航天发射中心，隧道前走岔路。」':'最后一页夹着一片叶子。抬头，隧道上方的山坡藏着一条小路。');
+        say('公路旅行相册',starMap?'菲莉娅在车顶画了一条星路。「去航天发射中心，隧道前走岔路。」':'最后一页夹着一片叶子。抬头，隧道上方的山坡藏着一条小路。');
         api.draw();
       });
       function fork() { api.travel('orbital'); }
