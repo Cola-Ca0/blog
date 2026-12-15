@@ -110,7 +110,26 @@
     var waveAt=null, tideButton, pixelAt=null, signalAt=null, relay=false, nightCity=false;
     var seaside, trip, service, from, guests, magnification=1;
     var bay=$('.aw-bay'), vista=bay.querySelector('canvas'), portImage, portX=.5;
-    var figures;
+    var figures,decor,resetDetail;
+    // Paint small props at the panorama's density. Never scale the next scene's
+    // backing canvas or change the logical coordinates used for hit testing.
+    function prepareDetail() {
+      if (place==='street' || place==='room') {
+        decor=window.afScenery && window.afScenery.gallery({scenery:scenery,still:still,draw:draw});
+      }
+      if (!['room','street','lane','vista','akiba','fuel','pier','tide'].includes(place))return;
+      var layer=place==='room'?weather:surf,w=layer.width,h=layer.height,c=layer.getContext('2d');
+      if(!c)return;
+      layer.width=w*2;layer.height=h*2;
+      // Akiba already derives its own transform from the buffer dimensions.
+      if(place!=='akiba')c.scale(2,2);
+      resetDetail=function () {layer.width=w;layer.height=h;};
+    }
+    function releaseDetail() {
+      if(decor)decor.dispose();
+      if(resetDetail)resetDetail();
+      decor=resetDetail=null;
+    }
     var listener=$('.aw-listener'),quietAt=0,waiting=false,moonAt=null;
     function wake() {
       if (place!=='roof')return;
@@ -349,12 +368,23 @@
       // A wide display can show all four roommates and the items at both ends.
       var minHeight = seaside ? height*(width<700 ? .68 : panoramas[place][0]==='seaside' ? .86 : .80) : place==='flat' ? height*.78
         : Math.min(height,Math.max(width*.67,height*.78));
-      filmHeight = Math.max(width/ratio,minHeight) * zoom;
+      var baseHeight=Math.max(width/ratio,minHeight);
+      // Include both halves of the picnic box even on a narrow screen.
+      if(place==='summit' && zoom>1)zoom=Math.min(zoom,Math.max(1,width*7.16/(baseHeight*ratio)));
+      filmHeight=baseHeight*zoom;
       filmWidth = filmHeight * ratio;
       film.style.height = filmHeight+'px';
       film.style.width = filmWidth+'px';
       var top = lens>=0 ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.45;
       if (seaside) top=filmHeight>height ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.39;
+      if (place==='summit') {
+        // Leave room for the lower caption and controls when looking down at the deck.
+        var margin=height<500?51:width<700?Math.min(height*.31,180):Math.min(height*.16,95);
+        // The open ribbon reaches slightly below the base. Reserve both lines
+        // of the caption when the camera pushes in, including short windows.
+        margin+=clamp((magnification-1)*1.7,0,1)*(height<500?41:width<700?2:height>width?66:43);
+        top=Math.min(top,height-margin-.927*filmHeight);
+      }
       if (place==='pier') {
         // Keep the shell on the quay within reach, even on very wide displays.
         var shoreLimit=controls.getBoundingClientRect().top-25-seaside.quay*filmHeight;
@@ -365,12 +395,13 @@
       film.style.transform = 'translate3d('+left+'px,'+(top-height/2)+'px,0)';
       if (!bay.hidden) positionBay();
     }
-    function focusScene(x,y,duration) {
+    function focusScene(x,y,duration,zoom) {
       if (duration && drag) return;
-      if (duration && !still() && filmWidth>width+1) {
-        glide={at:tick,from:view.x,top:view.y,x:x,y:y,seconds:duration};
+      zoom=zoom || magnification;
+      if (duration && !still() && (filmWidth>width+1 || zoom!==magnification)) {
+        glide={at:tick,from:view.x,top:view.y,x:x,y:y,seconds:duration,scale:magnification,zoom:zoom};
       } else {
-        glide=null;view={x:x,y:y||.5};projection();
+        glide=null;magnification=zoom;view={x:x,y:y||.5};projection();
       }
     }
     function draw() {
@@ -379,6 +410,7 @@
         var u=clamp((tick-glide.at)/glide.seconds,0,1),ease=u*u*(3-2*u);
         view.x=glide.from+(glide.x-glide.from)*ease;
         view.y=glide.top+(glide.y-glide.top)*ease;
+        magnification=glide.scale+(glide.zoom-glide.scale)*ease;
         if (u>=1) glide=null;
         projection();
       }
@@ -425,16 +457,10 @@
       if (place==='room') {
         var c=weather.getContext('2d');
         if (catHere && c) window.afHousecat(c,tick,tick-catAwake,still());
-        if (letterHere) window.afEnvelope(c);
-        if (has('parcel-sent')) {
-          c.save();c.translate(429,259);
-          c.fillStyle='#432740';c.fillRect(-25,10,58,7);
-          c.fillStyle='#995239';c.fillRect(-25,-11,54,24);
-          c.fillStyle='#cf9860';c.fillRect(-25,-11,42,24);
-          c.fillStyle='#fad29b';c.beginPath();c.moveTo(-25,-11);c.lineTo(-14,-19);c.lineTo(29,-19);
-          c.lineTo(17,-11);c.fill();
-          c.fillStyle='#89404a';c.fillRect(-6,-11,4,24);c.fillRect(-25,-1,54,4);
-          c.fillStyle='#f0ddaf';c.fillRect(4,-8,11,6);c.restore();
+        if (decor && (letterHere || has('parcel-sent'))) {
+          var mailArt=decor.picture('letterset');
+          if (letterHere) window.afEnvelope(c,mailArt);
+          if (has('parcel-sent')) window.afEnvelope(c,mailArt,true);
         }
       }
     }
@@ -473,24 +499,42 @@
       }
       draw();
     }
-    function frame() {
-      var now = performance.now();
-      tick += Math.min(.09,(now-last)/1000);
-      last = now;
-      draw();
-      if (coast || trip) animation=requestAnimationFrame(frame);
-      else timer=setTimeout(frame,seaside && seaside.fast && seaside.fast()?Math.max(5,38-(performance.now()-now)):58);
+    // Use one clock even when drawing a frame opens a panel or ends a ride.
+    // Resting panoramas sleep between paints. Align moving scenery with refresh.
+    var due=0;
+    function cancelDraw() {
+      clearTimeout(timer);cancelAnimationFrame(animation);
+      timer=animation=0;
+    }
+    function interval() {
+      if(coast || trip)return 0;
+      return glide || signalAt!==null || (seaside && seaside.fast && seaside.fast())?1000/30:1000/16;
+    }
+    function queuePaint() {
+      timer=0;animation=requestAnimationFrame(frame);
+    }
+    function schedule() {
+      if(timer || animation || !world.open || !place || active || document.hidden || still() || place==='flat')return;
+      var wait=due-performance.now();
+      if(wait>36)timer=setTimeout(queuePaint,wait-17);
+      else queuePaint();
+    }
+    function frame(now) {
+      animation=0;
+      if(!world.open || active || document.hidden || still())return;
+      if(now+1<due) {queuePaint();return;}
+      tick+=clamp((now-last)/1000,0,.09);last=now;
+      var step=interval();
+      due=step?Math.max(now+step/2,due+step):now;
+      draw();schedule();
     }
     function refresh() {
-      clearTimeout(timer); cancelAnimationFrame(animation);
+      cancelDraw();
       if (seaside && seaside.silence && (!world.open || document.hidden || active || still())) seaside.silence();
       if (!world.open || document.hidden || active || !place) return;
-      projection(); draw();
-      if (!still() && place!=='flat') {
-        last=performance.now();
-        if (coast || trip) animation=requestAnimationFrame(frame);
-        else timer=setTimeout(frame,58);
-      }
+      projection();draw();
+      last=performance.now();due=last+interval();
+      schedule();
     }
     function resize() {
       if (!world.open) return;
@@ -526,9 +570,13 @@
         return img.decode();
       });
       if (region) arrival=Promise.all([arrival,load(region[0])]);
-      if (region && (region[0]==='nightline'||region[0]==='trails')) {
+      if (region && (region[0]==='nightline'||region[0]==='trails'||target==='summit')) {
         arrival=Promise.all([arrival,load('scenery')]);
         if (target==='park') arrival=Promise.all([arrival,load('wheel')]);
+        var effects={summit:['firefly'],platform:['liner'],dome:['orrery'],park:['orrery','festivalSky']}[target] || [];
+        if(effects.length)arrival=Promise.all([arrival].concat(effects.map(function (name) {
+          return load(name).catch(function () {});
+        })));
       }
       if (echoes.indexOf(target)>=0 || target==='pier' || target==='road') {
         // Optional travellers never keep a panorama from opening.
@@ -539,7 +587,9 @@
       }
       if (target==='liyue') arrival=Promise.all([arrival,load('festival').catch(function () {})]);
       if (target==='lyco') arrival=Promise.all([arrival,load('city')]);
+      if (target==='street'||target==='lane') arrival=Promise.all([arrival,load('cat').catch(function () {})]);
       if (target==='lane') arrival=Promise.all([arrival,load('scenery').catch(function () {})]);
+      if (target==='street' || target==='room') arrival=Promise.all([arrival,load('scenery'),load('displays')]);
       if (target==='tokyo') {
         unit=new Image();
         unit.src=files.unit;
@@ -569,6 +619,7 @@
         if (seq!==serial) return;
         if (coast) coast.dispose();
         if (seaside && seaside.dispose) seaside.dispose();
+        releaseDetail();
         clearRide(); from=place; coast=seaside=service=glide=null; magnification=1;
         lens = -1; current = -1; darkAt = null;
         quietAt=tick;moonAt=null;listener.hidden=true;world.removeAttribute('data-quiet');
@@ -600,6 +651,7 @@
           });
         } else picture.src=source;
         label();
+        prepareDetail();
         setup(img,armor,unit);
         if (place==='street') {
           // The billboard's station break never replaces a message or the record shop cue.
@@ -659,7 +711,7 @@
           audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
           score:files.orbitalScore,orbitalRadio:files.orbitalRadio,inspect:inspectObject,shoot:shoot,wish:wish,
-          picture:decoded || picture,scenery:scenery,concert:concert,
+          picture:decoded || picture,scenery:scenery,decor:decor,concert:concert,
           armor:armor,unit:unit,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
@@ -736,7 +788,7 @@
         point('neighbours','隔壁的邀请函',.558,.35,neighbours);
         if (has('flat')) souvenirs();
         point('shark','鲨鱼玩偶',.686,.217,function () { caption('一只鲨鱼','肚子上缝着小小的“A”。它替我看着这台电脑，已经很久了。'); });
-        point('screen','老式电脑',.661,.49,computer);
+        point('screen','老式电脑',.661,.49,computer).className='aw-inlay aw-crt';
         point('lamp','台灯',.45,.388,function () {
           var off = world.toggleAttribute('data-dim');
           caption(off?'熄灯':'开灯',off?'窗外的霓虹把天花板染成了紫色。':'灯罩还是暖的。');
@@ -753,7 +805,7 @@
           if (signalAt!==null) { signalAt=null; caption('广播结束','屏幕上只剩下一枚光标。'); draw(); }
           else signal();
         });
-        point('dial','收音机调频旋钮',.606,.094,function () {inspectObject('radio',{pixel:pixelEcho});});
+        point('dial','收音机调频旋钮',.647,.095,function () {inspectObject('radio',{pixel:pixelEcho});}).className='aw-inlay';
         if (catHere) {
           found('cat-home'); news.log('cat');
           caption('窗外还在下雨','黑猫跟到了家。键盘暖和，它一来，整行字都变成了 z。');
@@ -775,7 +827,7 @@
             layer('paper'); clean=news.print(paper,back,true);
             caption('来信已收好','窗外还在下雨。');
           });
-          letter.className='aw-treasure';
+          letter.className='aw-inlay aw-mail';
         }
         point('window','雨窗',.883,.39,function () { caption('玻璃上的字',has('crt-letter')?'好久不见。':'雨水顺着一道指痕往下流。像有人在窗外写过字。'); });
         tool('roof','天台',roof);
@@ -793,7 +845,7 @@
         view.x=.504;
         caption('包裹到了','门外的包裹被搁在了台灯下的书堆旁。');
       }
-      point('gift','房门外的包裹',.396,.717,function () {inspectObject('parcel');}).className='aw-treasure';
+      point('gift','房门外的包裹',.396,.717,function () {inspectObject('parcel');}).className='aw-inlay aw-mail';
     }
     function room() { loadScene('room'); }
     function beach() { loadScene('coast'); }
@@ -864,7 +916,8 @@
     }
     function inspectObject(id,options) {
       var jobs=[load('closeup'),load('closeupStyle'),load('scenery')];
-      if(id==='curtain')jobs.push(loadFigures(),load('pixels'));
+      if(id==='parcel')jobs.push(load('collection'));
+      if(id==='curtain')jobs.push(loadFigures(),load('pixels'),load('office'));
       if(id==='starmap') {
         jobs.push(load('starmap'));
         options=Array.from(discoveries).filter(function (id) {
@@ -880,8 +933,9 @@
     }
     function homecoming() {
       if(!fullBag() || place!=='flat')return;
-      travelPanel('welcome',[load('welcome'),load('notesStyle'),load('souvenirs'),load('cat'),load('festival'),loadFigures()],function () {
-        return window.afHomecoming(welcome,{still:still,found:found,back:back,has:has});
+      travelPanel('welcome',[load('welcome'),load('notesStyle'),load('souvenirs'),load('cat'),load('festival'),
+        load('collection'),load('scenery'),loadFigures()],function () {
+        return window.afHomecoming(welcome,{still:still,found:found,back:back,has:has,scenery:scenery});
       });
     }
     function followClue(id,step) {
@@ -944,10 +998,10 @@
       if (loading || (active && active!=='map')) return;
       var seq=++serial;
       loading=true;
-      Promise.all([load('seaside'),load('souvenirs')]).then(function () {
+      Promise.all([load('seaside'),load('souvenirs'),load('scenery'),load('collection')]).then(function () {
         if (seq!==serial || !world.open) return;
         layer('bag');
-        clean=window.afBag(bag,has,back,returnHome,wish(),followClue);
+        clean=window.afBag(bag,has,back,returnHome,wish(),followClue,window.afCollection({scenery:scenery}));
       }).catch(function () {
         if (seq!==serial) return;
         if (active) back();
@@ -1168,6 +1222,7 @@
       if (current<0 && n<0) current = 0;
       current = (scenes.length+current+n)%scenes.length;
       var obj = scenes[current];
+      if(place==='summit' && obj.id!=='summit-cake')magnification=1;
       view.x=obj.x; if (seaside) view.y=obj.y; projection();
       obj.el.focus({preventScroll:true});
       caption(obj.el.getAttribute('aria-label'),'再点一下亮点，或按 Enter 查看。');
@@ -1285,7 +1340,7 @@
       var seq=++serial, instant=exposure();
       var name=seaside && seaside.photoName && seaside.photoName() || locationName();
       loading=true;
-      clearTimeout(timer); cancelAnimationFrame(animation);
+      cancelDraw();
       if (seaside && seaside.silence) seaside.silence();
       Promise.all([load('camera'),load('cameraStyle')]).then(function () {
         if (seq!==serial || !world.open) return;
@@ -1499,10 +1554,11 @@
     pan.onpointercancel=function () { drag=null; };
     world.onclose=function () {
       news.touch();
-      serial++; loading=false; clearTimeout(timer); cancelAnimationFrame(animation); stopWalking();
+      serial++; loading=false; cancelDraw(); stopWalking();
       if (active) back();
       if (coast) coast.dispose();
       if (seaside && seaside.dispose) seaside.dispose();
+      releaseDetail();
       clearRide(); place=coast=seaside=service=drag=guests=null;
       controls.replaceChildren(); points.replaceChildren(); points.hidden=false;
       picture.removeAttribute('src');

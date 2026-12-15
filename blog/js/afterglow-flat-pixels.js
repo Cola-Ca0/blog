@@ -429,10 +429,67 @@
     return shift.current;
   }
 
+  // The room and the detail panel share a single, static miniature.
+  function cabinet(c,collected) {
+    function band(x,y,w,h,colors) {
+      var g=c.createLinearGradient(x,y,x+w,y+h);
+      colors.forEach(function (color,i) {g.addColorStop(i/(colors.length-1),color);});
+      return g;
+    }
+    function oval(x,y,w,h,color) {
+      c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();
+    }
+    var brass=['#6d3330','#f5ac67','#fff0b6','#bb6d40','#623131','#f8bc79','#80412e'];
+    var edge=band(2,73,296,0,['#783934','#fdb06b','#ba5f3c','#f19e60','#622d3f']);
+    var wood=band(0,71,0,12,['#ffcd8e','#a5543b','#793434','#371937']);
+    var plinth=band(0,62,0,10,['#775982','#342335','#131632','#745065']);
+    c.save();c.globalCompositeOperation='destination-over';
+    for(var i=0;i<3;i++) {
+      var x=50+100*i,found=collected[i],rim=band(x-34,0,68,0,brass);
+      oval(x,64,23,3.8,'#0f1020b0');
+      oval(x,64,31,4.8,found?'#38243d':'#2a243c');
+      oval(x,64,32.8,5.8,rim);
+      oval(x,65,34,6,plinth);
+      oval(x,67,34,5.7,rim);
+      oval(x,68,35,6,'#331832');
+      oval(x+4,71,40,4,'#210c22a8');
+      if(found)glow(c,x,33,39,['#619de45a','#ffa85b69','#e8c1fc5a'][i]);
+    }
+    box(c,'#421a2bc7',6,74,289,1);
+    box(c,'#ffce8c85',1,78,298,1);
+    box(c,wood,1,74,298,8);
+    box(c,edge,0,73,300,3);box(c,'#27172e',2,80,296,4);
+    c.fillStyle=band(0,60,0,16,['#4a1e3c','#ae5745','#fdb671']);
+    c.fill(new Path2D('M0 74L13 59H287L300 74Z'));
+    c.fillStyle='#683838';
+    c.fill(new Path2D('M19 81H41L21 92ZM281 81H259L279 92Z'));
+    c.restore();
+    [13,287].forEach(function (x) {
+      box(c,band(x-4,0,9,0,brass),x-5,73,10,10);oval(x,78,2,2,'#5a2730');
+      oval(x,77.6,1,1,'#ffdb8e');
+    });
+    for(i=0;i<3;i++) {
+      x=50+100*i;
+      if(!collected[i]) {
+        // Frosted glass follows the rim. The vacant spaces need no floating labels.
+        c.save();c.translate(x,0);
+        var dome=new Path2D('M-30 64L-30 33C-30 -6 30 -6 30 33V64Q0 72 -30 64Z');
+        c.fillStyle=band(-30,0,60,0,['#f5b1b74f','#f5b1b713','#92acdf33','#5a579d14','#83def55c']);
+        c.fill(dome);c.lineWidth=.8;c.strokeStyle='#ffddac99';c.stroke(dome);
+        c.strokeStyle='#fce7ddbc';c.lineCap='round';c.lineWidth=2;
+        c.stroke(new Path2D('M-25 33Q-25 18 -13 13M-25 40V46M26 60V50'));
+        c.restore();
+        glow(c,x,40,16,'#f492596b');glint(c,'#fac08a',x,40);glint(c,paper,x-13,12);
+      }
+      oval(x,71,3,2,band(x-3,0,6,0,brass));
+      oval(x,70.5,1.5,1.3,collected[i]?[sets[0][3],honey,mint][i]:'#6c4753');
+    }
+  }
+
   // G01–G03 use the same figures as the apartment, without its backdrop or clock.
   window.afFlatShelf=function(canvas,collected) {
-    var c=surface(canvas,300,80);
-    c.clearRect(0,0,300,80);
+    var c=surface(canvas,300,92);
+    c.clearRect(0,0,300,92);
     for(var i=0;i<3;i++) {
       var x=50+i*100, found=collected[i], trim=found?[sets[0][3],honey,mint][i]:'#62719b';
       if(models) {
@@ -468,19 +525,10 @@
         glint(c,paper,x-27,23);glint(c,trim,x+25,13);
       } else {
         c.save();c.globalCompositeOperation='source-atop';
-        box(c,'#1c2541',x-50,0,100,80);c.restore();
-        box(c,trim,x-4,30,9,3);box(c,trim,x-6,32,3,4);
-        box(c,trim,x+3,32,3,6);box(c,trim,x-1,37,6,3);
-        box(c,trim,x-1,39,3,4);box(c,trim,x-1,46,3,3);
+        box(c,'#221934',x-50,0,100,80);c.restore();
       }
-      c.save();c.globalCompositeOperation='destination-over';
-      dot(c,'#21193891',x,65,24,3);
-      dot(c,found?'#463561':'#2c3656',x,65,30,5);
-      dot(c,trim,x,65,32,6);dot(c,ink,x,66,33,7);
-      dot(c,found?'#93556a':'#343f62',x,69,32,6);
-      dot(c,ink,x,70,33,7);c.restore();
-      if(found)glint(c,trim,x,73);
     }
+    cabinet(c,collected);
   };
 
   window.afFlatPixels=function(canvas,state,t,age) {

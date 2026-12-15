@@ -11,28 +11,66 @@
     var b=el(parent,'button',title,cls);
     b.type='button';b.onclick=fn;return b;
   }
+  // Engrave the playable pitches on the same treble staff as their number keys.
+  function manuscript(score,notes,ui,api) {
+    var fx=window.afScenery;
+    fx.artwork(api,'scorepaper').then(function (img) {
+      if(!ui.live)return;
+      img.alt='';img.draggable=false;score.prepend(img);
+    }).catch(function () { /* The notation remains playable on plain paper. */ });
+    function add(parent,name,attrs) {
+      var n=document.createElementNS('http://www.w3.org/2000/svg',name);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k,attrs[k]); });
+      parent.appendChild(n);return n;
+    }
+    score.setAttribute('role','img');score.setAttribute('aria-label','旋律 '+notes.join(' '));
+    var ink=add(score,'svg',{viewBox:'0 0 548 145','aria-hidden':true});
+    var staff=add(ink,'g',{fill:'none',stroke:'currentColor','stroke-width':1.4,opacity:.84});
+    for(var i=0;i<5;i++)add(staff,'path',{d:'M74 '+(30+12*i)+' H474'});
+    add(staff,'path',{d:'M74 30V78 M466 30V78 M473 30V78'});
+    add(staff,'path',{d:'M472 29V79','stroke-width':4});
+    var clef=add(ink,'g',{fill:'none',stroke:'currentColor','stroke-linecap':'round'});
+    add(clef,'path',{d:'M96 79 C73 68 97 42 112 59 C128 78 93 98 83 74 C74 52 118 36 102 13 C86 21 101 53 105 84 C109 109 88 110 89 97','stroke-width':3.2});
+    add(clef,'path',{d:'M84 73 C77 54 109 39 105 23 M92 77 C79 61 101 48 111 60','stroke-width':5.2});
+    add(clef,'circle',{cx:90,cy:96,r:4.7,fill:'currentColor'});
+    return notes.map(function (n,i) {
+      var x=146+71*i,y=90-6*(n-1),grp=add(ink,'g',{'class':'acu-note',transform:'translate('+x+' 0)'});
+      add(grp,'circle',{cx:0,cy:119,r:17,'class':'acu-seal'});
+      add(grp,'text',{x:0,y:127,'text-anchor':'middle'}).textContent=n;
+      if(n===1)add(grp,'path',{d:'M-16 90H16',stroke:'currentColor','stroke-width':1.55});
+      add(grp,'path',{d:'M8.1 '+y+' v-40',stroke:'currentColor','stroke-width':2.3});
+      add(grp,'ellipse',{cx:0,cy:y,rx:9.7,ry:6.3,transform:'rotate(-18 0 '+y+')'});
+      add(grp,'path',{'class':'acu-beat',d:'M0 4 Q1 13 10 14 Q1 15 0 24 Q-1 15 -10 14 Q-1 13 0 4'});
+      return grp;
+    });
+  }
   function piano(ui,options,api) {
     ui.title('MUSIC ROOM   /   01','放学铃');
-    var score=el(ui.main,'div',null,'score'),notes=[1,3,5,2,1],played=0,done=api.has('k14');
-    var keys=el(ui.main,'div',null,'piano'),whites=[],semitones=[0,2,4,5,7,9,11,12],playing=0;
+    var score=el(ui.main,'div',null,'score'),notes=window.afScenery.schoolTune,played=0,done=api.has('k14');
+    var keys=el(ui.main,'div',null,'piano'),whites=[],semitones=[0,2,4,5,7,9,11,12];
     var labels=['Do','Re','Mi','Fa','Sol','La','Si','Do′'];
-    var marks=notes.map(function (n) {return el(score,'span',String(n));});
-    score.setAttribute('aria-label','旋律 '+notes.join(' '));
-    function update() {
+    var marks=manuscript(score,notes,ui,api),demo=null;
+    if(!api.still())ui.main.classList.add('acu-animate');
+    function update(cue) {
       marks.forEach(function (mark,i) {
         mark.classList.toggle('played',i<played);
-        mark.classList.toggle('next',i===played);
+        mark.classList.toggle('next',i===(cue==null?played:cue));
       });
+      score.classList.toggle('complete',played===notes.length);
     }
     function flash(b) {
+      if(b.release)b.release();
       b.classList.add('pressed');
-      var mark=String(++playing);b.dataset.hit=mark;
-      ui.after(function () {if(b.dataset.hit===mark)b.classList.remove('pressed');},190);
+      b.release=ui.after(function () {b.classList.remove('pressed');b.release=null;},190);
     }
-    var demo=0;
-    function stop() {demo++;ui.music.silence(); }
+    function stop() {
+      if(!demo)return;
+      demo();demo=null;listen.textContent='听一遍';
+      ui.music.silence();update();ui.say('轮到你了。');
+    }
+    ui.onhide=stop;
     function play(b,n) {
-      if(demo%2)stop();
+      stop();
       flash(b);ui.music.key(n);
       var number=semitones.indexOf(n)+1;
       if(played===notes.length)played=0;
@@ -57,19 +95,18 @@
       var b=button(keys,'',function () {play(b,semitones[i]+1);},'ebony');
       b.style.left=((i+1)*12.5)+'%';b.setAttribute('aria-label','升 '+labels[i]);
     });
-    ui.action('听一遍',function () {
-      if(demo%2)stop();
-      var tag=++demo;
-      played=0;update();
-      notes.forEach(function (n,i) {
-        function cue() {
-          if(tag!==demo)return;
-          ui.music.key(semitones[n-1]);flash(whites[n-1]);
-          marks.forEach(function (mark,k) {mark.classList.toggle('next',k===i);});
+    var listen=ui.action('听一遍',function () {
+      if(demo) {stop();return;}
+      played=0;listen.textContent='停一下';ui.say('听听这几个音。');
+      function cue(i) {
+        if(i===notes.length) {
+          demo=null;listen.textContent='听一遍';update();ui.say('轮到你了。');return;
         }
-        if(i)ui.after(cue,i*510);else cue();
-      });
-      ui.after(function () { if(tag===demo){demo++;update();} },2600);
+        var k=notes[i]-1;
+        ui.music.key(semitones[k]);flash(whites[k]);update(i);
+        demo=ui.after(function () {cue(i+1);},510);
+      }
+      cue(0);
     });
     var exit=ui.action('推门去站台',function () {api.go('platform');});
     exit.hidden=!done;
@@ -112,6 +149,8 @@
       var ok=api.mail({text:value,number:number,opened:false});
       api.found('parcel-sent');api.event('postmark');
       ui.music.tone(96,.19,.31,0,'triangle',62);ui.music.bell(698);
+      var imprint=window.afScenery.stamp(true);
+      imprint.setAttribute('aria-hidden','true');card.appendChild(imprint);
       card.classList.add('stamped');input.readOnly=true;next.hidden=true;
       options.sent();ui.say(ok?'邮戳盖好了。到房门外看看吧。':'本机无法保存。请在关闭页面前回房间拆信。');
       send.textContent='回房间';send.onclick=function () {api.go('room');};
@@ -159,13 +198,9 @@
       ui.action('再去邮局',function () {api.go('mailroom');});
     }
     if(!data) {missing();return;}
-    var icons=[
-      'M8 40L27 21M19 29L24 8M19 29L33 10M19 29L42 19',
-      'M11 43Q42 13 21 9T17 30Q27 45 38 32T33 15T14 31Q11 36 34 43',
-      'M5 13H44V36H5ZM12 21H25M12 27H20M33 16V33',
-      'M6 10H42V38H6ZM8 30L17 24L24 29L32 23L41 30M27 13L25 20M22 16L30 17',
-      'M7 22H41Q38 39 24 39T7 22ZM10 21Q10 12 17 13Q24 5 31 13Q39 13 39 21M18 42H30'
-    ];
+    var collection=window.afCollection(api);
+    var icons=['onion','knot','steam','night','rice'];
+    ui.cleanup=collection.dispose;
     var open=ui.action('拆开',unwrap);
     function unwrap() {
       open.hidden=true;
@@ -176,21 +211,30 @@
         data.opened=true;api.mail(data);
       }
       api.found('m03');card.classList.add('opened');
+      card.classList.toggle('acu-animate',!api.still());
       card.replaceChildren();
-      card.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 48 48" aria-hidden="true"><path d="'+icons[data.number]+'"/></svg>');
+      var hint=el(card,'canvas');
+      hint.width=404;hint.height=303;hint.setAttribute('aria-hidden','true');
+      collection.show(hint,icons[data.number]);
       el(card,'strong',parcels[data.number]);el(card,'p',data.text.slice(0,80));
       ui.say(replies[data.number]);api.caption('来自西堤的信','信和礼物收在房门旁，随时可以回来读。');
       ui.action('再去邮局',function () {api.go('mailroom');});
     }
     if(data.opened)unwrap();
-    else {el(card,'b','WEST PIER');ui.say('寄件人那一栏是空的。');}
+    else {
+      var box=el(card,'canvas');box.width=690;box.height=506;
+      box.setAttribute('aria-hidden','true');
+      el(card,'b','WEST PIER');ui.say('寄件人那一栏是空的。');
+      window.afScenery.artwork(api,'letterset',function () {return ui.live;}).then(function (sheet) {
+        if(ui.live && box.isConnected && sheet)box.getContext('2d').drawImage(sheet,91,206,690,506,0,0,690,506);
+      },function () {box.hidden=true;});
+    }
   }
   function curtain(ui,options,api) {
     ui.title('FLOOR 0   /   STAFF ONLY','百叶窗里的光');
     var canvas=el(ui.main,'canvas',null,'office');
-    canvas.width=1024;canvas.height=424;
-    var c=canvas.getContext('2d'),start=performance.now(),raf,stopped=false;
-    function rect(x,y,w,h,color) {c.fillStyle=color;c.fillRect(x,y,w,h);}
+    var start=performance.now(),raf,stopped=false,hiddenAt=null;
+    var paint=window.afWorkroom(canvas,api,ui,draw);
     function close() {
       if(stopped)return;stopped=true;api.found('m05');
       ui.say('三个人一起抬起头。哗啦。门后传来一句很小声的「谁忘了关窗？」');
@@ -202,7 +246,13 @@
     }
     var peek=ui.action('敲敲门',function () {
       if(stopped) {stopped=false;start=performance.now();show();}
-      else {start=performance.now()-4810;close();}
+      else if(api.still())close();
+      else {
+        api.found('m05');
+        ui.music.tone(146,.08,.085,0,'triangle',71);
+        ui.music.tone(168,.08,.075,.12,'triangle',89);
+        start=Math.min(start,performance.now()-3570);
+      }
       draw();
     });
     function draw() {
@@ -210,50 +260,19 @@
       var still=api.still(),time=still?(stopped?5:0):(performance.now()-start)/1000;
       var blind=window.afScenery.ease((time-4.05)/.68);
       if(blind===1)close();
-      rect(0,0,1024,424,'#202542');rect(39,29,946,320,'#303762');
-      for(var i=0;i<32;i++) {
-        var y=67+(i*137%110);
-        rect(53+29*i,y,26,300-y,'#272842');
-        for(var j=0;j<6;j++)rect(57+29*i,y+8+16*j,6+(i%3)*4,6,(j+i)%4?'#7b739f':'#efa876');
-      }
-      [55,354,664,952].forEach(function (x) {rect(x,24,15,308,'#161b36');});
-      for(var i=0;i<16;i++) {
-        var x=46+i*62,y=36+13*Math.sin(i*.53);
-        window.afScenery.glow(c,x,y,57,'#ffb56091');rect(x-4,y,8,12,'#ffeeb0');
-      }
-      rect(0,309,1024,115,'#7c4541');rect(0,309,1024,7,'#e39a69');
-      var look=time>3.65;
-      [1,2,0].forEach(function (id,i) {
-        var x=212+i*302,y=359+(look?-11:4*Math.sin(time*4+i));
-        window.afGuest(c,id,x,y,302,time);
-      });
-      rect(0,353,1024,71,'#b0684d');rect(0,364,1024,12,'#ebad70');rect(0,376,1024,48,'#5f3448');
-      rect(80,267,195,94,'#292741');rect(84,272,187,83,'#48496b');
-      rect(161,300,26,26,'#ffb080');rect(65,356,239,8,'#858ba9');
-      rect(395,326,215,36,'#6e3d57');rect(399,331,207,26,'#ffdc9c');
-      for(var i=0;i<6;i++) {
-        var count=2+(i*17+Math.floor(time))%6;
-        for(var j=0;j<count;j++) {
-          rect(535+i*25,349-j*7,23,7,'#c2772d');rect(535+i*25,350-j*7,23,4,'#ffda6b');
-        }
-      }
-      c.font='bold 32px monospace';c.fillStyle='#e4effc';c.fillText('>_',152,325);
-      var spoon=look?0:Math.max(0,Math.sin(time*5))*30;
-      c.beginPath();c.arc(827,305,46,Math.PI,2*Math.PI);c.fillStyle='#fff3d7';c.fill();
-      c.beginPath();c.arc(827,305,50,0,Math.PI);c.fillStyle='#426b99';c.fill();
-      rect(773,304,108,8,'#a4dfff');rect(848,285-spoon,55,5,'#68333a');
-      rect(844,277-spoon,18,11,'#fff3d7');
-      if(look){c.fillStyle='#ffe0a8';[98,393,706].forEach(function (x) {c.fillText('!',x,134);});}
-      if(blind>0) {
-        for(var i=0;i<18;i++) {
-          var y=i*24*blind-24+24*blind;
-          rect(0,y,1024,25,'#28405d');rect(0,y+2,1024,16,'#40678c');rect(0,y+4,1024,3,'#5285a5');
-        }
-        [62,958].forEach(function (x) {rect(x,0,4,432*blind,'#9ab9c9');});
-      }
-      if(!still&&!stopped)raf=requestAnimationFrame(draw);
+      paint(time,blind);
+      if(!still&&!stopped&&!document.hidden)raf=requestAnimationFrame(draw);
     }
-    show();draw();ui.cleanup=function () {cancelAnimationFrame(raf);};
+    function resume() {
+      if(document.hidden) {
+        hiddenAt=performance.now();cancelAnimationFrame(raf);
+      } else if(hiddenAt!==null) {
+        start+=performance.now()-hiddenAt;hiddenAt=null;draw();
+      }
+    }
+    document.addEventListener('visibilitychange',resume);
+    show();draw();
+    ui.cleanup=function () {cancelAnimationFrame(raf);document.removeEventListener('visibilitychange',resume);};
   }
   function shelf(ui,options,api) {
     var entries=[
@@ -286,7 +305,7 @@
         e.preventDefault();select((Math.max(0,at)+(e.key==='ArrowLeft'?-1:1)+entries.length)%entries.length);
       }
     };
-    api.scenery('shelfAvif').catch(function () {return api.scenery('shelfWebp');}).then(function (img) {
+    window.afScenery.artwork(api,'shelf').then(function (img) {
       if(!ui.live)return;
       img.alt='窗边的扶手椅和摆着许多纪念品的书架';view.appendChild(img);
       el(view,'i','NERV');
@@ -330,7 +349,7 @@
   function illustration(ui,api,key,w,h) {
     var scene=el(ui.main,'div',null,'near'),canvas=el(scene,'canvas');
     scene.style.aspectRatio=w+'/'+h;canvas.width=w;canvas.height=h;
-    api.scenery(key+'Avif').catch(function () {return api.scenery(key+'Webp');}).then(function (img) {
+    window.afScenery.artwork(api,key).then(function (img) {
       if(!ui.live)return;
       img.alt='';scene.prepend(img);
     }).catch(function () {if(ui.live)ui.say('图像没能加载，仍可以用下方按钮查看细节。');});
@@ -346,15 +365,13 @@
   function tea(ui,options,api) {
     ui.title('HARBOR   /   TABLE 07','临海茶楼');
     var pic=illustration(ui,api,'teahouse',1819,865),c=pic.c,fx=window.afScenery;
-    var tea,berry;
+    var tea,berry,ink;
     function receipt() {
       c.clearRect(0,0,1819,865);
       if(api.has('k02')) {
-        c.save();c.transform(.98,.32,-.61,.48,238,715);
-        c.fillStyle='#7e3323';c.font='bold 45px serif';c.fillText('茶  讫',-66,15);
-        c.strokeStyle='#ae4632';c.lineWidth=5;
-        c.beginPath();c.arc(3,4,79,0,fx.tau);c.stroke();
-        c.beginPath();c.arc(3,4,68,0,fx.tau);c.stroke();c.restore();
+        if(!ink)ink=fx.stamp(false);
+        c.save();c.transform(.98,.32,-.61,.48,238,715);c.globalAlpha=.86;
+        c.drawImage(ink,285,0,250,252,-90,-91,180,182);c.restore();
         tea.textContent='看收据';
       }
       if(api.has('k03')) {
@@ -456,19 +473,27 @@
     var close=button(header,'×',api.back,'back');close.setAttribute('aria-label','收起特写');
     var main=el(root,'div',null,'body'),bottom=el(root,'footer'),hint=el(bottom,'p'),actions=el(bottom,'div');
     hint.setAttribute('aria-live','polite');
-    var timers=[],ui={
+    var timers=new Set(),ui={
       main:main,music:window.afScenery.sound(),live:true,
       title:function (k,v) {label.textContent=k;name.textContent=v;},
       say:function (s) {hint.textContent=s;},
       action:function (v,f) {return button(actions,v,f);},
-      after:function (fn,ms) {timers.push(setTimeout(fn,ms));}
+      after:function (fn,ms) {
+        var id=setTimeout(function () {timers.delete(id);if(ui.live)fn();},ms);
+        timers.add(id);
+        return function () {clearTimeout(id);timers.delete(id);};
+      }
     };
     function key(e) {
       if(!e.defaultPrevented && !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey && ui.onkey)ui.onkey(e);
     }
-    function hide() { if(document.hidden)ui.music.silence(); }
+    function hide() {
+      if(!document.hidden)return;
+      if(ui.onhide)ui.onhide();
+      ui.music.silence();
+    }
     function dispose() {
-      ui.live=false;timers.forEach(clearTimeout);ui.music.silence();
+      ui.live=false;timers.forEach(clearTimeout);timers.clear();ui.music.silence();
       document.removeEventListener('visibilitychange',hide);document.removeEventListener('keydown',key);
       if(ui.cleanup)ui.cleanup();root.replaceChildren();
     }

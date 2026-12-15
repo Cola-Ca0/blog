@@ -446,7 +446,7 @@
       return state/4294967296;
     }
     c.save();
-    c.setTransform(1,0,0,1,0,0);
+    c.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
     c.clearRect(0,0,width,height);
     if (scene === 'sideb') {
       rain(c,t,random,true);

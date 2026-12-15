@@ -1,8 +1,96 @@
 /* A folded score leads from a classroom to the last lit station on the coast. */
 (function () {
   'use strict';
+  function afternoon(fx) {
+    var sun=fx.halo('#ffbb66'),rim=fx.halo('#ffe1a8'),shafts=fx.buffer(1600,528);
+    // The curtains break the low sunlight into a few pools across the lacquer.
+    var light=shafts.createLinearGradient(1496,60,92,420);
+    light.addColorStop(0,'#ffd69600');light.addColorStop(.12,'#ffd69627');
+    light.addColorStop(.52,'#ffca8722');light.addColorStop(1,'#ffba8400');
+    shafts.fillStyle=light;
+    [[292,301,488,558],[354,390,557,625],[420,462,643,854],[526,533,721,768]].forEach(function (s) {
+      shafts.beginPath();shafts.moveTo(1475,s[0]-260);shafts.lineTo(1475,s[1]-260);
+      shafts.lineTo(0,s[3]-260);shafts.lineTo(0,s[2]-260);shafts.fill();
+    });
+    var sky=new Path2D('M1261 30H1449V303H1261Z M1479 0H1736V303H1479Z M1752 0H1856V187H1752Z M1867 0H1960V185H1867Z M1752 206H1856V307H1752Z M1867 202H1960V307H1867Z');
+    var birds=[];
+    for(var i=0;i<5;i++)birds.push([i*52,21*Math.sin(i*3.7)+10*i,8+fx.rand(i+74)*8]);
+    var pendulum=fx.buffer(140,35);
+    pendulum.fillStyle='#e4ad67';pendulum.fillRect(11,16,57,2);
+    pendulum.fillRect(25,13,10,8);pendulum.fillStyle='#865028';pendulum.fillRect(28,13,3,7);
+    return function (c,t) {
+      c.save();c.clip(sky);c.lineWidth=1.7;c.strokeStyle='#513852db';
+      c.beginPath();
+      birds.forEach(function (p,i) {
+        var x=1977-(t*56+268)%966+p[0],y=117+31*Math.sin(t*.65+i*.2)+p[1],w=p[2];
+        var h=7*Math.sin(t*4.2+i*8);
+        c.moveTo(x-w,y+h);c.quadraticCurveTo(x-w*.28,y-5,x,y);
+        c.quadraticCurveTo(x+w*.35,y-6,x+w,y+h);
+      });
+      c.stroke();c.restore();
+      c.save();c.globalCompositeOperation='screen';
+      var pulse=.78+.09*Math.cos(t*.8);
+      c.globalAlpha=pulse;c.drawImage(shafts.canvas,343,260);
+      sun(c,1816,314,196,.74);rim(c,1815,314,50,.94);
+      c.save();c.translate(1816,311);c.scale(1,.035);sun(c,0,0,222,.83);c.restore();
+      c.beginPath();
+      for(var k=0;k<34;k++) {
+        var d=fx.rand(k+33),w=1+d*4;
+        c.rect(1810+Math.sin(k*91+t*2)*w*5,337+d*67+Math.sin(t*4+k),3+2*w,1.35);
+      }
+      c.fillStyle='#fff3c190';c.fill();
+      rim(c,745,374,106,.34);sun(c,865,414,66,.47);sun(c,774,675,178,.27);
+      c.restore();
+      // The metronome runs at the same tempo as the short demonstration.
+      c.save();c.translate(716,241);c.rotate(Math.PI*.5+.155*Math.sin(t*Math.PI/.51));
+      c.drawImage(pendulum.canvas,-68,-17);c.restore();
+    };
+  }
+  // A travelling stave closes the space between the sheet music and the door.
+  function passage(f,fx) {
+    var pane=new Path2D('M60 129L171 146L172 316L60 325Z'),c=f.c;
+    var outside=fx.shower(56,127,120,200,32,19,.17);
+    var glass=fx.halo('#72cfff'),gold=fx.halo('#ffd98c');
+    var tune=fx.schoolTune;
+    function point(d) {
+      return [726-612*d,339+Math.sin(d*Math.PI*2)*-62-118*d];
+    }
+    return function light(t,age) {
+      var station=f.picture('platform'),on=f.api.still()?1:fx.ease((age-.54)/1.22);
+      if(on>0) {
+        c.save();c.clip(pane);c.globalAlpha=on;
+        c.fillStyle='#11316b';c.fillRect(54,120,125,210);
+        if(station)c.drawImage(station,.022*station.width,0,.237*station.width,station.height,55,124,121,207);
+        outside(c,t,.78*on);
+        glass(c,161,217,22,.74);c.restore();
+        glass(c,114,211,136,.42*on);gold(c,187,372,30,.78*on);
+        fx.star(c,187,372,6+2*Math.sin(t*2),'#ffe59c');
+      }
+      if(f.api.still() || age>3.35)return;
+      var end=fx.ease(age/1.46),decay=fx.ease((3.35-age)/1.22);
+      c.save();c.globalCompositeOperation='screen';c.globalAlpha=.43*decay;
+      c.strokeStyle='#ffda9e';c.lineWidth=1.4;c.beginPath();
+      for(var k=0;k<5;k++) {
+        for(var i=0;i<=76*end;i++) {
+          var p=point(i/76);
+          if(!i)c.moveTo(p[0],p[1]);else c.lineTo(p[0],p[1]+(k-2)*Math.sin(Math.PI*i/76)*11);
+        }
+      }
+      c.stroke();c.globalAlpha=decay;
+      tune.forEach(function (n,i) {
+        var d=fx.ease((age-.2*i)/1.46),p=point(d),x=p[0],y=p[1]+(3-n)*5.5;
+        if(!d)return;
+        if(d===1) {if(i===0)gold(c,x,y,43,.95);return;}
+        gold(c,x,y,40,.9);
+        c.fillStyle='#ffe5a4';c.beginPath();c.ellipse(x,y,9,6,-.37,0,fx.tau);c.fill();
+        c.fillRect(x+7,y-31,2,30);fx.star(c,x+8,y-31,5,'#fff8d7');
+      });
+      c.restore();
+    };
+  }
   function school(f,fx) {
-    var api=f.api,c=f.c,door,knocks=0,knocked=-10;
+    var api=f.api,c=f.c,door,knocks=0,knocked=-10,unlocked=-10;
+    var sunlight=afternoon(fx),corridor=passage(f,fx);
     function leave() {
       if(api.has('k14'))api.go('platform');
       else {
@@ -11,8 +99,9 @@
       }
     }
     function opened() {
+      unlocked=api.clock();f.picture('platform');
       api.rename(door,'去站台');
-      api.focus(.11,.46,.75);
+      api.focus(.11,.46,1.54);
       api.caption('下课铃响了','走廊尽头，有人在报站。小克的明信片收进了地图里的相册。');
     }
     function play() { api.inspect('keys',{opened:opened}); }
@@ -45,18 +134,11 @@
     api.tool('score','夜航曲',api.concert);
     door=api.tool('door',api.has('k14')?'去站台':'推门',leave);
     api.tool('room','回房间',function () {api.go('room');});
+    f.fast=function () {return api.clock()-unlocked<3.35 || api.clock()-knocked<1.55;};
     f.paint=function (t) {
+      sunlight(c,t);
       fx.dust(c,t,480,175,1290,500,'#ffe6b7',59);
-      if(api.has('k14')) {
-        // The glass becomes a tiny night window. The wooden stiles stay in front.
-        c.save();c.beginPath();c.moveTo(60,129);c.lineTo(171,146);c.lineTo(172,316);c.lineTo(60,325);c.clip();
-        c.fillStyle='#11356bbf';c.fillRect(54,120,125,210);
-        fx.rain(c,t,1180,20);
-        fx.glow(c,114,232,50,'#ffcf76ee');
-        c.fillStyle='#ffe6aa';c.fillRect(109,226,11,8);
-        c.fillStyle='#282837';c.fillRect(113,235,4,91);
-        c.restore();fx.glow(c,115,233,123,'#82ccff47');
-      }
+      if(api.has('k14'))corridor(t,api.clock()-unlocked);
       var age=api.clock()-knocked;
       if(age<1.55) {
         var hop=api.still()?16:Math.abs(Math.sin(age*12))*(1-age/1.55)*23;
@@ -69,12 +151,20 @@
   }
   function platform(f,fx) {
     var api=f.api,c=f.c,lit=api.has('station-lit'),time=-10;
+    var rain=fx.shower(0,0,1060,800,285,31,.17);
     function stamp() {
       if(lit){api.go('dome');return;}
       lit=true;time=api.clock();
       api.found('station-lit');api.rename(next,'乘车');
-      f.music.key(7);f.music.key(16,.29);api.focus(.246,.53,.68);
-      api.caption('请上车','车窗里有一片倒过来的星空。大肥鱼的明信片上，多了一道检票孔。');
+      f.music.key(7);f.music.key(16,.29);api.focus(.142,.54,3.95);
+      if(!api.still()) {
+        f.music.tone(147,.95,.09,.75,'triangle',142);
+        f.music.tone(221,.93,.065,.78,'sine',212);
+        [1.1,1.31,1.85,2.08,2.76,3.04,3.94].forEach(function (at,i) {
+          f.music.tone(116,.17,.064+i*.005,at,'triangle',51);
+        });
+      }
+      api.caption('末班车进站','大肥鱼在明信片上打了一个星形的孔。上车后，把它对准窗外的光。');
       api.draw();
     }
     function schedule() {
@@ -83,54 +173,74 @@
     api.caption('雨还没停',lit?'站灯一直亮着。你的票还能用。':'一盏灯接一盏灯，亮到海边。屋檐下面贴着列车时刻表。');
     api.point('empty-board','无名站牌',.37,.457,function () {
       api.caption('本站　现实','「下一站」下面刷了很多遍漆。用衣袖擦过去，只有一手雨水。');
-    });
+    }).className='aw-inlay aw-station-sign';
     api.point('station-hours','末班时刻表',.899,.369,schedule);
     api.point('station-case','长椅上的皮箱',.868,.66,stamp);
-    api.point('last-train','轨道尽头',.202,.626,function () {
+    api.point('last-train','轨道尽头',.142,.723,function () {
       if (lit) stamp(); else schedule();
     });
-    api.point('station-floor','月光下的海岸',.089,.563,function () {api.go('coast');});
+    api.point('station-floor','月光下的海岸',.036,.564,function () {api.go('coast');});
     var next=api.tool('train',lit?'乘车':'检票',stamp);
     api.tool('clock','时刻表',schedule);
     api.tool('score','夜航曲',api.concert);
     api.tool('left','音乐室',function () {api.go('school');});
+    if(lit)api.focus(.142,.54,0);
+    var train=window.afLiner && window.afLiner(f,fx);
+    var label=fx.buffer(720,304);
+    label.scale(2,2);
+    label.textAlign='center';label.fillStyle='#353f4d';label.font='bold 20px "Microsoft YaHei",sans-serif';
+    label.fillText('本　站',176,25);label.font='bold 59px "Microsoft YaHei",sans-serif';
+    label.fillText('现 实',176,86);label.fillStyle='#31586b';label.fillRect(2,96,350,6);
+    label.font='bold 21px "Microsoft YaHei",sans-serif';label.fillText('下一站',86,132);
+    label.fillRect(145,130,123,1.6);label.beginPath();label.moveTo(299,111);label.lineTo(316,121);label.lineTo(299,131);label.fill();
+    // The painted lettering weathers with the enamel. Only abrade the ink.
+    label.globalCompositeOperation='destination-out';label.fillStyle='#301f1b';
+    for(var n=0;n<3100;n++) {
+      label.globalAlpha=.15+.5*fx.rand(n+74);
+      label.fillRect(355*fx.rand(n),148*fx.rand(n+20),.5+fx.rand(n+3)*1.9,.45+.71*fx.rand(n+5));
+    }
+    label.globalCompositeOperation='source-atop';label.globalAlpha=.29;
+    fx.glow(label,171,15,138,'#ce874cbd');
+    var amber=fx.halo('#ffbd63'),mint=fx.halo('#78fff0'),wet=fx.halo('#c5eaff');
+    // The shelter keeps the bench dry. Only the eaves drip into the light.
+    var pane=new Path2D('M0 0H1134L1008 160L1016 800H0Z');
+    f.fast=function () {return lit && api.clock()-time<5.8;};
     f.paint=function (t) {
       c.save();c.translate(557,248);c.rotate(.018);
-      c.textAlign='center';c.fillStyle='#353f4d';c.font='bold 20px "Microsoft YaHei",sans-serif';
-      c.fillText('本　站',176,25);c.font='bold 59px "Microsoft YaHei",sans-serif';
-      c.fillText('现 实',176,86);c.fillStyle='#31586b';c.fillRect(2,96,350,6);
-      c.font='bold 21px "Microsoft YaHei",sans-serif';c.fillText('下一站',86,132);
-      c.fillRect(145,130,123,1.6);c.beginPath();c.moveTo(299,111);c.lineTo(316,121);c.lineTo(299,131);c.fill();c.restore();
-      c.save();c.beginPath();c.moveTo(0,0);c.lineTo(1060,0);c.lineTo(1010,800);c.lineTo(0,800);c.clip();
-      fx.rain(c,t,425,29);fx.rings(c,t,526,593,430,194,19);c.restore();
-      var light=api.still()?1:fx.ease((t-.3)/1.8);
-      fx.glow(c,718,238,156,'#ffcf7d88');
-      fx.glow(c,1534,165,168,'#ffbb4a66');
-      if(light<1) {c.fillStyle='rgba(5,20,54,'+(.56*(1-light))+')';c.fillRect(0,0,1960,800);}
+      c.drawImage(label.canvas,0,0,360,152);c.restore();
+      var age=api.still()?10:api.clock()-time;
       if(lit) {
-        var d=api.still()?1:fx.ease((api.clock()-time)/2.7),x=454-d*66,y=467+d*26;
-        fx.glow(c,450,360,42,'#5cffcfab');
-        for(var i=-1;i<=1;i+=2) {
-          var X=x+i*(2+d*12);
-          fx.glow(c,X,y,13+45*d,'#fff2b8eb');fx.glow(c,X,y,9,'#fff5cfee');
-          for(var j=0;j<32;j++) {
-            c.fillStyle='rgba(251,214,135,'+(.25*(1-j/32))+')';
-            c.fillRect(X-j*2+5*Math.cos(j+t),y+j*3,11,1.5);
-          }
-        }
+        if(train)train(t,age);
+        else amber(c,413,466,80,.91);
+        mint(c,450,360,46,.91);
+      }
+      c.save();c.clip(pane);rain(c,t);
+      fx.rings(c,t,478,591,475,196,22);c.restore();
+      c.save();c.globalCompositeOperation='screen';
+      for(var i=0;i<27;i++) {
+        var p=(t*(.5+fx.rand(i+8))+fx.rand(i+33))%1;
+        var x=1017+fx.rand(i*3+7)*76, y=164+(x-1017)*.21+522*p*p;
+        c.globalAlpha=.73-p*.50;
+        c.fillStyle=i%3?'#c6e2ff':'#ffdd96';c.fillRect(x-8*p,y,1.4,2+p*12);
+        if(i%4===0)wet(c,x-8*p,y,9,.6);
+      }
+      c.globalAlpha=1;
+      amber(c,719,236,152,.88);amber(c,1534,165,187,.68+.04*Math.sin(t*3.17));
+      amber(c,1534,165,37,.72);
+      c.restore();
+      if(!api.still() && t<2.1) {
+        c.fillStyle='rgba(5,20,54,'+(.56*(1-fx.ease((t-.3)/1.8)))+')';c.fillRect(0,0,1960,800);
       }
     };
   }
   // The train follows a smooth arc on the screen, above the projector and the guide.
   function dome(f,fx) {
     var api=f.api,c=f.c,show=false,began=0;
-    var lines=[
-      [[182,230],[238,156],[338,193],[382,144],[469,154],[416,217],[338,193]],
-      [[637,127],[728,161],[812,101],[939,138],[996,74]],
-      [[1118,144],[1177,204],[1268,215],[1355,153],[1285,146],[1233,86],[1177,204]]
-    ];
+    var projector=null,light=fx.halo('#8ddcff');
     function project() {
-      show=!show;began=api.clock();api.draw();
+      show=!show;began=api.clock();
+      if(show && !projector && window.afOrrery)projector=window.afOrrery(f,fx);
+      api.draw();
       api.rename(screen,show?'熄灯':'放映');
       if(!show) {
         api.focus(.767,.46,.76);
@@ -166,78 +276,18 @@
     api.tool('score','夜航曲',api.concert);
     api.tool('door','去乐园',function () {api.go('park');});
     api.tool('train','站台',function () {api.go('platform');});
-    function rise(x) { return 90+Math.pow((x-860)/80,2); }
-    function railway(u) {
-      c.save();
-      var rail=c.createLinearGradient(0,0,1470,0);
-      rail.addColorStop(0,'#a7e4fe00');rail.addColorStop(.12,'#a7e4fe');
-      rail.addColorStop(.83,'#a7e4fe');rail.addColorStop(1,'#a7e4fe00');
-      c.strokeStyle=rail;c.lineWidth=2;c.globalAlpha=.51;
-      for(var j=0;j<2;j++) {
-        c.beginPath();
-        for(var x=10;x<1810;x+=4)c.lineTo(x,rise(x)+j*5);
-        c.stroke();
-      }
-      c.globalAlpha=1;
-      var pos=(u%18)*133-100;
-      for(var i=0;i<7;i++) {
-        var x0=pos-i*61;
-        c.globalAlpha=fx.ease(x0/160)*fx.ease((1460-x0)/180);
-        c.save();c.translate(x0,rise(x0));c.rotate(Math.atan((x0-860)/3200));
-        fx.glow(c,0,-12,57,'#8dcaff55');
-        c.fillStyle='#a0d9fa';c.beginPath();c.roundRect(-28,-22,56,19,[4,i?4:10,2,2]);c.fill();
-        c.fillStyle='#255b92';c.fillRect(-28,-10,56,5);c.fillRect(-27,-19,53,9);
-        c.fillStyle='#ffe99d';
-        for(var k=0;k<6;k++)c.fillRect(k*8-24,-18,6,6);
-        c.fillStyle='#6b8dc5';c.fillRect(-21,-4,6,4);c.fillRect(13,-4,6,4);
-        if(!i) {fx.glow(c,28,-9,32,'#ffdf9ec9');fx.star(c,29,-9,8,'#fff6d2');}
-        c.restore();
-      }
-      c.restore();
-    }
+    f.fast=function () {return show;};
     f.paint=function (t) {
+      var u=api.still()?8.3:api.clock()-began,p=show?fx.ease(u/1.2):0;
       var glow=.5+.5*Math.cos(t*2);
-      fx.glow(c,1301,451,32+glow*18,'#a7eaff84');
-      fx.glow(c,1710,285,22+glow*16,'#90cafa72');
-      fx.star(c,1710,285,4+glow*5,'#cff8fa');
-      if(!show)return;
-      var u=api.still()?8.3:api.clock()-began,p=fx.ease(u/1.2);
-      c.fillStyle='rgba(5,10,33,'+(.38*p)+')';c.fillRect(0,0,1960,800);
-      fx.glow(c,1301,451,56,'#a7eaff99');
-      c.save();
-      c.beginPath();c.moveTo(0,0);c.lineTo(1960,0);c.lineTo(1960,225);
-      // Trace above Philia's hair ornament, her wrist and the projector.
-      c.lineTo(1818,295);c.lineTo(1818,270);c.lineTo(1765,256);c.lineTo(1765,174);
-      c.lineTo(1697,149);c.lineTo(1633,133);c.lineTo(1633,181);
-      c.quadraticCurveTo(1480,157,1424,319);c.lineTo(1415,330);
-      c.lineTo(1320,306);c.lineTo(1260,384);c.lineTo(1110,413);c.lineTo(1080,244);
-      c.lineTo(1018,222);c.lineTo(838,316);c.lineTo(792,408);
-      c.quadraticCurveTo(279,399,0,238);c.closePath();c.clip();
-      c.globalCompositeOperation='screen';
-      for(var i=1;i<=790;i++) {
-        var x=1960*fx.rand(i),y=417*fx.rand(i+301),r=fx.rand(i*7);
-        c.globalAlpha=p*(.51+.35*Math.sin(t*1.3+i));
-        c.fillStyle=i%4?'#9acfff':'#ffdda1';c.fillRect(x,y,r*3,r*3);
-        if(i%27===0)fx.star(c,x,y,5,'#e3fbff');
+      if(show) {
+        c.fillStyle='rgba(5,10,33,'+(.32*p)+')';c.fillRect(0,0,1960,800);
+        if(projector)projector(u,p);
+        else fx.dust(c,u,90,0,1320,221,'#bce4ff',136);
       }
-      lines.forEach(function (pts,j) {
-        var seen=(u-.38-j*.32)*3;
-        c.strokeStyle='#98d2fa';c.lineWidth=1.8;
-        pts.forEach(function (pt,k) {
-          var d=fx.ease(seen-k);
-          if(d<=0)return;
-          if(k) {
-            var last=pts[k-1];
-            c.globalAlpha=.7;c.beginPath();c.moveTo(last[0],last[1]);
-            c.lineTo(last[0]+d*(pt[0]-last[0]),last[1]+d*(pt[1]-last[1]));c.stroke();
-          }
-          c.globalAlpha=d;
-          fx.glow(c,pt[0],pt[1],32,'#91cbffbd');fx.star(c,pt[0],pt[1],10+d*2,'#edfcff');
-        });
-      });
-      if(u>2.2)railway(u-2.2);
-      c.restore();fx.glow(c,1038,282,122,'#78baff8a');
-      fx.glow(c,869,377,87,'#5ba0e083');
+      light(c,1301,451,56+glow*24,.53+p*.32);
+      light(c,1710,285,39+glow*20,.68);
+      fx.star(c,1710,285,4+glow*5,'#cff8fa');
     };
   }
   window.afNightline=function (canvas,id,api) {

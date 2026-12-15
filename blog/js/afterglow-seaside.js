@@ -141,7 +141,21 @@
     items:items,code:code,clue:clue,
     complete:function (has) {return items.every(function (item) {return has(code(item));});}
   };
-  window.afBag=function (panel,has,close,goHome,wish,go) {
+  function luggageTag(canvas,index) {
+    var c=canvas.getContext('2d');
+    canvas.width=192;canvas.height=144;c.scale(3,3);c.translate(32,24);c.rotate(-.09);
+    c.strokeStyle='#7194ad';c.lineWidth=.74;
+    c.beginPath();c.moveTo(-23,-15);c.lineTo(15,-15);c.lineTo(24,-7);
+    c.lineTo(24,7);c.lineTo(15,15);c.lineTo(-23,15);c.closePath();
+    c.fillStyle='#243d55';c.fill();c.stroke();
+    c.save();c.setLineDash([1.2,1.6]);c.strokeStyle='#64859f';
+    c.strokeRect(-20,-12,31,24);c.restore();
+    c.beginPath();c.arc(17,0,2.55,0,Math.PI*2);c.fillStyle='#10243a';c.fill();c.stroke();
+    c.fillStyle='#aac4d6';c.textAlign='center';c.font='bold 18px Georgia,serif';c.fillText('?',-6,6);
+    c.rotate(.09);c.fillStyle='#96afc5';c.font='600 6px monospace';
+    c.fillText(String(index+1).padStart(2,'0'),20,18);
+  }
+  window.afBag=function (panel,has,close,goHome,wish,go,collection) {
     function collected(entry) {
       return has(code(entry));
     }
@@ -158,10 +172,13 @@
     var grid=el(panel,'nav'), note=el(panel,'article');
     grid.setAttribute('aria-label','沿途收藏');
     note.setAttribute('role','status');
+    var specimen=el(note,'canvas');
+    specimen.setAttribute('aria-hidden','true');specimen.width=404;specimen.height=303;specimen.hidden=true;
     var title=el(note,'strong','带点什么回家吧'), story=el(note,'p','汐见站的末班车会留下一张票。雨夜街角的售货机里也藏着东西。');
     var marker=el(note,'button','带路');
     marker.className='aw-lead';marker.type='button';marker.hidden=true;
-    function select(btn) {
+    function select(btn,id) {
+      if(collection)collection.show(specimen,id);
       marker.hidden=true;
       Array.prototype.forEach.call(grid.children,function (b) {
         b.setAttribute('aria-pressed',String(btn===b));
@@ -175,8 +192,7 @@
       if (!can) {
         btn.className='aw-missing';btn.setAttribute('aria-pressed','false');
         btn.setAttribute('aria-label','未发现 · 查看第 '+(index+1)+' 件线索');
-        var c=icon.getContext('2d');
-        c.fillStyle='#98bcd8';c.textAlign='center';c.font='bold 23px monospace';c.fillText('?',32,32);
+        luggageTag(icon,index);
         btn.onclick=function () {
           select(btn);title.textContent='线索 · '+String(index+1).padStart(2,'0');
           story.textContent=clue(entry,has);
@@ -190,7 +206,7 @@
       window.afSouvenir(icon,entry[0]);
       btn.setAttribute('aria-pressed','false');
       btn.onclick=function () {
-        select(btn);
+        select(btn,entry[0]);
         title.textContent=entry[1]; story.textContent=entry[2];
         if (entry[0]==='fish' && has('k04')) {
           title.textContent+=' · 浮标边的回礼';
@@ -213,15 +229,15 @@
           story.textContent='票角盖了一枚小星星。高架桥上的车都开走了，副歌却还留在耳朵里。';
         }
       };
-      if (seen[seen.length-1]===entry) btn.click();
+      if (!complete && seen[seen.length-1]===entry) btn.click();
     });
     if(complete) {
       title.textContent='一张从门缝塞进来的纸条';
       story.textContent='「今晚别在外面吃。回公寓，进门先别开灯。」落款是四个签名和一枚爪印。';
-      select(null);
+      select(null,'crane');
     } else if(!seen.length) story.textContent='点一下问号，看看有什么线索。';
     back.focus({preventScroll:true});
-    return function () { panel.replaceChildren(); };
+    return function () {if(collection)collection.dispose();panel.replaceChildren();};
   };
 
   // Wave glints occupy only open water. Each strip follows the illustrated shoreline.
@@ -237,8 +253,9 @@
       var y=(band[2]+(band[3]-band[2])*(i*79%211)/211)*471;
       if (a<=.1) continue;
       c.fillStyle=area==='pier'?'#ffe9ab':'#dbfeff'; c.globalAlpha=a*a*.8;
-      c.fillRect(x+Math.sin(t+i)*4,y,1+i%7,1);
-      if (i%11===0 && a>.83) c.fillRect(x+Math.sin(t+i)*4+1,y-2,1,5);
+      var xx=x+Math.sin(t+i)*4;
+      c.beginPath();c.ellipse(xx,y,.8+(i%7)*.58,.49,.03*Math.sin(i),0,Math.PI*2);c.fill();
+      if (i%11===0 && a>.83)flash(c,xx,y,4,.82);
     }
     c.globalAlpha=1;
   }
@@ -251,25 +268,99 @@
     g.addColorStop(0,'#fff3bd');g.addColorStop(.36,'#ffdd86a9');g.addColorStop(1,'#ffbe5800');
     c.save(); c.globalAlpha=a; c.fillStyle=g; c.fillRect(x-r,y-r,r*2,r*2);c.restore();
   }
-  function tickClock(c,seconds) {
-    // Local time on this clock only advances after the missing key has been found.
-    c.save(); c.translate(388,75); c.transform(.78,.225,0,1,0,0);
-    c.strokeStyle='#795445';c.lineWidth=1.4;c.fillStyle='#fff5db';
-    c.beginPath();c.arc(0,0,31,0,Math.PI*2);c.fill();c.stroke();
-    c.fillStyle='#253551'; c.textAlign='center';c.textBaseline='middle';c.font='bold 7px Georgia';
+  var face;
+  function clockFace() {
+    var dial=document.createElement('canvas');dial.width=dial.height=280;
+    var p=dial.getContext('2d'),tau=Math.PI*2;
+    p.scale(4,4);p.translate(35,35);
+    var rim=p.createLinearGradient(-12,-31,6,31);
+    ['#865546','#e5bd8c','#533c32','#d7ae80','#84543c'].forEach(function (s,i){rim.addColorStop(i/4,s);});
+    p.fillStyle=rim;p.beginPath();p.arc(0,0,31.6,0,tau);p.fill();
+    var glaze=p.createRadialGradient(6,8,6,4,7,35);
+    glaze.addColorStop(0,'#fff6dd');glaze.addColorStop(.75,'#f1e4ca');glaze.addColorStop(1,'#bb9c82');
+    p.fillStyle=glaze;p.beginPath();p.arc(0,0,30,0,tau);p.fill();p.strokeStyle='#725642';p.lineWidth=.8;p.stroke();
+    p.strokeStyle='#a07b50';p.lineWidth=.32;p.beginPath();p.arc(0,0,18,0,tau);p.stroke();
+    p.fillStyle='#273546';p.textAlign='center';p.textBaseline='middle';p.font='bold 6px Georgia,serif';
     for(var j=0;j<60;j++) {
-      var u=j*Math.PI/30;
-      if (j%5===0) c.fillText(String(j/5||12),Math.sin(u)*24,-Math.cos(u)*24);
-      else c.fillRect(Math.sin(u)*28,-Math.cos(u)*28,.8,.8);
+      p.save();p.rotate(j*tau/60);p.fillRect(-.3,-28.5,j%5 ? .48 : .96,j%5?1.25:2.6);p.restore();
+      if(j%5===0)p.fillText(String(j/5||12),Math.sin(j*tau/60)*22,-Math.cos(j*tau/60)*22+.2);
     }
+    p.save();p.beginPath();p.arc(0,0,29.5,0,tau);p.clip();p.fillStyle='#84584eb0';
+    for(j=0;j<185;j++)p.fillRect(28*Math.sin(j*57),28*Math.cos(j*3.45),.48,.23);
+    p.restore();p.strokeStyle='#bda777';p.lineWidth=.5;p.beginPath();p.arc(0,10,3.3,0,tau);p.stroke();
+    p.beginPath();p.moveTo(-9,10);p.lineTo(9,10);p.moveTo(0,5);p.lineTo(0,14);p.stroke();
+    return dial;
+  }
+  function tickClock(c,seconds) {
+    if(!face)face=clockFace();
+    c.save();c.translate(388,75);c.transform(.78,.225,0,1,0,0);
+    c.drawImage(face,-35,-35,70,70);
     function hand(angle,len,w,col) {
-      c.save(); c.rotate(angle*Math.PI*2); c.fillStyle=col;
-      c.fillRect(-w/2,-len,w,len+3); c.restore();
+      c.save();c.rotate(angle*Math.PI*2);c.fillStyle=col;
+      c.shadowColor='#5334256b';c.shadowOffsetX=1;c.shadowOffsetY=1.7;
+      c.beginPath();c.moveTo(-w*.3,4);c.lineTo(-w*.48,-len*.65);c.lineTo(0,-len);c.lineTo(w*.48,-len*.65);
+      c.lineTo(w*.3,4);c.closePath();c.fill();c.restore();
     }
-    hand((3+seconds/3600)/12,15,2.7,'#253551');
-    hand(seconds/3600,22,1.7,'#253551');
-    hand(seconds/60,23,.76,'#ad493b');
+    hand((3+seconds/3600)/12,16,3.3,'#26324b');
+    hand(seconds/3600,24,2.3,'#273653');
+    hand(seconds/60,26,.88,'#b53b26');
+    c.fillStyle='#89451d';c.beginPath();c.arc(0,0,1.9,0,Math.PI*2);c.fill();
+    c.fillStyle='#ffe892';c.beginPath();c.arc(.2,-.5,.72,0,Math.PI*2);c.fill();
+    c.beginPath();c.arc(0,0,29.5,0,Math.PI*2);c.clip();
+    var glass=c.createLinearGradient(-20,-11,18,11);
+    glass.addColorStop(0,'#f6f7fc05');glass.addColorStop(.28,'#fffaf339');
+    glass.addColorStop(.3,'#f9fbff03');glass.addColorStop(1,'#bcd4e724');
+    c.fillStyle=glass;c.fillRect(-33,-33,66,66);c.restore();
+  }
+  function enamel(c,x,y,r,colors) {
+    var g=c.createLinearGradient(x-r,y,x+r,y);
+    colors.forEach(function (color,i){g.addColorStop(i/(colors.length-1),color);});
+    return g;
+  }
+  function drift(c,t,x,y,small) {
+    ripple(c,x,y,small?6:11+2*Math.cos(t),.63);
+    c.save();c.translate(x,y);c.rotate(.13*Math.sin(3*t));
+    if(small)c.scale(.6,.68);
+    var red=enamel(c,0,0,7,['#722b30','#ff8742','#ed3523','#b72727','#ff8e3a']);
+    c.strokeStyle='#4d2936';c.fillStyle='#472b28';c.lineWidth=.9;
+    c.beginPath();c.roundRect(-.83,-19,1.66,14,.7);c.fill();
+    c.beginPath();c.roundRect(-3.2,-13,6.4,8,2.3);c.fillStyle=red;c.fill();c.stroke();
+    c.beginPath();c.moveTo(-6.7,.16);c.quadraticCurveTo(-8,-10,0,-9.6);c.quadraticCurveTo(8,-10,6.7,.16);
+    c.quadraticCurveTo(0,2.64,-6.7,.16);c.fill();c.stroke();
+    c.fillStyle=enamel(c,0,0,7,['#9e604a','#fff5c6','#ffdfb1','#e2967b']);
+    c.beginPath();c.moveTo(-6.1,-6);c.quadraticCurveTo(0,-4.5,6.1,-6);
+    c.lineTo(6.7,-3.4);c.quadraticCurveTo(0,-1.8,-6.7,-3.4);c.closePath();c.fill();
+    c.fillStyle='#ffde83';c.beginPath();c.arc(0,-19,1.36,0,2*Math.PI);c.fill();
+    if(!small) {
+      c.save();c.translate(-2.7,-16);c.rotate(-.36);
+      c.fillStyle='#fff0b8';c.fillRect(-4,-2,6,4);c.fillStyle='#b56131';c.fillRect(-3,-1,3,.57);
+      c.restore();
+    }
     c.restore();
+    for(var i=1;i<=5;i++) {
+      c.fillStyle=i%2?'#ffecad76':'#fa6c436e';
+      c.beginPath();c.ellipse(x+2*Math.sin(t*3+i),y+1.6*i,6-i,.54,0,0,Math.PI*2);c.fill();
+    }
+  }
+  function lookout(c,t,y) {
+    var sea=['#103953','#4999a3','#daedda','#4187a0','#1c4459'];
+    c.save();c.translate(590,y);
+    c.lineCap='round';c.lineJoin='round';
+    c.beginPath();c.moveTo(-2,0);c.lineTo(-2,-11);c.quadraticCurveTo(-2,-16,4,-16);c.lineTo(9,-16);
+    c.strokeStyle='#175067';c.lineWidth=7.6;c.stroke();c.strokeStyle=enamel(c,-2,0,4,sea);c.lineWidth=6.5;c.stroke();
+    c.beginPath();c.moveTo(-3,-11);c.quadraticCurveTo(-3,-17,4,-17);c.lineTo(8,-17);
+    c.strokeStyle='#d4ecdb';c.lineWidth=1.6;c.stroke();
+    c.fillStyle='#27536b';c.beginPath();c.roundRect(5,-20,7,8,1.7);c.fill();
+    c.fillStyle='#9f9f70';c.beginPath();c.ellipse(11,-16,2.7,4.2,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#225b78';c.beginPath();c.ellipse(11.4,-16,2.1,3.43,0,0,Math.PI*2);c.fill();
+    c.fillStyle='#c4f6fc';c.beginPath();c.ellipse(11,-17,.82,1.46,.4,0,Math.PI*2);c.fill();
+    c.fillStyle='#214e6b98';c.beginPath();c.ellipse(-2,.75,6,1.1,0,0,Math.PI*2);c.fill();
+    c.restore();
+    ripple(c,588,y,10+Math.sin(t*2)*2,.58);
+    flash(c,601,y-18,5,.71+.25*Math.cos(t*2.5));
+    for(var j=0;j<3;j++) {
+      c.fillStyle='#17498069';c.beginPath();c.ellipse(588+Math.sin(t*2+j)*2,y+4+j*2.1,3,.71,0,0,Math.PI*2);c.fill();
+    }
   }
   window.afSeaside=function (canvas,place,api) {
     var c=canvas.getContext('2d'), has=api.has, found=api.found, say=api.caption;
@@ -346,7 +437,7 @@
         if(!has('bag-fish')) {say('署名 Gura 的纸条','「可以分我一条吗？」纸条的箭头指向右边的钓竿。');return;}
         found('k04');splash=api.clock();
         say('给 Gura 的小银鱼','刚把鱼递下去，海水就溅了你一脸。一张画着小银鱼的回礼收进了背包。');
-      });
+      }).className='aw-inlay';
       pull=api.tool('fish','钓鱼',fish);
       api.tool('beacon','灯塔',function () { api.go('beacon'); });
       api.tool('drive','公路',function () { api.go('road'); });
@@ -361,7 +452,7 @@
         if(!has('bag-crab')) {say('艇里的值日生','「请把右边栈桥上的小螃蟹带过来！」落款是亚托莉。');return;}
         found('k09');rings=api.clock();
         say('亚托莉 · 高性能报告','「我可是高性能的！连它钳住哪颗螺丝都算出来了。」小蟹被还给了你，钳子上多了一截海草。');
-      });
+      }).className='aw-inlay';
       point('mirror','旧路口的反光镜',.878,.461,function () {say('旧路口','镜子里还有一条通学路。沿电线杆走到底，曾经是车站。');});
       point('crab','栈桥的小蟹',.804,.754,function () {
         found('bag-crab');say('金色小蟹 · 已收入背包','它爬进背包，又从侧袋探出头。钳尖指向了旁边的小白船。');
@@ -377,16 +468,14 @@
       if (pier) {
         var age=api.still()&&t-splash<2 ? .46 : t-splash;
         var buoy=333+2*Math.sin(3*t);
-        c.fillStyle='#ee775c';c.fillRect(788,buoy-9,10,9);c.fillStyle='#fff2bd';c.fillRect(788,buoy-6,10,3);
-        c.fillStyle='#482946';c.fillRect(792,buoy-18,2,9);
-        ripple(c,793,buoy,11+2*Math.cos(t),.53);
+        drift(c,t,793,buoy,false);
         if(age<2) {
           ripple(c,793,buoy,12+35*age,.86*(1-age/2));
           for(var j=0;j<34;j++) {
             var v=age*(1+.028*(j%5)),h=v*(158+79*Math.sin(j*157))-191*v*v;
             if(h>0) {
               c.fillStyle=j%2?'#94e7f4':'#ffe9cd';
-              c.fillRect(Math.round(793+v*112*Math.sin(j*20)),Math.round(buoy-h),2+j%3,2+j%4);
+              c.beginPath();c.ellipse(793+v*112*Math.sin(j*20),buoy-h,.74+.38*(j%3),1.74+(j%4)*.52,.58*Math.sin(j*20),0,Math.PI*2);c.fill();
             }
           }
         }
@@ -399,19 +488,17 @@
           var x=972+2*Math.sin(t),y=316+Math.sin(t*4)*1.5+(bite?11:0);
           c.strokeStyle='#f7f1dee6'; c.lineWidth=.9;
           c.beginPath();c.moveTo(1128,269);c.quadraticCurveTo(1048,257,x,y);c.stroke();
-          ripple(c,x,y+2,10+6*Math.sin(t*4),.78);
-          c.fillStyle='#492c4f';c.fillRect(x-4,y-11,8,13);
-          c.fillStyle='#fb4b43';c.fillRect(x-3,y-10,6,11);c.fillStyle='#fff4d1';c.fillRect(x-3,y-6,6,3);
+          drift(c,t,x,y,true);
           if (bite) {
-            flash(c,x,y-25,18,.7);
-            c.fillStyle='#fff3b6';c.fillRect(x-2,y-34,4,11);c.fillRect(x-2,y-20,4,4);
+            var bloom=.65+.28*Math.cos(t*6);
+            flash(c,x,y-11,18,bloom);
+            // The line tugs under, sending out two ripples around the float.
+            ripple(c,x,y+1,12+bloom*8,bloom);ripple(c,x,y+2,14+bloom*18,.5*bloom);
           }
         }
       } else {
-        var y0=339+Math.round(2*Math.sin(t*2));
-        c.fillStyle='#30617e';c.fillRect(585,y0-15,6,16);c.fillRect(587,y0-16,12,6);
-        c.fillStyle='#adb8be';c.fillRect(587,y0-14,2,13);c.fillRect(596,y0-16,4,6);
-        ripple(c,590,y0,12,.55);
+        var y0=339+1.71*Math.sin(t*2);
+        lookout(c,t,y0);
         tickClock(c,has('tide-bell')?t-began:0);
         if (has('tide-bell')&&!has('bag-letter')) flash(c,146,267,17,.77+.19*Math.sin(t*3));
         if (has('bag-crab')&&!has('bag-key')) flash(c,743,360,14,.75+.24*Math.sin(t*3));
@@ -425,6 +512,9 @@
         }
       }
     }
-    return {draw:draw,quay:quay};
+    return {draw:draw,quay:quay,fast:function () {
+      var t=api.clock();
+      return (fishAt!==null && t-fishAt<3.6) || t-splash<2 || (rings!==null && t-rings<2.7);
+    }};
   };
 }());

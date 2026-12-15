@@ -161,6 +161,35 @@
       close.onclick=first.onclick=second.onclick=null;
     };
   }
+  // The original rainy glass, rust streaks and frame show through the
+  // two-colour print on the 4U light box. No replacement sign background.
+  var sign;
+  function petrol() {
+    var panel=document.createElement('canvas');panel.width=224;panel.height=200;
+    var p=panel.getContext('2d');
+    p.scale(4,4);p.translate(28,21);p.lineCap='round';p.lineJoin='round';
+    var logo=new Path2D('M-6 7V-8L-17 2H-2M2 -8V1Q2 7 9 7Q16 7 16 1V-8');
+    p.strokeStyle='#ffdaa3';p.lineWidth=5.5;p.stroke(logo);
+    p.shadowColor='#92331077';p.shadowBlur=4;p.shadowOffsetY=2;
+    p.strokeStyle='#a02f19';p.lineWidth=4.3;p.stroke(logo);
+    p.shadowBlur=p.shadowOffsetY=0;p.strokeStyle='#c94520';p.lineWidth=2.9;p.stroke(logo);
+    p.beginPath();
+    p.moveTo(-21,-3);p.lineTo(-15,-3);p.moveTo(-23,0);p.lineTo(-19,0);
+    p.moveTo(19,-3);p.lineTo(22,-3);p.moveTo(19,0);p.lineTo(21,0);
+    p.lineWidth=1.3;p.stroke();
+    p.beginPath();p.moveTo(-8,19.4);p.bezierCurveTo(-15,16,-16,28,-8,24.9);
+    p.lineTo(-8,22);p.lineTo(-10.4,22);
+    p.moveTo(-3.1,25.2);p.lineTo(-.3,18.5);p.lineTo(.4,18.5);p.lineTo(3.2,25.2);
+    p.moveTo(-1.9,23.2);p.lineTo(1.8,23.2);
+    p.moveTo(13,19.4);p.bezierCurveTo(7,16.6,6,21.6,10,21.8);
+    p.bezierCurveTo(16,22.7,13.6,27.4,7.5,24.6);
+    p.strokeStyle='#ffe3a1';p.lineWidth=1.64;p.stroke();
+    p.beginPath();p.moveTo(-22,22);p.lineTo(-17,22);p.moveTo(17,22);p.lineTo(22,22);
+    p.lineWidth=.64;p.stroke();
+    p.globalCompositeOperation='destination-out';p.fillStyle='#312b2736';
+    for(var i=0;i<160;i++)p.fillRect(20*sin(149*i),8+16*sin(79*i),.18+Math.abs(sin(i))*.46,.68);
+    return panel;
+  }
   window.afNightshift=function (canvas,place,api) {
     var c=canvas.getContext('2d'), say=api.caption, has=api.has, found=api.found;
     function point(id,name,x,y,action) { return api.point('shift-'+id,name,x,y,action); }
@@ -256,12 +285,10 @@
         glow(c,449,204,30+3*sin(t*1.6),'#3effdc36');
         glow(c,853,246,17+5*sin(t*2),'#ff372c66');
       } else if (place==='fuel') {
-        // Lettering follows the two illuminated faces of the roadside sign.
-        c.save(); c.transform(1,-.12,0,1,1009,118);
-        c.textAlign='center'; c.font='900 23px sans-serif'; c.fillStyle='#a43a25';
-        c.fillText('4U',0,8);
-        c.font='bold 11px monospace'; c.fillStyle='#ffe6ad'; c.fillText('G A S',0,26);
-        c.restore();
+        if(!sign)sign=petrol();
+        c.save();c.transform(1,-.116,0,1,1008.6,117.3);
+        c.globalAlpha=.91;c.drawImage(sign,-28,-21,56,50);c.restore();
+        glow(c,1013,116,41,'#ffad3b17');
         drizzle(c,t,0,0,1200,467);
         puddles(c,t,80,385,1033,59);
         for (var i=0;i<14;i++) {

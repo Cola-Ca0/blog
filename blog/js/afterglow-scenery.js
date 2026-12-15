@@ -27,15 +27,46 @@
     }
     c.restore();
   }
-  function rain(c,t,n,length) {
-    c.save();c.strokeStyle='#ceeaff';c.lineWidth=1.3;
+  // Keep each shower in its actual pane. Group strokes by depth so rain
+  // density and length can change without setting paint state per drop.
+  function shower(x,y,w,h,n,len,slope) {
+    var sets=[[],[],[],[]],pad=len*1.65;
     for(var i=1;i<=n;i++) {
-      var vel=.6+rand(i),y=((t*vel*.62+rand(i+10))%1)*900-70;
-      var x=rand(i*2)*2130-.17*y;
-      c.globalAlpha=.07+rand(i+3)*.31;
-      c.beginPath();c.moveTo(x,y);c.lineTo(x-length*.17*vel,y+length*vel);c.stroke();
+      var lane=i%sets.length,speed=.55+lane*.25+.21*rand(i*29),l=speed*len;
+      sets[lane].push([x+(w+h*slope)*rand(i*3),rand(i+17)*(h+pad),speed*513,l*slope,l]);
     }
-    c.restore();
+    return function (c,t,alpha) {
+      c.save();c.strokeStyle='#dbf1ff';
+      for(var j=0;j<sets.length;j++) {
+        c.lineWidth=.65+j*.24;c.globalAlpha=(alpha==null?1:alpha)*(.10+.062*j);c.beginPath();
+        var drops=sets[j];
+        for(var k=0;k<drops.length;k++) {
+          var drop=drops[k],dy=(t*drop[2]+drop[1])%(h+pad)-pad;
+          var sx=drop[0]-dy*slope,sy=y+dy;
+          c.moveTo(sx,sy);c.lineTo(sx-drop[3],sy+drop[4]);
+        }
+        c.stroke();
+      }
+      c.restore();
+    };
+  }
+  function buffer(w,h) {
+    var el=document.createElement('canvas');el.width=w;el.height=h;
+    return el.getContext('2d');
+  }
+  // A soft highlight has a compact core and a long, faint scattering tail.
+  function halo(color) {
+    var c=buffer(112,112),g=c.createRadialGradient(56,56,0,56,56,56);
+    g.addColorStop(0,color);g.addColorStop(.085,color+'b8');g.addColorStop(.27,color+'58');
+    g.addColorStop(.6,color+'17');g.addColorStop(1,color+'00');
+    c.fillStyle=g;c.fillRect(0,0,112,112);
+    return function (target,x,y,r,opacity) {
+      if(r<=0 || opacity<=0)return;
+      var old=target.globalAlpha;
+      target.globalAlpha=old*unit(opacity==null?1:opacity);
+      target.drawImage(c.canvas,x-r,y-r,2*r,2*r);
+      target.globalAlpha=old;
+    };
   }
   function rings(c,t,x,y,w,h,n) {
     c.save();c.strokeStyle='#c7e9ff';c.lineWidth=1.5;
@@ -85,19 +116,81 @@
     }
     return {tone:tone,key:key,bell:bell,silence:silence};
   }
+  // Model dry ink as holes in the stamp, so the grain of the letter or
+  // receipt underneath comes through even after it is laid into perspective.
+  function stamp(post) {
+    var c=buffer(544,252);
+    c.translate(410,126);c.fillStyle=c.strokeStyle=post?'#992f28':'#a6331f';
+    c.lineWidth=6;c.beginPath();c.arc(0,0,107,0,tau);c.stroke();
+    c.lineWidth=2.5;c.beginPath();c.arc(0,0,95,0,tau);c.stroke();
+    if(post) {
+      c.textAlign='center';c.font='bold 27px Georgia,serif';c.fillText('WEST PIER',0,42,133);
+      c.lineWidth=4;
+      for(var i=0;i<4;i++) {
+        c.beginPath();
+        for(var x=-402;x<=-89;x+=3)c.lineTo(x,-46+i*28+8*Math.sin(x*.042));
+        c.stroke();
+      }
+      c.beginPath();c.moveTo(-64,12);c.lineTo(64,12);c.moveTo(-53,55);c.lineTo(53,55);
+      c.moveTo(-38,67);c.lineTo(38,67);c.stroke();
+      c.beginPath();c.moveTo(-16,7);c.lineTo(-9,-41);c.lineTo(9,-41);c.lineTo(16,7);c.fill();
+      c.fillRect(-17,-47,34,6);c.strokeRect(-9,-64,18,17);
+      c.beginPath();c.moveTo(-15,-64);c.lineTo(0,-73);c.lineTo(15,-64);c.fill();
+      for(var d=-1;d<=1;d+=2) {
+        c.beginPath();c.moveTo(d*16,-53);c.lineTo(d*58,-34);c.lineTo(d*19,-43);c.fill();
+        star(c,d*57,-11,11,'#992f28');
+      }
+    } else {
+      c.font='bold 72px KaiTi,SimSun,serif';c.textAlign='center';c.fillText('茶讫',0,24,151);
+      for(var j=-1;j<=1;j+=2) {
+        c.save();c.scale(1,j);c.translate(0,-59);
+        for(i=0;i<5;i++) {c.rotate(tau/5);c.beginPath();c.ellipse(0,-9,5,7,0,0,tau);c.fill();}
+        c.restore();
+      }
+    }
+    c.globalCompositeOperation='destination-out';c.fillStyle='#18131e';
+    for(i=1;i<3000;i++) {
+      c.globalAlpha=.24+.76*rand(i+21);
+      c.fillRect((post?540:218)*rand(i+5)-(post?410:109),218*rand(i)-109,1+rand(i+10)*3.6,1.5+rand(i+8)*1.8);
+    }
+    return c.canvas;
+  }
+  function artwork(api,name,active) {
+    return api.scenery(name+'Avif').catch(function () {
+      if(!active || active())return api.scenery(name+'Webp');
+    });
+  }
+  function gallery(api) {
+    // Optional artwork belongs to this visit, never to the next visitor to
+    // the shared canvas. E.g. leaving the station while AVIF is decoding.
+    var art=Object.create(null);
+    function picture(name) {
+      if(!art)return null;
+      if(!(name in art)) {
+        art[name]=null;
+        artwork(api,name,function () {return !!art;}).then(function (img) {
+          if(!art || !img)return;
+          art[name]=img;
+          if(api.still())api.draw();
+        },function () { /* The procedural scene remains usable without the image. */ });
+      }
+      return art[name];
+    }
+    return {picture:picture,dispose:function () {art=null;}};
+  }
   function frame(canvas,api) {
-    var w=canvas.width,h=canvas.height,c=canvas.getContext('2d'),music=sound();
+    var w=canvas.width,h=canvas.height,c=canvas.getContext('2d'),music=sound(),art=gallery(api);
     canvas.width=1960;canvas.height=800;
     return {
-      c:c,api:api,music:music,start:api.clock(),
+      c:c,api:api,music:music,start:api.clock(),picture:art.picture,
       draw:function (t) {
         c.clearRect(0,0,1960,800);
         c.save();this.paint(t-this.start);c.restore();
       },
       silence:music.silence,
-      dispose:function () { music.silence();canvas.width=w;canvas.height=h; }
+      dispose:function () { art.dispose();music.silence();canvas.width=w;canvas.height=h; }
     };
   }
-  window.afScenery={tau:tau,unit:unit,ease:ease,rand:rand,glow:glow,star:star,
-    dust:dust,rain:rain,rings:rings,sound:sound,frame:frame};
+  window.afScenery={tau:tau,schoolTune:[1,3,5,2,1],unit:unit,ease:ease,rand:rand,glow:glow,star:star,
+    dust:dust,shower:shower,rings:rings,sound:sound,frame:frame,stamp:stamp,gallery:gallery,artwork:artwork,buffer:buffer,halo:halo};
 })();

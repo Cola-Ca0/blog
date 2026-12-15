@@ -4,6 +4,7 @@ $awFiles = [
     'style' => $cssV('afterglow-world.css'),
     'world' => $afAsset('js/afterglow-world.js'),
     'events' => $afAsset('js/afterglow-events.js'),
+    'displays' => $afAsset('js/afterglow-displays.js'),
     'notes' => $afAsset('js/afterglow-notes.js'),
     'notesStyle' => $cssV('afterglow-notes.css'),
     'welcome' => $afAsset('js/afterglow-homecoming.js'),
@@ -11,8 +12,11 @@ $awFiles = [
     'outings' => $afAsset('js/afterglow-outings.js'),
     'scenery' => $afAsset('js/afterglow-scenery.js'),
     'nightline' => $afAsset('js/afterglow-nightline.js'),
+    'liner' => $afAsset('js/afterglow-liner.js'),
+    'orrery' => $afAsset('js/afterglow-orrery.js'),
     'trails' => $afAsset('js/afterglow-trails.js'),
     'wheel' => $afAsset('js/afterglow-wheel.js'),
+    'festivalSky' => $afAsset('js/afterglow-festival-sky.js'),
     'starmap' => $afAsset('js/afterglow-starmap.js'),
     'cinema' => $afAsset('js/afterglow-cinema.js'),
     'cinemaStyle' => $cssV('afterglow-cinema.css'),
@@ -20,6 +24,8 @@ $awFiles = [
     'nocturne' => $afAsset('js/afterglow-nocturne.js'),
     'ticket' => $afAsset('js/afterglow-ticket.js'),
     'closeup' => $afAsset('js/afterglow-closeup.js'),
+    'office' => $afAsset('js/afterglow-office.js'),
+    'collection' => $afAsset('js/afterglow-collection.js'),
     'closeupStyle' => $cssV('afterglow-closeup.css'),
     'cat' => $afAsset('js/afterglow-housecat.js'),
     'whale' => $afAsset('js/afterglow-whale.js'),
@@ -85,6 +91,7 @@ $awFiles = [
     'vistaAvif' => $afAsset('assets/images/afterglow-vista.avif'),
     'vistaWebp' => $afAsset('assets/images/afterglow-vista.webp'),
     'headland' => $afAsset('js/afterglow-headland.js'),
+    'firefly' => $afAsset('js/afterglow-firefly.js'),
     'rocks' => $afAsset('js/afterglow-rocks.js'),
     'roadAvif' => $afAsset('assets/images/afterglow-road.avif'),
     'roadWebp' => $afAsset('assets/images/afterglow-road.webp'),
@@ -110,7 +117,10 @@ $awFiles = [
 ];
 foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba', 'school', 'platform', 'dome', 'park',
           'grove', 'temple', 'hall', 'mailroom', 'shelf', 'highbay', 'listener',
-          'teahouse', 'crossroads', 'overture', 'nighttrain', 'starroad', 'skywhale'] as $stop) {
+          'teahouse', 'crossroads', 'overture', 'nighttrain', 'starroad', 'skywhale',
+          'nebula', 'nightbay', 'liner', 'scorepaper', 'firegift', 'firecake', 'starprint',
+          'letterset', 'newsstand', 'offering', 'sanctuary', 'workroom', 'nightdesk', 'homebay',
+          'keepsakes-sea', 'keepsakes-city', 'keepsakes-home'] as $stop) {
     $awFiles[$stop . 'Avif'] = $afAsset('assets/images/afterglow-' . $stop . '.avif');
     $awFiles[$stop . 'Webp'] = $afAsset('assets/images/afterglow-' . $stop . '.webp');
 }

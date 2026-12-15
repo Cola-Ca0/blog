@@ -14,11 +14,16 @@
   }
   function sparkles(c,t,bands) {
     c.save();
+    c.globalCompositeOperation='screen';
     for(var i=1;i<120;i++) {
       var b=bands[i%bands.length], k=sin(i*4.7+t*(1+i%3*.29));
       if(k<.42) continue;
-      c.globalAlpha=(k-.42)*.94; c.fillStyle=i%4?'#afdfff':'#ffdc9a';
-      c.fillRect(b[0]+(b[1]-b[0])*(i*137%337)/337+sin(t+i)*2,b[2]+(b[3]-b[2])*(i*71%209)/209,1+i%6,1);
+      var x=b[0]+(b[1]-b[0])*(.5+.49*sin(8.543*i))+sin(t+i)*2;
+      var y=b[2]+(b[3]-b[2])*(.5+.49*cos(2.917*i))+.27*sin(i+t*2);
+      var reach=(k-.35)*(1.7+i%5);
+      c.globalAlpha=(k-.42)*.69;c.fillStyle=i%4?'#afdfff':'#ffdc9a';
+      c.beginPath();c.ellipse(x,y,reach,.37,.057*sin(i),0,2*pi);
+      c.ellipse(x+.47*reach,y+1,.48*reach,.21,0,0,2*pi);c.fill();
     }
     c.restore();
   }
@@ -295,7 +300,7 @@
     }
     function lookout(shower) {
       snapshot=false;rain=shower;start=api.clock();stillFrame=api.still();
-      api.focus(.5,.45);api.rename(photo,'拍照');
+      api.focus(.5,.45,0,1);api.rename(photo,'拍照');
       if (rain) {
         found('l08'); say('流星雨','坐一会儿吧。下一颗划过山脊的时候，许个愿。');
       } else {
@@ -310,13 +315,14 @@
         var pen=card.getContext('2d');
         pen.drawImage(api.picture,0,0);
         pen.drawImage(canvas,0,0,card.width,card.height);
+        if(picnic)picnic.print(pen,card.width,card.height);
         var link=document.createElement('a');
         link.download=rain?'Afterglow-Meteor-Shower.png':'Afterglow-Star-Lake.png';
         link.href=card.toDataURL('image/png');link.click();
         return;
       }
       // Hold the split even if the visitor cannot time a touch or uses reduced motion.
-      snapshot=true;api.focus(.5,.45);
+      snapshot=true;api.focus(.5,.45,0,1);
       api.rename(photo,'保存');
       if (rain) {
         say('流星雨 · 长曝光','按「保存」留住这场流星雨。想拍双尾彗星，可以再点一次「彗星」。');
@@ -329,7 +335,7 @@
       } else say('彗星相片 · 已收入背包','背面留着一圈水渍，像一个瓶底的印子。灯塔脚下会有线索吗？');
       api.draw();
     }
-    var starMap=false,cake=false;
+    var starMap=false,cake=false,picnic,gift;
     if (place==='road') {
       local=calendar();
       say('最后一个弯道 · '+local.label,'穿过隧道去糸守观景台。沿海的岔路通往发射场。');
@@ -368,17 +374,24 @@
       sky=document.createElement('canvas');sky.width=1200;sky.height=220;sky=sky.getContext('2d');
       say('糸守之夜',has('bag-bottle')&&!has('star-post')?'纸条只剩一行字了。「等到两颗星在水里相遇，替我拍张照。」':'抬头看彗星分开。按下快门，可以把这一晚带回家。');
       function ticket() {
-        api.focus(.137,.787);
+        api.focus(.137,.787,0,1);
         found('bag-north');
         api.rename(north,'北上');
         say('围巾里夹着北行旧车票','背面写着「纳尔维克 · NARVIK」。点「北上」去坐夜车。');
       }
       point('scarf','长椅上的红围巾',.137,.787,ticket);
-      point('cake','露营灯边的蛋糕盒',.699,.827,function () {
+      if(window.afFirefly)picnic=window.afFirefly(canvas,api);
+      gift=point('cake','露营灯边的蛋糕盒',.699,.856,function () {
         cake=!cake;found('c21');
-        say('秘密基地 · 流萤',cake?'「我把看得见两颗星星的位置留给你啦。」盒子里还有一块橡木蛋糕卷，两把叉子。':'折好盒盖，萤火虫又一只只亮了起来。');
+        if(picnic) {
+          picnic.toggle(cake);
+          gift.setAttribute('aria-expanded',String(cake));
+          api.focus(cake?.676:.699,.84,.91,cake?2.18:1);
+        }
+        say('使一颗心免于哀伤',cake?'「我把看得见两颗星星的位置留给你啦。」盒子里还有一块橡木蛋糕卷，两把叉子。':'折好盒盖，萤火虫又一只只亮了起来。');
         api.draw();
       });
+      if(picnic) {gift.className='aw-inlay aw-cake';gift.setAttribute('aria-expanded','false');}
       point('lake','糸守湖倒影',.50,.730,function () {lookout(false);});
       point('telescope','天文望远镜',.83,.562,function () {lookout(true);});
       point('camera','露营灯旁的快门线',.78,.841,takePhoto);
@@ -416,25 +429,13 @@
         var fixed=stillFrame||snapshot;
         var progress=fixed ? .74 : (t-start)/9;
         nightLake(c,fixed?3.7:t,progress,rain,sky,snapshot);
-        c.save();c.translate(837,392);
-        c.fillStyle='#12132caa';c.fillRect(-41,8,71,6);
-        c.fillStyle='#ac8063';c.fillRect(-27,-6,54,17);
-        c.fillStyle='#ffe5bc';c.fillRect(-27,-8,54,5);c.fillRect(-20,-3,6,13);
-        c.fillStyle='#964b57';c.fillRect(-6,-9,5,20);
-        if(cake) {
-          c.fillStyle='#d7a46c';c.fillRect(-23,-21,38,17);
-          c.fillStyle='#f4c882';c.fillRect(-8,-24,30,19);
-          c.strokeStyle='#ffefc3';c.lineWidth=2;c.beginPath();
-          for(var k=0;k<36;k++)c.lineTo(11+.23*k*Math.cos(k*.33),-14+.23*k*Math.sin(k*.33));
-          c.stroke();
-        }
-        for(var j=0;j<14;j++) {
-          c.globalAlpha=.59+.4*Math.sin(j+t*2);c.fillStyle='#fff09f';c.shadowBlur=8;c.shadowColor='#fad364';
-          c.fillRect(75*Math.sin(j*2.85+t*.28),-36+32*Math.sin(j+t*.42),2.6,2.6);
-        }
-        c.restore();
+        if(picnic)picnic.draw(t,snapshot || api.still());
       }
     }
-    return {draw:draw,watch:function (panel,back) {return watchTide(panel,back,api);}};
+    return {
+      draw:draw,watch:function (panel,back) {return watchTide(panel,back,api);},
+      fast:function () {return picnic && !snapshot && picnic.moving();},
+      dispose:function () {if(picnic)picnic.dispose();}
+    };
   };
 }());
