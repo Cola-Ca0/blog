@@ -196,12 +196,29 @@
     function read() {
       try {
         var stored = JSON.parse(localStorage.getItem(key));
-        if (Array.isArray(stored)) stored.forEach(function (id) {
-          if (typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)) discoveries.add(id);
+        if (!Array.isArray(stored)) return;
+        // Another open tab can retune the radio or repeat a wish. Keep its
+        // saved order and any discoveries that this tab could not persist.
+        var merged=new Set();
+        stored.forEach(function (id) {
+          if (typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)) merged.add(id);
         });
+        discoveries.forEach(function (id) { merged.add(id); });
+        discoveries=merged;
       } catch (_) { /* A damaged entry can be replaced on the next discovery. */ }
     }
-    function has(id) { return discoveries.has(id); }
+    // L03 records the first break in the rain. Ringing the bell again changes
+    // the weather for this visit, including the cafe and the directions.
+    var rainAgain=false;
+    function has(id) { return discoveries.has(id) && !(rainAgain && id==='city-clear'); }
+    function lastChoice(ids) {
+      var index=-1;
+      discoveries.forEach(function (id) {
+        var next=ids.indexOf(id);
+        if (next>=0) index=next;
+      });
+      return index;
+    }
     function count() {
       var names = Object.keys(places);
       return names.filter(has).length+'/'+names.length;
@@ -211,7 +228,7 @@
       if (headlines[id]) news.log(headlines[id]);
       if (has(id) && retell!==true) return;
       read();
-      // A repeated wish moves to the end. Place discovery order stays intact.
+      // Only the repeated wish or frequency moves to the end. Place discovery order stays intact.
       if (retell===true) discoveries.delete(id);
       discoveries.add(id);
       try { localStorage.setItem(key,JSON.stringify(Array.from(discoveries))); }
@@ -521,6 +538,7 @@
       }
       if (target==='liyue') arrival=Promise.all([arrival,load('festival').catch(function () {})]);
       if (target==='lyco') arrival=Promise.all([arrival,load('city')]);
+      if (target==='lane') arrival=Promise.all([arrival,load('scenery').catch(function () {})]);
       if (target==='tokyo') {
         unit=new Image();
         unit.src=files.unit;
@@ -636,6 +654,7 @@
         var api={
           found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
           board:board,station:beach,still:still,bag:openBag,cycle:cycle,travel:travel,event:news.log,
+          setRain:function (on) {rainAgain=on;},
           audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
           score:files.orbitalScore,orbitalRadio:files.orbitalRadio,inspect:inspectObject,shoot:shoot,wish:wish,
@@ -645,14 +664,7 @@
           clock:function () { return tick; },
           zoom:function (factor) { magnification=factor; projection(); },
           focus:focusScene,
-          lastChoice:function (ids) {
-            var index=-1;
-            discoveries.forEach(function (id) {
-              var next=ids.indexOf(id);
-              if (next>=0) index=next;
-            });
-            return index;
-          }
+          lastChoice:lastChoice
         };
         seaside=single ? single(surf,api) : init(surf,place,api);
         if (window.afOutings) guests=window.afOutings(surf,place,api);
@@ -851,7 +863,7 @@
       }
       travelPanel('closeup',jobs,function () {
         return window.afCloseup(closeup,id,options||{},{
-          still:still,has:has,found:found,back:back,event:news.log,caption:caption,scenery:scenery,mail:mail,
+          still:still,has:has,found:found,back:back,event:news.log,caption:caption,scenery:scenery,mail:mail,lastChoice:lastChoice,
           go:function (to) { back();loadScene(to); }
         });
       });

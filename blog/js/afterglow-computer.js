@@ -228,14 +228,18 @@
     var apps = node(scene, 'div', 'apps');
     var panel = node(root, 'div', 'panel');
     panel.hidden = true;
-    var previous, desk = {}, idle, clockTimer, chime;
+    var previous, desk = {}, idle, clockTimer, chime, pendingLine;
     // 只在首次发现时通知外层，进度由世界存档持有。
     function found(id) { if (!api.has(id)) api.found(id); }
     function label(el, text) { return node(el, 'p', '', text); }
     function stamp(el, text) { return node(el, 'div', 'stamp', text); }
     function action(el, text, fn) { return button(el, text, fn); }
-    function back() {
+    function cancelLine() {
       clearTimeout(chime);
+      pendingLine=null;
+    }
+    function back() {
+      cancelLine();
       panel.hidden = true;
       panel.replaceChildren();
       scene.inert = false;
@@ -243,7 +247,7 @@
       wait();
     }
     function open(id, title, draw) {
-      clearTimeout(chime);
+      cancelLine();
       clearTimeout(idle);
       previous = desk[id];
       scene.inert = true;
@@ -333,8 +337,11 @@
       if (api.has('i16')) line('Lain > 上次留下的信还在桌面。');
       else {
         // Leave the input and its text alone when the second voice arrives.
-        chime=setTimeout(function () {
-          if (!el.isConnected || panel.hidden || document.hidden || api.has('i16')) return;
+        chime=setTimeout(function deliver() {
+          if (!el.isConnected || panel.hidden) return;
+          // Returning to the same terminal should not lose a late message.
+          if (document.hidden) {pendingLine=deliver;return;}
+          if (api.has('i16')) {desk.signal.hidden=false;return;}
           desk.signal.hidden=false;found('i16');
           line('Lain > 你那边也在下雨吗？我在桌面留了一个文件。');
           action(quick,'未知来信',function () {desk.signal.click();});
@@ -536,6 +543,14 @@
       clearTimeout(idle);
       if (panel.hidden && desk.signal.hidden && !document.hidden) idle = setTimeout(received, 45000);
     }
+    function visibility() {
+      wait();
+      if (!document.hidden && pendingLine) {
+        var deliver=pendingLine;
+        pendingLine=null;
+        deliver();
+      }
+    }
     function time() {
       clock.textContent = new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
     }
@@ -550,15 +565,15 @@
     time();
     wait();
     clockTimer = setInterval(time, 15000);
-    document.addEventListener('visibilitychange', wait);
+    document.addEventListener('visibilitychange', visibility);
     root.addEventListener('keydown', key);
     root.addEventListener('pointermove', wait);
     desk.terminal.focus({preventScroll:true});
     return function () {
       clearTimeout(idle);
       clearInterval(clockTimer);
-      clearTimeout(chime);
-      document.removeEventListener('visibilitychange', wait);
+      cancelLine();
+      document.removeEventListener('visibilitychange', visibility);
       root.remove();
     };
   };

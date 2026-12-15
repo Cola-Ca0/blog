@@ -304,7 +304,7 @@
       ['93.9','港口茶座','今天也有客人忘了带钱。欢迎路过的朋友去茶楼认领账单。',[2,9,7,4,2,-3]],
       ['104.2','海湾气象','高空风向有变。发射中心的旧电台刚刚恢复了信号。',[-5,0,3,5,3,-2]]
     ];
-    var selected=stations.findIndex(function (_,i) {return api.has('fm-'+i);});
+    var selected=api.lastChoice(stations.map(function (_,i) {return 'fm-'+i;}));
     var screen=el(ui.main,'div',null,'dial'),station=el(screen,'strong'),name=el(screen,'span');
     var strip=el(screen,'div'),scale=el(screen,'input');scale.type='range';scale.min=0;scale.max=3;scale.step=1;
     scale.setAttribute('aria-label','调频');scale.oninput=function () {tune(+scale.value,true);};
@@ -314,7 +314,7 @@
       Array.prototype.forEach.call(strip.children,function (b,j) {b.setAttribute('aria-pressed',String(i===j));});
       ui.say(channel[2]);ui.music.silence();
       if(sound) {
-        api.found('k15');api.found('fm-'+i);
+        api.found('k15');api.found('fm-'+i,true);
         ui.music.tone(1210,.11,.036,0,'triangle',190);
         channel[3].forEach(function (n,j) {
           ui.music.key(n,.11+j*.42);if(!(j%2))ui.music.key(n-12,.12+j*.42,true);

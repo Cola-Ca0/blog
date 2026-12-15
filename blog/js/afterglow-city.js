@@ -1,7 +1,7 @@
 /* The city after rain. All positions here are on the same 1200 × 471 film as the painting. */
 (function () {
   'use strict';
-  var sin=Math.sin, pi=Math.PI, encore=false;
+  var sin=Math.sin, pi=Math.PI;
   function ease(x) {
     x=Math.max(0,Math.min(1,x));
     return x*x*(3-2*x);
@@ -360,9 +360,10 @@
   };
   window.afCity=function (canvas,place,api) {
     var c=canvas.getContext('2d'), say=api.caption, found=api.found, has=api.has;
-    var clear=has('city-clear')&&!encore, onAir=false, followAt=null, clouds, changeAt=null, moonAt=-30;
+    var clear=has('city-clear'), onAir=false, followAt=null, clouds, changeAt=null, moonAt=-30;
     var litAt=has('h15')?-2:null;
-    var depart, weather;
+    var depart, weather, hum;
+    function silence() {if(hum)hum.silence();}
     function point(id,name,x,y,fn) { return api.point('city-'+id,name,x,y,fn); }
     function cafe() { api.visit('cafe'); }
     function records() { api.go('records'); }
@@ -379,7 +380,7 @@
       say('应急食品','售货机里只剩最后一瓶橙汽水。找零口里掉出一枚湿漉漉的拉环。');
     }
     function ring() {
-      clear=!clear; encore=!clear;
+      clear=!clear;api.setRain(!clear);
       if (clear) { found('city-clear'); found('l03'); }
       changeAt=api.still()?null:api.clock();
       api.rename(weather,clear?'听雨':'祈晴');
@@ -431,6 +432,15 @@
       say(first?'红绳金铃 · 已收入背包':'须贺神社石阶',first?'黑猫停在须贺神社石阶旁。第一级台阶上，留着一枚系了红绳的小金铃。':'头顶的电线嗡嗡响。沿着红扶手往上走，就能回到天台。');
       point('book','长椅上的蓝皮书',.105,.78,function () {
         found('h20');say('《如何让 AI 少说废话》','翻开书，正文只有一句话。“先说结论。”');
+      });
+      point('wires','头顶的电线',.422,.178,function () {
+        found('d04');
+        say('电线的低鸣',has('l13')?'嗡鸣中夹着两个短音。街口的大屏还在等你回答。':'风停了，低低的嗡鸣还在。电线的影子一直落到山脚下。');
+        if (!window.afScenery || !api.audible()) return;
+        if (!hum) hum=window.afScenery.sound();
+        else silence();
+        hum.tone(100,3.7,.11);hum.tone(101.4,3,.053);hum.tone(200,2.4,.037,0,'triangle');
+        if (has('l13')) {hum.tone(620,.4,.053,.74);hum.tone(494,.56,.045,1.22);}
       });
       point('whale','电线杆上的启事',.447,.597,function () {
         found('h04');say('寻找走失的大肥鱼','蓝头发，白围裙，出门时说只去买瓶汽水。右下角有一行新字，已在饭桌旁找到。');
@@ -516,6 +526,8 @@
         c.beginPath();c.arc(447,76,11+quiet*2,0,Math.PI*2);c.fillStyle='#ebecda';c.fill();c.restore();
       }
     }
-    return {draw:draw,visit:function (panel,back) { return inset(panel,back,api,place==='vista',clear); }};
+    return {draw:draw,silence:silence,dispose:silence,
+      visit:function (panel,back) {return inset(panel,back,api,place==='vista',clear);}
+    };
   };
 }());
