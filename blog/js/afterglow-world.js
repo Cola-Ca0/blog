@@ -921,6 +921,10 @@
           go:followClue});
       });
     }
+    function bagAvailable() {
+      // The night line reaches the pier without passing Shiomi or the city.
+      return has('coast') || Object.keys(panoramas).some(has);
+    }
     function openBag() {
       if (loading || (active && active!=='map')) return;
       var seq=++serial;
@@ -1351,7 +1355,7 @@
         btn.hidden=!available.has(btn.dataset.page);
         btn.setAttribute('aria-pressed',String(btn.dataset.page===page));
       });
-      $('[data-act=bag]').hidden=!(has('coast')||has('street')||available.has('echo'));
+      $('[data-act=bag]').hidden=!bagAvailable();
       var stops=$('.aw-stops');
       stops.replaceChildren();
       $('#aw-progress').textContent='已发现 '+count();
@@ -1425,10 +1429,14 @@
       if (active==='closeup') return;
       if (k==='m' && !e.repeat) { if (active) back(); else map(); return; }
       if (k==='j' && !e.repeat) { if (active==='notes') back(); else if (!active||active==='map') openNotes(); return; }
+      if (k==='b' && !e.repeat && bagAvailable()) {
+        if (active==='bag') back();
+        else if (!active || active==='map') openBag();
+        return;
+      }
       if (active) return;
       if (k==='c' && !e.repeat) { shoot(); return; }
       if (k==='p' && !e.repeat) { pixelEcho(); return; }
-      if (k==='b' && (has('coast')||has('street')||echoes.some(has)) && !e.repeat) { openBag(); return; }
       if (trip) { if (k==='e'&&!e.repeat) trip.advance(); return; }
       var dir=k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0;
       if (dir) {

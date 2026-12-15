@@ -84,6 +84,8 @@
       rect(c,'#343264',x,63-h,1,h);
       rect(c,'#24264f',x,63-h*.73,1,h*.73);
     }
+    var sea=c.canvas;
+    c=layer();
     // The island lantern and a ribbon of shop windows on the opposite shore.
     rect(c,metal,154,16,3,31);rect(c,night,151,19,9,6);
     rect(c,'#c697a2',153,25,2,20);rect(c,metal,150,43,10,5);
@@ -101,6 +103,21 @@
       glow(c,x+3,58,9,'#fe926138');
       i++;
     }
+    // The cut ends of the bridge are behind the two station buildings.
+    [218,484].forEach(function (mid) {
+      rect(c,'#1c2147',mid-11,45,23,20);
+      rect(c,'#343560',mid-10,45,7,17);
+      for(var k=0;k<6;k++)rect(c,metal,mid-2*k-2,39+k,5+k*4);
+      line(c,'#a587a7',mid-13,44,mid,38);
+      line(c,'#765d8d',mid,38,mid+13,44);
+      rect(c,'#171939',mid-13,45,27);
+      for(var n=0;n<5;n++) {
+        rect(c,n===2?'#ed9878':cream,mid-9+n*4,48,2,3);
+        rect(c,n%3?'#e89a62':'#807694',mid-9+n*4,55,2,4);
+        rect(c,'#f6bc875c',mid-10+n*4,67+n%2*2,3);
+      }
+      glow(c,mid-4,56,11,'#f692462c');
+    });
     rect(c,night,454,66,186,3);
     for(i=0;i<7;i++) {
       x=460+29*i;
@@ -114,7 +131,56 @@
       rect(c,'#ff867b',x-3,33,2,2);
     }
     boat(c,539,97,true);boat(c,601,115,false);boat(c,183,104,false);
-    return c.canvas;
+    return {sea:sea,shore:c.canvas};
+  }
+
+  // A low trestle between the two shores. At full tide the feet of the piers
+  // disappear and a single blue railcar crosses the path of the moon.
+  function railway(c,level,t,phase) {
+    var water=round(65+7*(1-level)),i,x,j;
+    rect(c,'#261f41',215,58,270,4);
+    rect(c,'#ca8781',215,58,270);
+    rect(c,'#86405a',215,59,270,2);
+    for(x=220;x<485;x+=7)rect(c,'#442341',x,59,1,2);
+    for(x=230;x<483;x+=49) {
+      rect(c,metal,x-2,62,5,water-62);
+      rect(c,'#b57983',x-2,63,1,water-63);
+      rect(c,night,x-3,62,7,1);
+      rect(c,'#20224b93',x-4,water,9,1);
+      rect(c,'#a2dcf387',x-4+sin(t+x),water+1,5,1);
+    }
+    for(i=0;i<56;i++) {
+      x=225+i*4;
+      rect(c,i%2?'#3929528f':'#bf728174',x,water+1+sin(t*2+x)*1.7,3+i%6);
+    }
+
+    // Phase wraps from 2 to 0 at high water, so the train keeps moving when
+    // the tide turns or the player accelerates the last part of the rise.
+    var delta=phase>1 ? phase-2 : phase;
+    if (Math.abs(delta)>.29) return;
+    x=round(323+delta*556);
+    c.save();c.beginPath();c.rect(218,41,266,52);c.clip();
+    rect(c,night,x-1,48,54,8);
+    rect(c,'#2584c8',x,48,52,7);
+    rect(c,'#9bd8e3',x+1,47,50);
+    rect(c,'#514f75',x+9,46,9);rect(c,'#514f75',x+32,46,9);
+    rect(c,metal,x,49,52,4);
+    rect(c,'#f0a85d',x,55,52);
+    rect(c,night,x+4,56,8,2);rect(c,night,x+40,56,8,2);
+    rect(c,'#272e55',x+16,56,20);
+    for(i=0;i<12;i++) {
+      var pane=x+2+i*4+(i>5?1:0);
+      rect(c,i===1||i===7?'#9caaca':'#ffe4a4',pane,50,3,2);
+      if (i===4||i===9)rect(c,'#69516d',pane+1,51);
+      for(j=0;j<3;j++) {
+        var shimmer=sin(2*t+3*j+i*.43);
+        rect(c,j?'#ffc48175':'#fdcd93c9',pane+shimmer*(j+1),water+3+j*3+shimmer,2+j);
+      }
+    }
+    rect(c,'#f37860',x-1,53,2);
+    glow(c,x+51,52,11,'#ffce829f');rect(c,'#ffefc5',x+51,52,3,2);
+    glow(c,x+51,water+5,9,'#fca26670');
+    c.restore();
   }
 
   // An irregular height field leaves high crags above the water even at high tide.
@@ -350,8 +416,10 @@
     canvas.width=W;canvas.height=H;
     var c=canvas.getContext('2d'),bay=harbour(),rocks=shelf(),pier=breakwater(),tower=lanternRoom();
     c.imageSmoothingEnabled=false;
-    return function draw(level,t,taken) {
-      c.drawImage(bay,0,0);
+    return function draw(level,t,taken,phase) {
+      c.drawImage(bay.sea,0,0);
+      railway(c,level,t,phase);
+      c.drawImage(bay.shore,0,0);
       for(var i=0;i<270;i++) {
         var x=i*199%W,y=63+i*37%233,a=sin(t*1.7+i*91);
         if(i<125)x=365+sin(i*39)*(.23*y-9);

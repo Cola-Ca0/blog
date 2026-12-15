@@ -236,7 +236,10 @@
       var next=level<.2?'低潮':level>.93?'满潮':falling?'退潮中':'涨潮中';
       if (state!==next) {
         state=next; title.textContent='塔下潮池 · '+next;
-        if (!taken) note.textContent=available?'那抹绿色在闪光。点一下石径旁的玻璃瓶。':'礁石上的水痕还在。等潮水落下去，看看石头之间藏着什么。';
+        if (next==='满潮') {
+          api.event('seaRail');
+          note.textContent=taken?'浅海线亮着灯，像是从月亮里开出来的。':'满潮了，浅海线贴着水面开过去。等退潮再找漂流瓶。';
+        } else if (!taken) note.textContent=available?'那抹绿色在闪光。点一下石径旁的玻璃瓶。':'礁石上的水痕还在。等潮水落下去，看看石头之间藏着什么。';
         else note.textContent=api.has('star-post')?'瓶里的信已经读完了。石缝里只剩下海水。':'漂流瓶已收好。去糸守观景台给彗星拍张照吧。';
       }
       if (document.activeElement===pick && !available) wait.focus({preventScroll:true});
@@ -244,7 +247,7 @@
       var label=fast?(falling?'退潮中…':'涨潮中…'):(falling?'等到退潮':'等到涨潮');
       if (wait.textContent!==label) wait.textContent=label;
       wait.setAttribute('aria-disabled',String(fast));
-      paint(level,time,taken);
+      paint(level,time,taken,phase);
     }
     function step() {
       var now=performance.now(), dt=Math.min(.12,(now-last)/1000); last=now;

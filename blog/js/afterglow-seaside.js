@@ -192,6 +192,15 @@
       btn.onclick=function () {
         select(btn);
         title.textContent=entry[1]; story.textContent=entry[2];
+        if (entry[0]==='fish' && has('k04')) {
+          title.textContent+=' · 浮标边的回礼';
+          story.textContent='一小张晒干的画纸。银鱼旁边画着一串歪歪扭扭的水花，最下面写着「下次换我请你」。';
+        }
+        if (entry[0]==='crab' && has('k09')) {
+          title.textContent+=' · 潜望镜归来';
+          story.textContent='钳子上缠着一截海草。'+(has('tide-bell')?'每听见一声钟响，它就把小旗挥一下。':
+            has('bag-key')?'它举着这面小旗，指向停在三点的钟楼。':'它举着这面小旗，催你去看看白色小船的座板。');
+        }
         if (entry[0]==='letter' && has('pier-delivered')) title.textContent+=' · 已送达';
         if (entry[0]==='bottle' && has('star-post')) story.textContent='星光显出了后半句。「我没有赶上末班车。谢谢你，替我把这一晚带了回来。」';
         if (entry[0]==='star' && has('star-post')) title.textContent+=' · 零点零七分';

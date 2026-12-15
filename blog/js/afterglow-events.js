@@ -6,6 +6,7 @@
   var stories={
     cat:['巷口的猫搭上了便车','目击者说，最后一次见到它，是在某人的键盘上。'],
     whale:['云层上方出现蓝鲸','有人从合租公寓的窗口，看见一条鲸游过整座城。'],
+    seaRail:['满潮时的浅海线','守塔人说，海上一共有两列车。一列往东走，另一列在水里，遇到浪花就散了。'],
     tide:['入夜前的海湾变红了','港口的灯一盏盏亮起来时，水面仍留着晚霞的颜色。'],
     wire:['没有署名的广播','电台和街头的屏幕收到一句相同的问候。'],
     visitor:['底片里多了一个人','按下快门的人说，取景框里当时空无一人。'],
@@ -25,7 +26,7 @@
     rainbell:['山上落了阵太阳雨','茶还没凉，雨就停了。有人在檐下捡到一枚还带着热气的硬币。'],
     postmark:['一件包裹离开了邮局','没有寄件人，收件的地址只写着「亮着台灯的那间屋子」。']
   };
-  var markers={whale:'l17',visitor:'k13',tide:'l05',wire:'l13',letter:'l20',pixels:'l16'};
+  var markers={seaRail:'l06',whale:'l17',visitor:'k13',tide:'l05',wire:'l13',letter:'l20',pixels:'l16'};
   function element(parent,tag,value) {
     var el=document.createElement(tag);
     if (value) el.textContent=value;
