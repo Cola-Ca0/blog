@@ -33,6 +33,11 @@ html[data-scene="afterglow"] .af-home #af-world {
       &:last-child { border-bottom:0 }
       & + small { margin-top:24px }
     }
+    & .aw-path {
+      display:grid; grid-template-columns:minmax(92px,24%) auto; gap:12px; align-items:center; margin-bottom:14px;
+      & button { padding-inline:8px; text-wrap:balance }
+      & p { margin:0 }
+    }
     & .aw-index { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
     & .aw-index button { border-radius:14px; display:grid; justify-content:start; text-align:left; padding:14px; gap:5px }
     & .aw-index small { font-size:10px; letter-spacing:.045em }

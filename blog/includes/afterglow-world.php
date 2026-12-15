@@ -9,6 +9,12 @@ $awFiles = [
     'welcome' => $afAsset('js/afterglow-homecoming.js'),
     'festival' => $afAsset('js/afterglow-festival.js'),
     'outings' => $afAsset('js/afterglow-outings.js'),
+    'scenery' => $afAsset('js/afterglow-scenery.js'),
+    'nightline' => $afAsset('js/afterglow-nightline.js'),
+    'trails' => $afAsset('js/afterglow-trails.js'),
+    'wheel' => $afAsset('js/afterglow-wheel.js'),
+    'closeup' => $afAsset('js/afterglow-closeup.js'),
+    'closeupStyle' => $cssV('afterglow-closeup.css'),
     'cat' => $afAsset('js/afterglow-housecat.js'),
     'whale' => $afAsset('js/afterglow-whale.js'),
     'camera' => $afAsset('js/afterglow-camera.js'),
@@ -96,7 +102,9 @@ $awFiles = [
     'crt' => $afAsset('js/afterglow-computer.js'),
     'screen' => $cssV('afterglow-computer.css'),
 ];
-foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba'] as $stop) {
+foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba', 'school', 'platform', 'dome', 'park',
+          'grove', 'temple', 'hall', 'mailroom', 'shelf', 'highbay', 'listener',
+          'teahouse', 'crossroads'] as $stop) {
     $awFiles[$stop . 'Avif'] = $afAsset('assets/images/afterglow-' . $stop . '.avif');
     $awFiles[$stop . 'Webp'] = $afAsset('assets/images/afterglow-' . $stop . '.webp');
 }
@@ -107,6 +115,7 @@ unset($stop);
     <div class="aw-film">
       <img class="aw-picture" alt="" draggable="false">
       <canvas class="aw-weather" width="1086" height="362" aria-hidden="true"></canvas>
+      <img class="aw-listener" alt="" draggable="false" hidden>
       <canvas class="aw-surf" hidden width="1200" height="471" aria-hidden="true"></canvas>
       <canvas class="aw-pixel" hidden aria-hidden="true"></canvas>
       <canvas class="aw-detail" width="320" height="256" hidden aria-hidden="true"></canvas>
@@ -142,6 +151,8 @@ unset($stop);
           <button type="button" data-page="nightshift" aria-pressed="false" hidden>夜班</button>
           <button type="button" data-page="far" aria-pressed="false" hidden>远行</button>
           <button type="button" data-page="echo" aria-pressed="false" hidden>回响</button>
+          <button type="button" data-page="nightline" aria-pressed="false" hidden>夜航</button>
+          <button type="button" data-page="trails" aria-pressed="false" hidden>秘径</button>
         </nav>
         <span id="aw-progress"></span>
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
@@ -164,6 +175,7 @@ unset($stop);
     <section class="aw-bag" aria-label="旅行背包" hidden></section>
     <section class="aw-notes" aria-label="旅行手账" hidden></section>
     <section class="aw-welcome" aria-label="回家欢迎会" hidden></section>
+    <section class="aw-closeup" aria-labelledby="aw-closeup-title" hidden></section>
     <section class="aw-camera" aria-label="取景器" hidden></section>
     <section class="aw-album" aria-label="旅行相册" hidden></section>
     <section class="aw-paper" aria-label="海湾邮报" hidden></section>

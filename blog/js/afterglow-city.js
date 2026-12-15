@@ -305,8 +305,11 @@
     close.setAttribute('aria-label',valley?'放下望远镜':'离开咖啡馆');
     close.onclick=back;
     if (valley) api.found('h06');
-    else msg.textContent=clear?'「雨停了！」吧台那边递来菜单。「靠窗那桌能看到山顶的灯。」'
-      :'「伞放门口吧！」另一位店员擦干桌子。「喝点什么暖暖手？」';
+    else {
+      api.found('k08');
+      msg.textContent=clear?'千束「雨停了！」 泷奈递来菜单。「靠窗那桌能看到山顶的灯。」'
+        :'千束「伞放门口吧！」 泷奈擦干桌子。「喝点什么暖暖手？」';
+    }
     var depart;
     if (!indoors) {
       depart=document.createElement('button');
@@ -357,7 +360,7 @@
   };
   window.afCity=function (canvas,place,api) {
     var c=canvas.getContext('2d'), say=api.caption, found=api.found, has=api.has;
-    var clear=has('city-clear')&&!encore, onAir=false, followAt=null, clouds, changeAt=null;
+    var clear=has('city-clear')&&!encore, onAir=false, followAt=null, clouds, changeAt=null, moonAt=-30;
     var litAt=has('h15')?-2:null;
     var depart, weather;
     function point(id,name,x,y,fn) { return api.point('city-'+id,name,x,y,fn); }
@@ -456,8 +459,9 @@
         say('水塔上的字','“如果雨能停一会儿，就带你去看整座城。”落款是一枚猫爪印。');
       });
       point('rope','檐下的红绳',.678,.563,ring);
+      point('path','鸟居外的山道',.581,.481,function () {api.go('temple');});
       point('wish','绘马架',.793,.548,function () {
-        say('木牌背面','“希望楼下的店晚一点打烊。”字迹被雨水洇开了。');
+        say('木牌背面','“希望楼下的店晚一点打烊。”落款旁边画着一条穿过鸟居的山道。');
       });
       point('lamp','栈道尽头的灯',.962,.54,function () {
         if (clear) api.board();
@@ -470,7 +474,11 @@
       say('好麦坞的夜风','洛圣都的车灯沿山路拐了个弯。右边的望远镜还留着一段黄昏的影像。');
       point('lift','缆车站',.186,.5,api.board);
       point('road','环城高架',.414,.588,function () {
-        found('e01');say('红灯向城里，白灯向山外','顺着弯道数到第七盏路灯，能看见楼下的便利店。');
+        found('e01');say('红灯向城里，白灯向山外','高架上有两道慢悠悠的车灯。银行街角寄来的明信片夹在栏杆旁。');
+      });
+      point('card','银行街角的明信片',.579,.775,function () {api.inspect('crossroads');});
+      point('moon','霓虹背面的月亮',.372,.166,function () {
+        moonAt=api.clock();found('c09');say('留声机 · 露西','「把背后的霓虹都关掉，再抬头。现在月亮就只照着这里了。」');api.draw();
       });
       point('skyline','远方的高楼',.613,.363,valley);
       point('sign','山坡上的字母',.807,.626,function () {
@@ -499,7 +507,14 @@
       else if (place==='shrine') {
         var blend=changeAt===null?1:ease((t-changeAt)/2.6);
         rooftop(c,t,clear?blend:1-blend,clouds);
-      } else cityLights(c,t,litAt===null?0:1+(t-litAt)*7);
+      } else {
+        cityLights(c,t,litAt===null?0:1+(t-litAt)*7);
+        var age=t-moonAt,quiet=api.still()&&age<12?1:Math.max(0,Math.min(1,age/2,(12-age)/3));
+        c.save();c.fillStyle='rgba(11,22,53,'+quiet*.67+')';c.fillRect(0,114,1200,357);
+        var moon=c.createRadialGradient(447,76,4,447,76,54);
+        moon.addColorStop(0,'#bedbff66');moon.addColorStop(1,'#6696f200');c.fillStyle=moon;c.fillRect(389,18,115,115);
+        c.beginPath();c.arc(447,76,11+quiet*2,0,Math.PI*2);c.fillStyle='#ebecda';c.fill();c.restore();
+      }
     }
     return {draw:draw,visit:function (panel,back) { return inset(panel,back,api,place==='vista',clear); }};
   };

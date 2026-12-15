@@ -56,7 +56,8 @@
       'echo-lift':'山谷右边的电梯通向一座地下机库。到站时记得看一眼出票口。',
       'echo-lantern':'在璃月港找摊主要一支笔。霄灯上可以写一句心愿。',
       'echo-coffee':has('echo-order')?'饮料送到了。回到咖啡馆，翻一翻杯底垫着的纸。':'在雨夜街区的咖啡馆进店点单，喝完别急着走。',
-      'echo-beat':'秋叶原右侧的街机。十二拍里接住八拍，就能赶上星轨末班车。'
+      'echo-beat':has('akiba')?'秋叶原右侧的街机。十二拍里接住八拍，就能赶上星轨末班车。':
+        '雨夜街区 → 咖啡馆 → 秋叶原。进店后点下面的「秋叶原」，再去右侧街机。'
     };
     return hints[entry[0]];
   }
@@ -194,6 +195,7 @@
       bite=true; api.rename(pull,'收线');
       say('鱼漂沉了','现在收线！');
     }
+    var splash=-10;
     function fish() {
       if (fishAt===null) {
         api.focus(.825,.58);
@@ -205,7 +207,7 @@
         resetLine();say('太早啦','只钓到了一圈水纹。等红色鱼漂沉下去再试试。');
       } else {
         resetLine(); found('bag-fish');
-        say('小银鱼 · 已收入背包','鱼扑通一声跳回海里。背包里留下了一张银鱼速写。');
+        say('小银鱼 · 已收入背包','旁边的浮标晃了两下。一张湿漉漉的纸条钻了出来。');
       }
       api.draw();
     }
@@ -240,12 +242,18 @@
     if (pier) {
       say('西堤的晚饭',has('bag-letter')&&!has('pier-delivered')?'那封信要送到红布帘下面的螃蟹食堂。':'左边的食堂冒着热气。拖到右边，防波堤上还有一根钓竿。');
       point('shop','螃蟹食堂',.129,.344,diner);
+      point('post','西堤邮局',.226,.524,function () {api.go('mailroom');});
       point('boat','白色渔船',.329,.545,function () {
         say('渔船上的收音机',has('pier-delivered')?'“明天的校船照常出发。”':'“这里是汐见。今天最后一趟列车，开往旧学校。”');
       });
       point('tower','防波堤灯塔',.941,.391,function () {api.go('beacon');});
       point('shell','岸边的海螺',.854,quay,function () { found('bag-shell');say('粉白海螺 · 已收入背包','壳里除了海浪声，还有很轻的一声报站。'); }).className='aw-treasure';
       point('rod','堤岸钓竿',.849,.732,fish);
+      point('fin','浮标旁的纸条',.659,.704,function () {
+        if(!has('bag-fish')) {say('署名 Gura 的纸条','「可以分我一条吗？」纸条的箭头指向右边的钓竿。');return;}
+        found('k04');splash=api.clock();
+        say('给 Gura 的小银鱼','刚把鱼递下去，海水就溅了你一脸。一张画着小银鱼的回礼收进了背包。');
+      });
       pull=api.tool('fish','钓鱼',fish);
       api.tool('beacon','灯塔',function () { api.go('beacon'); });
       api.tool('drive','公路',function () { api.go('road'); });
@@ -253,8 +261,14 @@
       say('昔日的街道',has('pier-delivered')?'钟还在走。明天放学，有人会在码头等你。':has('bag-letter')?'要把信带回西堤的螃蟹食堂。':has('tide-bell')?'钟楼的指针转了起来，教室窗台上压着一封信。':'钟楼停在三点，海面下的台阶通往教室。拖动看看栈桥另一头。');
       point('clock','学校钟楼',.323,.159,schoolClock).className='aw-dial';
       point('class','海边教室',.121,.569,classroom);
+      point('music','二楼音乐室',.222,.281,function () {api.go('school');});
       point('stairs','水下台阶',.175,.812,function () {say('水下台阶','最下面一级已经看不清了。两条小鱼从扶手间穿过去。');});
       point('boat','白色小船',.619,.769,boat);
+      point('sub','水下的潜望镜',.491,.717,function () {
+        if(!has('bag-crab')) {say('艇里的值日生','「请把右边栈桥上的小螃蟹带过来！」落款是亚托莉。');return;}
+        found('k09');rings=api.clock();
+        say('亚托莉 · 高性能报告','「我可是高性能的！连它钳住哪颗螺丝都算出来了。」小蟹被还给了你，钳子上多了一截海草。');
+      });
       point('mirror','旧路口的反光镜',.878,.461,function () {say('旧路口','镜子里还有一条通学路。沿电线杆走到底，曾经是车站。');});
       point('crab','栈桥的小蟹',.804,.754,function () {
         found('bag-crab');say('金色小蟹 · 已收入背包','它爬进背包，又从侧袋探出头。钳尖指向了旁边的小白船。');
@@ -268,6 +282,21 @@
       if (!c) return;
       c.clearRect(0,0,1200,471);shimmer(c,place,t);
       if (pier) {
+        var age=api.still()&&t-splash<2 ? .46 : t-splash;
+        var buoy=333+2*Math.sin(3*t);
+        c.fillStyle='#ee775c';c.fillRect(788,buoy-9,10,9);c.fillStyle='#fff2bd';c.fillRect(788,buoy-6,10,3);
+        c.fillStyle='#482946';c.fillRect(792,buoy-18,2,9);
+        ripple(c,793,buoy,11+2*Math.cos(t),.53);
+        if(age<2) {
+          ripple(c,793,buoy,12+35*age,.86*(1-age/2));
+          for(var j=0;j<34;j++) {
+            var v=age*(1+.028*(j%5)),h=v*(158+79*Math.sin(j*157))-191*v*v;
+            if(h>0) {
+              c.fillStyle=j%2?'#94e7f4':'#ffe9cd';
+              c.fillRect(Math.round(793+v*112*Math.sin(j*20)),Math.round(buoy-h),2+j%3,2+j%4);
+            }
+          }
+        }
         flash(c,1129,179,15,Math.pow(Math.max(0,Math.sin(t*1.4)),8));
         if (!has('bag-shell')) flash(c,1025,431,11,.58+.4*Math.sin(t*3));
         if (fishAt!==null) {
@@ -286,6 +315,10 @@
           }
         }
       } else {
+        var y0=339+Math.round(2*Math.sin(t*2));
+        c.fillStyle='#30617e';c.fillRect(585,y0-15,6,16);c.fillRect(587,y0-16,12,6);
+        c.fillStyle='#adb8be';c.fillRect(587,y0-14,2,13);c.fillRect(596,y0-16,4,6);
+        ripple(c,590,y0,12,.55);
         tickClock(c,has('tide-bell')?t-began:0);
         if (has('tide-bell')&&!has('bag-letter')) flash(c,146,267,17,.77+.19*Math.sin(t*3));
         if (has('bag-crab')&&!has('bag-key')) flash(c,743,360,14,.75+.24*Math.sin(t*3));

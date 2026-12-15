@@ -15,6 +15,14 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-film > *, & .aw-sea > * { width:100%; height:100%; position:absolute; inset:0 }
   & .aw-film .aw-detail { pointer-events:none; width:7.37%; height:17.68%; transform:translate(-50%,-50%); image-rendering:pixelated }
   & .aw-picture { pointer-events:none; transition:filter .45s }
+  & .aw-film .aw-listener { inset:auto auto 0 34.7%; width:20%; height:auto; pointer-events:none }
+  &[data-quiet=night] .aw-listener { filter:brightness(.68) saturate(.92) hue-rotate(17deg) }
+  &[data-quiet=morning] .aw-listener { filter:brightness(1.2) }
+  &[data-quiet] .aw-hud, &[data-quiet] .aw-points { opacity:.04; transition:opacity 2.4s }
+  &[data-quiet] .aw-hud:has(button:hover), &[data-quiet] .aw-points:has(button:hover) { opacity:1; transition-duration:.2s }
+  @media(prefers-reduced-motion:no-preference) {
+    &[data-quiet] .aw-listener:not([hidden]) { animation:aw-sit-down 1.45s ease-out }
+  }
   & .aw-pixel { pointer-events:none; image-rendering:pixelated }
   &[data-place=roof] .aw-pan:has(.aw-scope:not([hidden])) .aw-picture { image-rendering:pixelated }
   &[data-dim] .aw-picture { filter:brightness(.51) saturate(.78) }
@@ -421,5 +429,37 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-bag nav button { min-height:34px; font-size:11px; line-height:1.25 }
     & .aw-bag canvas { width:min(34px,5vw) }
   }
+  /* Leave room for all seven tabs and the live counter in old, completed saves. */
+  @media (max-width:940px) {
+    & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
+    & .aw-book header { gap:9px; padding-inline:12px }
+    & .aw-pages button { min-width:38px; padding-inline:8px }
+  }
+  @media (max-width:520px) and (orientation:portrait), (max-width:409px) {
+    & .aw-book header:has(.aw-pages:not([hidden])) {
+      display:grid; grid-template-columns:1fr auto auto; gap:6px 10px; padding:7px 10px 9px;
+      & > div { display:block }
+      & small { display:none }
+      & h2 { font-size:17px; margin:0 }
+      & .aw-pages { grid-column:1/-1; grid-row:2; padding:2px }
+      & .aw-pages button { flex:1; padding:0; min-width:0; min-height:34px; font-size:12px; white-space:nowrap }
+      & #aw-progress { font-size:12px }
+    }
+    & .aw-sea { min-height:318px }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (max-width:730px) {
+    & .aw-book header { padding-inline:6px; gap:5px }
+    & .aw-pages:not([hidden]) { gap:1px; padding:2px }
+    & .aw-pages button { min-width:31px; padding-inline:2px; font-size:12px }
+    & .aw-book footer { right:49px }
+    & .aw-book footer button { padding-inline:4px; min-width:36px; font-size:11px }
+    & .aw-book header [data-act=back] { min-width:34px; min-height:34px }
+    & .aw-book #aw-progress { font-size:11px }
+    @media (min-width:560px) { & .aw-book #aw-progress { margin-right:152px } }
+  }
   @media (prefers-reduced-motion:reduce) { & * { transition:none!important; animation:none!important } }
+}
+@keyframes aw-sit-down {
+  from { opacity:0; transform:translate(-9%,-5%) }
+  to { opacity:1; transform:translate(0,0) }
 }

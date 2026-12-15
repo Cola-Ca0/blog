@@ -176,13 +176,14 @@
     var apps = node(scene, 'div', 'apps');
     var panel = node(root, 'div', 'panel');
     panel.hidden = true;
-    var previous, desk = {}, idle, clockTimer;
+    var previous, desk = {}, idle, clockTimer, chime;
     // 只在首次发现时通知外层，进度由世界存档持有。
     function found(id) { if (!api.has(id)) api.found(id); }
     function label(el, text) { return node(el, 'p', '', text); }
     function stamp(el, text) { return node(el, 'div', 'stamp', text); }
     function action(el, text, fn) { return button(el, text, fn); }
     function back() {
+      clearTimeout(chime);
       panel.hidden = true;
       panel.replaceChildren();
       scene.inert = false;
@@ -190,6 +191,7 @@
       wait();
     }
     function open(id, title, draw) {
+      clearTimeout(chime);
       clearTimeout(idle);
       previous = desk[id];
       scene.inert = true;
@@ -276,6 +278,16 @@
       if (api.has('i11')) suggestion('cat flag');
       line('SIDE B   //   深夜收发室');
       line(api.has('i11') ? '磁带就绪。' : '收到了吗？试试 help。');
+      if (api.has('i16')) line('Lain > 上次留下的信还在桌面。');
+      else {
+        // Leave the input and its text alone when the second voice arrives.
+        chime=setTimeout(function () {
+          if (!el.isConnected || panel.hidden || document.hidden || api.has('i16')) return;
+          desk.signal.hidden=false;found('i16');
+          line('Lain > 你那边也在下雨吗？我在桌面留了一个文件。');
+          action(quick,'未知来信',function () {desk.signal.click();});
+        },8500);
+      }
       form.onsubmit = function (e) {
         e.preventDefault();
         reply(field.value);
@@ -420,7 +432,7 @@
       desk.signal.hidden = false;
       found('i16');
       open('signal','午夜频段',function (page) {
-        stamp(page,'00:07   //   接入中');
+        stamp(page,'00:07   //   Lain 接入中');
         label(page,'> 你那边也在下雨吗？');
         label(page,'> 我给你留了一个文件。');
         action(page,'打开 are_you_there.txt',function () { desk.signal.click(); });
@@ -451,6 +463,7 @@
     return function () {
       clearTimeout(idle);
       clearInterval(clockTimer);
+      clearTimeout(chime);
       document.removeEventListener('visibilitychange', wait);
       root.remove();
     };

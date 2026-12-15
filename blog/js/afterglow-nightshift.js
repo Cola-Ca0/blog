@@ -193,6 +193,7 @@
       api.tool('city','回街口',street);
     } else if (place==='garage') {
       say('没有车牌的夜班','出口的黄机器亮着 404。先取张票，前面就是加油站。');
+      point('office','写字楼的侧门',.518,.395,function () {api.go('hall');});
       point('parking','蓝色停车标志',.19,.268,function () {
         say('夜间车位','靠墙的车都睡着了。只有最里面那辆，后座亮着一盏小灯。');
       });

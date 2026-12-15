@@ -326,14 +326,17 @@
       } else say('彗星相片 · 已收入背包','背面留着一圈水渍，像一个瓶底的印子。灯塔脚下会有线索吗？');
       api.draw();
     }
+    var starMap=false,cake=false;
     if (place==='road') {
       local=calendar();
       say('最后一个弯道 · '+local.label,'穿过隧道去糸守观景台。沿海的岔路通往发射场。');
       point('boats','海上渔火',.141,.55,function () {say('海上渔火','船灯一盏盏亮了。往回走，码头的螃蟹食堂还开着。');});
       point('van','旧旅行车',.274,.604,api.board);
+      point('forest','山坡上的林间小路',.733,.273,function () {api.go('grove');});
       point('pack','帆布背包',.309,.81,function () {
-        found('road-journal');
-        say('公路旅行相册',has('orbital')?'手记里那辆车停在航天发射中心外。车顶落满了星星。':'一张旧照片背后写着「去航天发射中心，隧道前走岔路。」');
+        found('road-journal');starMap=!starMap;
+        say('公路旅行相册',starMap?'菲利娅在车顶画了一条星路。「去航天发射中心，隧道前走岔路。」':'最后一页夹着一片叶子。抬头，隧道上方的山坡藏着一条小路。');
+        api.draw();
       });
       function fork() { api.travel('orbital'); }
       point('fork','沿海岔路',.558,.713,fork);
@@ -366,6 +369,11 @@
         say('围巾里夹着北行旧车票','背面写着「纳尔维克 · NARVIK」。点「北上」去坐夜车。');
       }
       point('scarf','长椅上的红围巾',.137,.787,ticket);
+      point('cake','露营灯边的蛋糕盒',.699,.827,function () {
+        cake=!cake;found('c21');
+        say('秘密基地 · 流萤',cake?'「我把看得见两颗星星的位置留给你啦。」盒子里还有一块橡木蛋糕卷，两把叉子。':'折好盒盖，萤火虫又一只只亮了起来。');
+        api.draw();
+      });
       point('lake','糸守湖倒影',.50,.730,function () {lookout(false);});
       point('telescope','天文望远镜',.83,.562,function () {lookout(true);});
       point('camera','露营灯旁的快门线',.78,.841,takePhoto);
@@ -385,7 +393,17 @@
     function draw(t) {
       if (!c) return;
       c.clearRect(0,0,1200,471);
-      if (place==='road') onRoad(c,t,local);
+      if (place==='road') {
+        onRoad(c,t,local);
+        if(starMap) {
+          c.save();c.strokeStyle='#fddea7a6';c.lineWidth=1.2;c.beginPath();
+          [[189,134],[231,97],[277,114],[331,63],[390,89],[458,57],[525,73]].forEach(function (p,i) {
+            c.lineTo(p[0],p[1]);c.fillStyle='#fce1ac';c.fillRect(p[0]-3,p[1]-3,6,6);
+            c.fillRect(p[0]-1,p[1]-5,2,10);c.fillRect(p[0]-5,p[1]-1,10,2);
+          });
+          c.stroke();c.restore();
+        }
+      }
       else if (place==='beacon') lantern(c,t,signalAt===null?-1:t-signalAt);
       else {
         // Starting with motion off selects a still. Pausing mid-flight keeps the current frame.
@@ -393,6 +411,23 @@
         var fixed=stillFrame||snapshot;
         var progress=fixed ? .74 : (t-start)/9;
         nightLake(c,fixed?3.7:t,progress,rain,sky,snapshot);
+        c.save();c.translate(837,392);
+        c.fillStyle='#12132caa';c.fillRect(-41,8,71,6);
+        c.fillStyle='#ac8063';c.fillRect(-27,-6,54,17);
+        c.fillStyle='#ffe5bc';c.fillRect(-27,-8,54,5);c.fillRect(-20,-3,6,13);
+        c.fillStyle='#964b57';c.fillRect(-6,-9,5,20);
+        if(cake) {
+          c.fillStyle='#d7a46c';c.fillRect(-23,-21,38,17);
+          c.fillStyle='#f4c882';c.fillRect(-8,-24,30,19);
+          c.strokeStyle='#ffefc3';c.lineWidth=2;c.beginPath();
+          for(var k=0;k<36;k++)c.lineTo(11+.23*k*Math.cos(k*.33),-14+.23*k*Math.sin(k*.33));
+          c.stroke();
+        }
+        for(var j=0;j<14;j++) {
+          c.globalAlpha=.59+.4*Math.sin(j+t*2);c.fillStyle='#fff09f';c.shadowBlur=8;c.shadowColor='#fad364';
+          c.fillRect(75*Math.sin(j*2.85+t*.28),-36+32*Math.sin(j+t*.42),2.6,2.6);
+        }
+        c.restore();
       }
     }
     return {draw:draw,watch:function (panel,back) {return watchTide(panel,back,api);}};

@@ -265,6 +265,7 @@
       api.draw();
     });
     api.point('harbor-ink','桌上的笔墨',.82,.785,desk);
+    api.point('harbor-tea','临海茶楼',.713,.47,function () {menu(false);api.inspect('teahouse');});
     api.point('harbor-steamer','热气腾腾的蒸笼',.916,.69,market);
     ['star','cup','city','roof'].forEach(function (icon,i) {
       buttons.push(api.tool(icon,labels[i],function () {
