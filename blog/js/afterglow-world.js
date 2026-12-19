@@ -24,7 +24,15 @@
     tokyo:['第三新东京市','TOKYO-3',.25,.23,.25,.23],
     liyue:['璃月港','LANTERN RITE',.75,.23,.75,.23],
     lyco:['喫茶リコリコ','LYCORECO',.25,.655,.25,.655],
-    akiba:['秋叶原','AKIHABARA',.75,.655,.75,.655]
+    akiba:['秋叶原','AKIHABARA',.75,.655,.75,.655],
+    school:['海边音乐室','AFTER SCHOOL',.25,.23,.25,.23],
+    platform:['现实站','LAST LOCAL',.75,.23,.75,.23],
+    dome:['星海天文馆','STAR THEATER',.75,.655,.75,.655],
+    park:['海滨乐园','OCEAN LIGHTS',.25,.655,.25,.655],
+    mailroom:['港口邮局','WEST PIER POST',.75,.655,.75,.655],
+    grove:['林间小径','FERN TRAIL',.25,.23,.25,.23],
+    temple:['山间神社','BELL OF RAIN',.75,.23,.75,.23],
+    hall:['无名走廊','FLOOR 0',.25,.655,.25,.655]
   };
   var panoramas={
     pier:['seaside',.49,.312],tide:['seaside',.45,.303],
@@ -34,13 +42,17 @@
     fuel:['nightshift',.5,.468],duty:['nightshift',.5,.434],
     orbital:['far',.665,.665],narvik:['far',.5,.603],cabin:['far',.50,.502],
     tokyo:['geofront',.50,.53],hangar:['geofront',.50,.48],
-    liyue:['harbor',.50,.49],lyco:['lyco',.55,.76],akiba:['akiba',.50,.50]
+    liyue:['harbor',.50,.49],lyco:['lyco',.55,.76],akiba:['akiba',.50,.50],
+    school:['nightline',.48,.415],platform:['nightline',.49,.372],
+    dome:['nightline',.745,.767],park:['nightline',.695,.695],
+    mailroom:['trails',.5,.53],hall:['trails',.5,.5],
+    grove:['trails',.51,.52],temple:['trails',.5,.56]
   };
   var echoes=['tokyo','liyue','lyco','akiba'];
   function pageFor(id) {
     if (id==='hangar'||echoes.indexOf(id)>=0) return 'echo';
     var region=panoramas[id] && panoramas[id][0];
-    return region==='city'||region==='nightshift'||region==='far' ? region : 'coast';
+    return ['city','nightshift','far','nightline','trails'].indexOf(region)>=0 ? region : 'coast';
   }
   var skies = {dusk:'黄昏',night:'夜晚',morning:'清晨'};
   var forecasts = {calm:'晴空',lantern:'天灯',meteor:'流星雨',aurora:'极光',rain:'阵雨'};
@@ -58,6 +70,7 @@
     pier:'M2 13l3 1 4-1 3 1 3-1 4 1 3-1M3 18l3 1 3-1 3 1 3-1 3 1 3-1M6 11l1-6h10l1 6M9 5V2h6v3',
     fish:'M4 5l4 7-4 7 4-3c6 5 12-1 14-4-2-3-8-9-14-4zM17 11h.5',
     clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
+    score:'M9 18V6l11-3v12M9 10l11-3M9 18c0 4-7 4-7 1s7-4 7-1Zm11-3c0 4-7 4-7 1s7-4 7-1Z',
     door:'M3 21h18M6 21V3h12v18M14 12h1',
     friends:'M10 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0M2 19v-1a5 5 0 0 1 10 0v1M15 6a3 3 0 1 1 0 6m1 2a5 5 0 0 1 6 5',
     chat:'M21 14a4 4 0 0 1-4 4H9l-6 4V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4zM7 9h10m-10 4h6',
@@ -85,10 +98,11 @@
     var overlay = $('.aw-overlay'), book = $('.aw-book'), machine = $('.aw-machine'), shore = $('.aw-coast');
     var visit = $('.aw-visit'), cafe = $('.aw-cafe'), files = JSON.parse(world.dataset.files), ratio;
     var bag=$('.aw-bag'), surf=$('.aw-surf'), carriage=$('.aw-carriage'), rail=$('.aw-rail');
-    var journal=$('.aw-notes'), welcome=$('.aw-welcome');
+    var journal=$('.aw-notes'), welcome=$('.aw-welcome'), closeup=$('.aw-closeup'), cinema=$('.aw-cinema');
     var camera=$('.aw-camera'), shutter=$('[data-act=camera]'), paper=$('.aw-paper'), pixels=$('.aw-pixel');
     var album=$('.aw-album'), cameraSpots=['street','lane','vista','fuel','records','garage','orbital','narvik','cabin'];
-    cameraSpots=cameraSpots.concat(echoes,'hangar','road','pier');
+    cameraSpots=cameraSpots.concat(echoes,'hangar','road','pier','tide','shrine','beacon','duty',
+      'school','platform','dome','park','mailroom','grove','temple','hall');
     // Interiors share a map pin with the surrounding district.
     function stop() { return place==='cabin'?'narvik':place==='hangar'?'tokyo':place; }
     function locationName() { return place==='cabin'?'雪夜木屋':place==='hangar'?'地下机库':places[place][0]; }
@@ -96,7 +110,59 @@
     var waveAt=null, tideButton, pixelAt=null, signalAt=null, relay=false, nightCity=false;
     var seaside, trip, service, from, guests, magnification=1;
     var bay=$('.aw-bay'), vista=bay.querySelector('canvas'), portImage, portX=.5;
-    var figures;
+    var figures,decor,resetDetail;
+    // Paint small props at the panorama's density. Never scale the next scene's
+    // backing canvas or change the logical coordinates used for hit testing.
+    function prepareDetail() {
+      if (place==='street' || place==='room') {
+        decor=window.afScenery && window.afScenery.gallery({scenery:scenery,still:still,draw:draw});
+      }
+      if (!['room','street','lane','vista','akiba','fuel','pier','tide'].includes(place))return;
+      var layer=place==='room'?weather:surf,w=layer.width,h=layer.height,c=layer.getContext('2d');
+      if(!c)return;
+      layer.width=w*2;layer.height=h*2;
+      // Akiba already derives its own transform from the buffer dimensions.
+      if(place!=='akiba')c.scale(2,2);
+      resetDetail=function () {layer.width=w;layer.height=h;};
+    }
+    function releaseDetail() {
+      if(decor)decor.dispose();
+      if(resetDetail)resetDetail();
+      decor=resetDetail=null;
+    }
+    var listener=$('.aw-listener'),quietAt=0,waiting=false,moonAt=null;
+    function wake() {
+      if (place!=='roof')return;
+      quietAt=tick;
+      if(world.hasAttribute('data-quiet')) {
+        world.removeAttribute('data-quiet');listener.hidden=true;
+        glide=null;
+        if(still())draw();
+      }
+    }
+    world.addEventListener('pointerdown',wake,true);
+    world.addEventListener('keydown',wake,true);
+    function sit(t) {
+      var age=t-quietAt-32;
+      if(age<-9 || lens!==-1 || loading || drag)return;
+      if(!waiting) {
+        waiting=true;
+        listener.onerror=function () {
+          if(listener.src.indexOf('.avif')>=0)listener.src=files.listenerWebp;
+        };
+        listener.onload=function () {if(world.open&&place==='roof'&&still())draw();};
+        listener.src=files.listenerAvif;
+      }
+      if(age<0)return;
+      if(!world.hasAttribute('data-quiet')) {
+        world.setAttribute('data-quiet',sky);
+        focusScene(width<700 ? .476 : .586,.54,still()?0:3.7);
+      }
+      window.afLastTrain(weather,age,sky);
+      if(age>=4 && listener.naturalWidth && listener.hidden) {
+        listener.hidden=false;found('m08');
+      }
+    }
     function loadFigures() {
       if (!figures) {
         var sheet=new Image();
@@ -110,6 +176,39 @@
     var scope = $('.aw-scope'), detail = $('.aw-detail'), pause = $('[data-act=pause]'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
     var key = window.BLOG_BASE + ':afterglow:world:v1', discoveries = new Set(), durable = true;
     var news=window.afEvents(window.BLOG_BASE+':afterglow:evening:v1',found);
+    var wishKey=window.BLOG_BASE+':afterglow:wish:v1', temporaryWish;
+    function wish(text) {
+      if (text===undefined) {
+        if (temporaryWish!==undefined) return temporaryWish;
+        try {return (localStorage.getItem(wishKey)||'').slice(0,24);}
+        catch (_) {return '';}
+      }
+      try {
+        if (text) localStorage.setItem(wishKey,text);
+        else localStorage.removeItem(wishKey);
+        temporaryWish=undefined;
+        return true;
+      } catch (_) {temporaryWish=text;return false;}
+    }
+    // Read again at the moment of sending or opening. A different tab may have
+    // delivered a parcel since this room (or the post office) was drawn.
+    var mailKey=window.BLOG_BASE+':afterglow:mail:v1', temporaryMail;
+    function mail(record) {
+      if (!record) {
+        if (temporaryMail) return temporaryMail;
+        try {
+          var saved=JSON.parse(localStorage.getItem(mailKey));
+          if (saved && typeof saved.text==='string' && Number.isInteger(saved.number) &&
+              saved.number>=0 && saved.number<5 && typeof saved.opened==='boolean') return saved;
+        } catch (_) {}
+        return null;
+      }
+      try {
+        localStorage.setItem(mailKey,JSON.stringify(record));
+        temporaryMail=null;
+        return true;
+      } catch (_) {temporaryMail=record;return false;}
+    }
     var place, sky, air, active, coast, clean, lastFocus, serial = 0, loading = false;
     var tick = 0, last = 0, timer = 0, paused = false, darkAt = null, seed = Math.floor(Math.random()*9999);
     var view = {x:.71,y:.5}, drag, glide, lens = -1, width, height, filmWidth, filmHeight;
@@ -117,12 +216,29 @@
     function read() {
       try {
         var stored = JSON.parse(localStorage.getItem(key));
-        if (Array.isArray(stored)) stored.forEach(function (id) {
-          if (typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)) discoveries.add(id);
+        if (!Array.isArray(stored)) return;
+        // Another open tab can retune the radio or repeat a wish. Keep its
+        // saved order and any discoveries that this tab could not persist.
+        var merged=new Set();
+        stored.forEach(function (id) {
+          if (typeof id === 'string' && /^[a-z0-9-]{1,48}$/.test(id)) merged.add(id);
         });
+        discoveries.forEach(function (id) { merged.add(id); });
+        discoveries=merged;
       } catch (_) { /* A damaged entry can be replaced on the next discovery. */ }
     }
-    function has(id) { return discoveries.has(id); }
+    // L03 records the first break in the rain. Ringing the bell again changes
+    // the weather for this visit, including the cafe and the directions.
+    var rainAgain=false;
+    function has(id) { return discoveries.has(id) && !(rainAgain && id==='city-clear'); }
+    function lastChoice(ids) {
+      var index=-1;
+      discoveries.forEach(function (id) {
+        var next=ids.indexOf(id);
+        if (next>=0) index=next;
+      });
+      return index;
+    }
     function count() {
       var names = Object.keys(places);
       return names.filter(has).length+'/'+names.length;
@@ -132,7 +248,7 @@
       if (headlines[id]) news.log(headlines[id]);
       if (has(id) && retell!==true) return;
       read();
-      // A repeated wish moves to the end. Place discovery order stays intact.
+      // Only the repeated wish or frequency moves to the end. Place discovery order stays intact.
       if (retell===true) discoveries.delete(id);
       discoveries.add(id);
       try { localStorage.setItem(key,JSON.stringify(Array.from(discoveries))); }
@@ -142,7 +258,12 @@
     read();
     window.addEventListener('storage',function (e) {
       if (e.key !== key) return;
+      var delivered=has('parcel-sent');
       read();
+      if (!delivered && has('parcel-sent') && world.open && place==='room') {
+        gift();
+        if (!active && !loading) {projection();draw();}
+      }
       $('#aw-count').textContent = count();
       if (world.open && active==='map') showPage(book.dataset.zone);
     });
@@ -247,12 +368,23 @@
       // A wide display can show all four roommates and the items at both ends.
       var minHeight = seaside ? height*(width<700 ? .68 : panoramas[place][0]==='seaside' ? .86 : .80) : place==='flat' ? height*.78
         : Math.min(height,Math.max(width*.67,height*.78));
-      filmHeight = Math.max(width/ratio,minHeight) * zoom;
+      var baseHeight=Math.max(width/ratio,minHeight);
+      // Include both halves of the picnic box even on a narrow screen.
+      if(place==='summit' && zoom>1)zoom=Math.min(zoom,Math.max(1,width*7.16/(baseHeight*ratio)));
+      filmHeight=baseHeight*zoom;
       filmWidth = filmHeight * ratio;
       film.style.height = filmHeight+'px';
       film.style.width = filmWidth+'px';
       var top = lens>=0 ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.45;
       if (seaside) top=filmHeight>height ? clamp(height/2-view.y*filmHeight,height-filmHeight,0) : (height-filmHeight)*.39;
+      if (place==='summit') {
+        // Leave room for the lower caption and controls when looking down at the deck.
+        var margin=height<500?51:width<700?Math.min(height*.31,180):Math.min(height*.16,95);
+        // The open ribbon reaches slightly below the base. Reserve both lines
+        // of the caption when the camera pushes in, including short windows.
+        margin+=clamp((magnification-1)*1.7,0,1)*(height<500?41:width<700?2:height>width?66:43);
+        top=Math.min(top,height-margin-.927*filmHeight);
+      }
       if (place==='pier') {
         // Keep the shell on the quay within reach, even on very wide displays.
         var shoreLimit=controls.getBoundingClientRect().top-25-seaside.quay*filmHeight;
@@ -263,12 +395,13 @@
       film.style.transform = 'translate3d('+left+'px,'+(top-height/2)+'px,0)';
       if (!bay.hidden) positionBay();
     }
-    function focusScene(x,y,duration) {
+    function focusScene(x,y,duration,zoom) {
       if (duration && drag) return;
-      if (duration && !still() && filmWidth>width+1) {
-        glide={at:tick,from:view.x,top:view.y,x:x,y:y,seconds:duration};
+      zoom=zoom || magnification;
+      if (duration && !still() && (filmWidth>width+1 || zoom!==magnification)) {
+        glide={at:tick,from:view.x,top:view.y,x:x,y:y,seconds:duration,scale:magnification,zoom:zoom};
       } else {
-        glide=null;view={x:x,y:y||.5};projection();
+        glide=null;magnification=zoom;view={x:x,y:y||.5};projection();
       }
     }
     function draw() {
@@ -277,6 +410,7 @@
         var u=clamp((tick-glide.at)/glide.seconds,0,1),ease=u*u*(3-2*u);
         view.x=glide.from+(glide.x-glide.from)*ease;
         view.y=glide.top+(glide.y-glide.top)*ease;
+        magnification=glide.scale+(glide.zoom-glide.scale)*ease;
         if (u>=1) glide=null;
         projection();
       }
@@ -297,6 +431,7 @@
       if (trip) { trip.draw(); return; }
       if (seaside) {
         seaside.draw(tick);
+        points.hidden=!!seaside.hold;
         if (guests) guests(tick);
         return;
       }
@@ -315,11 +450,18 @@
         return;
       }
       var age=darkAt===null ? -1 : still()?4:tick-darkAt;
-      window.afWeather(weather,place==='room'?'sideb':sky,air,tick,seed,age,picture,lens,tide);
+      var moon=moonAt===null?null:still() ? .44 :(tick-moonAt)/4.7;
+      if(moon>1)moonAt=moon=null;
+      window.afWeather(weather,place==='room'?'sideb':sky,air,tick,seed,age,picture,lens,tide,moon);
+      if(place==='roof'&&lens===-1)sit(tick);
       if (place==='room') {
         var c=weather.getContext('2d');
         if (catHere && c) window.afHousecat(c,tick,tick-catAwake,still());
-        if (letterHere) window.afEnvelope(c);
+        if (decor && (letterHere || has('parcel-sent'))) {
+          var mailArt=decor.picture('letterset');
+          if (letterHere) window.afEnvelope(c,mailArt);
+          if (has('parcel-sent')) window.afEnvelope(c,mailArt,true);
+        }
       }
     }
     function pixelFrame() {
@@ -357,24 +499,42 @@
       }
       draw();
     }
-    function frame() {
-      var now = performance.now();
-      tick += Math.min(.09,(now-last)/1000);
-      last = now;
-      draw();
-      if (coast || trip) animation=requestAnimationFrame(frame);
-      else timer=setTimeout(frame,seaside && seaside.fast && seaside.fast()?Math.max(5,38-(performance.now()-now)):58);
+    // Use one clock even when drawing a frame opens a panel or ends a ride.
+    // Resting panoramas sleep between paints. Align moving scenery with refresh.
+    var due=0;
+    function cancelDraw() {
+      clearTimeout(timer);cancelAnimationFrame(animation);
+      timer=animation=0;
+    }
+    function interval() {
+      if(coast || trip)return 0;
+      return glide || signalAt!==null || (seaside && seaside.fast && seaside.fast())?1000/30:1000/16;
+    }
+    function queuePaint() {
+      timer=0;animation=requestAnimationFrame(frame);
+    }
+    function schedule() {
+      if(timer || animation || !world.open || !place || active || document.hidden || still() || place==='flat')return;
+      var wait=due-performance.now();
+      if(wait>36)timer=setTimeout(queuePaint,wait-17);
+      else queuePaint();
+    }
+    function frame(now) {
+      animation=0;
+      if(!world.open || active || document.hidden || still())return;
+      if(now+1<due) {queuePaint();return;}
+      tick+=clamp((now-last)/1000,0,.09);last=now;
+      var step=interval();
+      due=step?Math.max(now+step/2,due+step):now;
+      draw();schedule();
     }
     function refresh() {
-      clearTimeout(timer); cancelAnimationFrame(animation);
+      cancelDraw();
       if (seaside && seaside.silence && (!world.open || document.hidden || active || still())) seaside.silence();
       if (!world.open || document.hidden || active || !place) return;
-      projection(); draw();
-      if (!still() && place!=='flat') {
-        last=performance.now();
-        if (coast || trip) animation=requestAnimationFrame(frame);
-        else timer=setTimeout(frame,58);
-      }
+      projection();draw();
+      last=performance.now();due=last+interval();
+      schedule();
     }
     function resize() {
       if (!world.open) return;
@@ -388,7 +548,7 @@
     document.addEventListener('visibilitychange',function () { stopWalking(); refresh(); });
     reduced.addEventListener('change',applyMotion);
     pause.onclick = function () { paused=!paused; applyMotion(); };
-    function loadScene(target, time, invitation) {
+    function loadScene(target, time, invitation, step) {
       if (loading || active) return;
       news.touch();
       stopWalking();
@@ -410,6 +570,14 @@
         return img.decode();
       });
       if (region) arrival=Promise.all([arrival,load(region[0])]);
+      if (region && (region[0]==='nightline'||region[0]==='trails'||target==='summit')) {
+        arrival=Promise.all([arrival,load('scenery')]);
+        if (target==='park') arrival=Promise.all([arrival,load('wheel')]);
+        var effects={summit:['firefly'],platform:['liner'],dome:['orrery'],park:['orrery','festivalSky']}[target] || [];
+        if(effects.length)arrival=Promise.all([arrival].concat(effects.map(function (name) {
+          return load(name).catch(function () {});
+        })));
+      }
       if (echoes.indexOf(target)>=0 || target==='pier' || target==='road') {
         // Optional travellers never keep a panorama from opening.
         var extras=[load('outings')];
@@ -419,6 +587,9 @@
       }
       if (target==='liyue') arrival=Promise.all([arrival,load('festival').catch(function () {})]);
       if (target==='lyco') arrival=Promise.all([arrival,load('city')]);
+      if (target==='street'||target==='lane') arrival=Promise.all([arrival,load('cat').catch(function () {})]);
+      if (target==='lane') arrival=Promise.all([arrival,load('scenery').catch(function () {})]);
+      if (target==='street' || target==='room') arrival=Promise.all([arrival,load('scenery'),load('displays')]);
       if (target==='tokyo') {
         unit=new Image();
         unit.src=files.unit;
@@ -448,8 +619,10 @@
         if (seq!==serial) return;
         if (coast) coast.dispose();
         if (seaside && seaside.dispose) seaside.dispose();
+        releaseDetail();
         clearRide(); from=place; coast=seaside=service=glide=null; magnification=1;
         lens = -1; current = -1; darkAt = null;
+        quietAt=tick;moonAt=null;listener.hidden=true;world.removeAttribute('data-quiet');
         place = target;
         waveAt=tideButton=pixelAt=signalAt=null; pixels.hidden=true; nightCity=false;
         catHere=bringCat; catAwake=-Infinity;
@@ -470,7 +643,7 @@
         air = sky==='morning' ? 'calm' : sky==='night' ? 'meteor' : 'lantern';
         if (target==='coast') {
           coast = window.afCoast(shore,{caption:caption,found:found,has:has,draw:draw,still:still,
-            fromPier:from==='pier',fromTide:from==='tide',pier:pier,board:board,
+            fromPier:from==='pier',fromTide:from==='tide',pier:pier,board:board,go:loadScene,
             ready:function () {
               rename(service,'上车');
               caption('车门开了','按 E 或点「上车」坐到窗边。这趟车会开到海的另一边。');
@@ -478,6 +651,7 @@
           });
         } else picture.src=source;
         label();
+        prepareDetail();
         setup(img,armor,unit);
         if (place==='street') {
           // The billboard's station break never replaces a message or the record shop cue.
@@ -488,6 +662,7 @@
           }
         }
         found(target); resize();
+        if (step) markClue(step);
         if(target==='flat' && fullBag() && (invitation===true || !has('homecoming'))) {
           requestAnimationFrame(function () {
             if (world.open && seq===serial && !active) homecoming();
@@ -526,28 +701,23 @@
       }
       if (panoramas[place]) {
         var init={seaside:window.afSeaside,headland:window.afHeadland,city:window.afCity,
+          nightline:window.afNightline,trails:window.afTrails,
           nightshift:window.afNightshift,far:window.afFar,geofront:window.afGeofront}[panoramas[place][0]];
         var single={liyue:window.afHarbor,lyco:window.afLyco,akiba:window.afAkiba}[place];
         var api={
           found:found,has:has,caption:caption,point:point,tool:tool,rename:rename,draw:draw,
           board:board,station:beach,still:still,bag:openBag,cycle:cycle,travel:travel,event:news.log,
+          setRain:function (on) {rainAgain=on;},
           audible:function () { return world.open && !document.hidden && !active && !paused; },
           go:loadScene,from:from,rocks:openRocks,visit:cityVisit,cabinRadio:files.cabinRadio,
-          score:files.orbitalScore,orbitalRadio:files.orbitalRadio,
-          picture:decoded || picture,
+          score:files.orbitalScore,orbitalRadio:files.orbitalRadio,inspect:inspectObject,shoot:shoot,wish:wish,
+          picture:decoded || picture,scenery:scenery,decor:decor,concert:concert,
           armor:armor,unit:unit,
           newspaper:openPaper,clearSignal:function () { signalAt=null; },
           clock:function () { return tick; },
           zoom:function (factor) { magnification=factor; projection(); },
           focus:focusScene,
-          lastChoice:function (ids) {
-            var index=-1;
-            discoveries.forEach(function (id) {
-              var next=ids.indexOf(id);
-              if (next>=0) index=next;
-            });
-            return index;
-          }
+          lastChoice:lastChoice
         };
         seaside=single ? single(surf,api) : init(surf,place,api);
         if (window.afOutings) guests=window.afOutings(surf,place,api);
@@ -590,6 +760,15 @@
         point('tin','易拉罐',.964,.784,function () {
           caption('拉环下面','“喝完记得带走。” 贴纸底下压着一张去汐见的旧车票。');
         });
+        point('rail-seat','靠栏杆坐一会儿',.546,.864,function () {
+          quietAt=tick-(still()?38:32);draw();
+        });
+        if(sky==='night')point('moon','月牙旁的星光',.565,.433,function () {
+          if(air==='rain') {air='calm';climate.lastChild.textContent=forecasts[air];}
+          moonAt=tick;found('l07');
+          caption('一张借条','「借几颗星星，天亮前还。」落款是雾雨魔理沙。月牙旁边，一把扫帚追着光飞了过去。');
+          draw();
+        });
         tool('sun',skies[sky],function () { loadScene('roof',next(skies,sky)); },'切换时段');
         var climate = tool('cloud',forecasts[air],function () {
           air = next(forecasts,air);
@@ -603,18 +782,20 @@
         tool('scope','望远镜',function () { lensAt(0); });
         tool('room','回房间',room);
       } else {
-        caption('窗外还在下雨','海边的照片夹在电脑旁。楼下咖啡馆还亮着灯，门口有只黑猫。');
+        caption('窗外还在下雨','窗边的照片通往海边。台灯左边是书架，旁边的小熊带回了一张琴谱。');
+        point('corner','窗边的书架',.373,.514,function () {inspectObject('shelf');});
+        if (has('parcel-sent')) gift();
         point('neighbours','隔壁的邀请函',.558,.35,neighbours);
         if (has('flat')) souvenirs();
         point('shark','鲨鱼玩偶',.686,.217,function () { caption('一只鲨鱼','肚子上缝着小小的“A”。它替我看着这台电脑，已经很久了。'); });
-        point('screen','老式电脑',.661,.49,computer);
+        point('screen','老式电脑',.661,.49,computer).className='aw-inlay aw-crt';
         point('lamp','台灯',.45,.388,function () {
           var off = world.toggleAttribute('data-dim');
           caption(off?'熄灯':'开灯',off?'窗外的霓虹把天花板染成了紫色。':'灯罩还是暖的。');
         });
         point('postcard','海边照片',.748,.486,beach);
         point('polaroid','天台合影',.515,.316,roof);
-        point('bear','提琴小熊',.49,.704,function () { caption('小熊的琴谱','有一小节只写着休止符，旁边批了四个字，留给雨声。'); });
+        point('bear','提琴小熊',.49,.704,function () { loadScene('school'); });
         point('journal','旅行手记',.555,.861,function () {
           found('g27'); openNotes();
         });
@@ -624,7 +805,7 @@
           if (signalAt!==null) { signalAt=null; caption('广播结束','屏幕上只剩下一枚光标。'); draw(); }
           else signal();
         });
-        point('dial','收音机调频旋钮',.606,.094,pixelEcho);
+        point('dial','收音机调频旋钮',.647,.095,function () {inspectObject('radio',{pixel:pixelEcho});}).className='aw-inlay';
         if (catHere) {
           found('cat-home'); news.log('cat');
           caption('窗外还在下雨','黑猫跟到了家。键盘暖和，它一来，整行字都变成了 z。');
@@ -646,7 +827,7 @@
             layer('paper'); clean=news.print(paper,back,true);
             caption('来信已收好','窗外还在下雨。');
           });
-          letter.className='aw-treasure';
+          letter.className='aw-inlay aw-mail';
         }
         point('window','雨窗',.883,.39,function () { caption('玻璃上的字',has('crt-letter')?'好久不见。':'雨水顺着一道指痕往下流。像有人在窗外写过字。'); });
         tool('roof','天台',roof);
@@ -658,6 +839,14 @@
       tool('pin','',function () { cycle(1); },'下一个物件');
     }
     function roof() { loadScene('roof',sky); }
+    function gift() {
+      var parcel=mail();
+      if (parcel && !parcel.opened && !active) {
+        view.x=.504;
+        caption('包裹到了','门外的包裹被搁在了台灯下的书堆旁。');
+      }
+      point('gift','房门外的包裹',.396,.717,function () {inspectObject('parcel');}).className='aw-inlay aw-mail';
+    }
     function room() { loadScene('room'); }
     function beach() { loadScene('coast'); }
     function pier() { loadScene('pier'); }
@@ -712,36 +901,107 @@
       }).catch(function () {
         if(seq!==serial)return;
         if(active)back();
-        caption('还没有准备好',type==='notes'?'手账没有打开，按 J 可以重试。':'窗边的灯没有亮起来。再点一次「欢迎会」吧。');
+        caption('还没有准备好',type==='notes'?'手账没有打开，按 J 可以重试。':
+          type==='cinema'?'放映机没能启动，再点一次试试。':
+          type==='closeup'?'这件东西没能看清，再碰一下试试。':'窗边的灯没有亮起来。再点一次「欢迎会」吧。');
       }).finally(function () {if(seq===serial)loading=false;});
+    }
+    function concert() {
+      if(loading||active||trip)return;
+      var first=['school','platform','road','dome'].indexOf(place);
+      if(first<0)return;
+      travelPanel('cinema',[load('cinemaStyle'),load('cinema'),load('projection')],function () {
+        return window.afCinema(cinema,first,{still:still,close:back,scenery:scenery,score:files.nocturne});
+      });
+    }
+    function inspectObject(id,options) {
+      var jobs=[load('closeup'),load('closeupStyle'),load('scenery')];
+      if(id==='parcel')jobs.push(load('collection'));
+      if(id==='curtain')jobs.push(loadFigures(),load('pixels'),load('office'));
+      if(id==='starmap') {
+        jobs.push(load('starmap'));
+        options=Array.from(discoveries).filter(function (id) {
+          return Object.hasOwn(places,id);
+        }).map(function (id) {return {id:id,name:places[id][0]};});
+      }
+      travelPanel('closeup',jobs,function () {
+        return window.afCloseup(closeup,id,options||{},{
+          still:still,has:has,found:found,back:back,event:news.log,caption:caption,scenery:scenery,mail:mail,lastChoice:lastChoice,
+          go:function (to) { back();loadScene(to); }
+        });
+      });
     }
     function homecoming() {
       if(!fullBag() || place!=='flat')return;
-      travelPanel('welcome',[load('welcome'),load('notesStyle'),load('souvenirs'),load('cat'),load('festival'),loadFigures()],function () {
-        return window.afHomecoming(welcome,{still:still,found:found,back:back,has:has});
+      travelPanel('welcome',[load('welcome'),load('notesStyle'),load('souvenirs'),load('cat'),load('festival'),
+        load('collection'),load('scenery'),loadFigures()],function () {
+        return window.afHomecoming(welcome,{still:still,found:found,back:back,has:has,scenery:scenery});
       });
     }
+    function followClue(id,step) {
+      if (!has(id) || !Object.hasOwn(places,id)) return;
+      back();
+      if (lens>=0) leaveLens();
+      if (id!==place || trip || (step && seaside && (seaside.hold || points.hidden))) loadScene(id,sky,false,step);
+      else if (step) markClue(step);
+    }
+    function markClue(step) {
+      var target=step[1],node;
+      clearClue();
+      caption('手账里的线索',step[2]);
+      if (target[0]==='@') {
+        var label=target.slice(1);
+        node=Array.prototype.find.call(controls.children,function (b) {
+          return !b.hidden && b.getAttribute('aria-label')===label;
+        });
+        if (!node && place==='coast') node=service;
+        if (!node && place==='shrine') {
+          node=controls.firstElementChild;
+          caption('手账里的线索','又下雨了，先祈晴再搭缆车。');
+        }
+      } else {
+        var spot=scenes.find(function (s) {return s.id===target;});
+        if (spot) {
+          focusScene(spot.x,spot.y);
+          node=spot.el;
+        }
+      }
+      if (node && !node.hidden) {
+        node.setAttribute('data-guide','');
+        node.focus({preventScroll:true});
+      }
+    }
+    function clearClue() {
+      var old=world.querySelector('[data-guide]');
+      if (old) old.removeAttribute('data-guide');
+    }
+    world.addEventListener('click',clearClue,true);
+    world.addEventListener('keydown',clearClue,true);
     function openNotes() {
       if(loading || !place || (active && active!=='map'))return;
       travelPanel('notes',[load('notes'),load('seaside'),load('notesStyle')],function () {
         return window.afNotes(journal,{still:still,has:has,found:found,back:back,home:returnHome,places:places,
           seen:Array.from(discoveries),stop:stop(),count:count(),saved:durable,
-          go:function (id) {
-            if(!has(id)||!Object.hasOwn(places,id))return;
-            back();
-            if(lens>=0)leaveLens();
-            if(id!==place || trip)loadScene(id,sky);
+          go:followClue,
+          ticket:function () {
+            return load('ticket').then(function () {
+              return scenery('platformAvif').catch(function () {return scenery('platformWebp');});
+            });
           }});
       });
+    }
+    function bagAvailable() {
+      // The night line reaches the pier without passing Shiomi or the city.
+      return has('coast') || Object.keys(panoramas).some(has);
     }
     function openBag() {
       if (loading || (active && active!=='map')) return;
       var seq=++serial;
       loading=true;
-      Promise.all([load('seaside'),load('souvenirs')]).then(function () {
+      Promise.all([load('seaside'),load('souvenirs'),load('scenery'),load('collection')]).then(function () {
         if (seq!==serial || !world.open) return;
         layer('bag');
-        clean=window.afBag(bag,has,back,returnHome);
+        clean=window.afBag(bag,has,back,returnHome,wish(),followClue,window.afCollection({scenery:scenery}));
       }).catch(function () {
         if (seq!==serial) return;
         if (active) back();
@@ -941,7 +1201,7 @@
       el.setAttribute('aria-label',name);
       el.style.left = x*100+'%'; el.style.top = y*100+'%';
       if (has(key)) el.setAttribute('data-seen','');
-      var item = {x:x,y:y,el:el};
+      var item = {id:id,x:x,y:y,el:el};
       scenes.push(item); scenes.sort(function (a,b) { return a.x-b.x; });
       el.onfocus = function () {
         current = scenes.indexOf(item);
@@ -956,11 +1216,13 @@
       return el;
     }
     function cycle(n) {
-      if (!scenes.length) return;
+      clearClue();
+      if (!scenes.length || (seaside && seaside.hold)) return;
       glide=null;
       if (current<0 && n<0) current = 0;
       current = (scenes.length+current+n)%scenes.length;
       var obj = scenes[current];
+      if(place==='summit' && obj.id!=='summit-cake')magnification=1;
       view.x=obj.x; if (seaside) view.y=obj.y; projection();
       obj.el.focus({preventScroll:true});
       caption(obj.el.getAttribute('aria-label'),'再点一下亮点，或按 Enter 查看。');
@@ -968,7 +1230,8 @@
     var targets = [
       [.551,.65,'远方的港口','灯一盏接一盏地亮起来。远山脚下，也有人在过节。'],
       [.469,.777,'对面的窗','窗边那个人，好像也在看你。'],
-      [.648,.47,'广播铁塔','塔下的海湾里，末班车沿着水面往东开。']
+      [.648,.47,'广播铁塔','塔下的海湾里，末班车沿着水面往东开。'],
+      [.516,.664,'方块小岛','树冠是方的，沙滩也是。海风把旗子吹到了格子外面。']
     ];
     var watching;
     function positionBay() {
@@ -1010,7 +1273,8 @@
       points.hidden=true;
       controls.replaceChildren();
       var item=targets[n];
-      detail.hidden=n>1;
+      detail.hidden=n===2;
+      if(n===3)found('f15');
       if (!detail.hidden) {
         detail.style.left=item[0]*100+'%'; detail.style.top=item[1]*100+'%';
         window.afDistance(detail,n,sky,watching);
@@ -1026,8 +1290,8 @@
       caption(item[2],message);
       // The morning shoreline is higher in the source illustration.
       view={x:item[0],y:n===0 && sky==='morning' ? .605 : item[1]};
-      tool('left','',function () { lensAt((n+2)%3); },'上一处');
-      tool('right','',function () { lensAt((n+1)%3); },'下一处');
+      tool('left','',function () { lensAt((n+targets.length-1)%targets.length); },'上一处');
+      tool('right','',function () { lensAt((n+1)%targets.length); },'下一处');
       tideButton=null;
       if (n===0 && sky==='dusk') {
         tideButton=tool('sun',waveAt===null?'看潮':'退潮',redSea);
@@ -1038,6 +1302,7 @@
       label(); refresh();
     }
     function leaveLens() {
+      quietAt=tick;
       tideButton=null;
       bay.hidden=detail.hidden=scope.hidden=true; points.hidden=false;
       view={x:width<650 ? .754 : .70,y:.5}; lens=-1;
@@ -1075,7 +1340,7 @@
       var seq=++serial, instant=exposure();
       var name=seaside && seaside.photoName && seaside.photoName() || locationName();
       loading=true;
-      clearTimeout(timer); cancelAnimationFrame(animation);
+      cancelDraw();
       if (seaside && seaside.silence) seaside.silence();
       Promise.all([load('camera'),load('cameraStyle')]).then(function () {
         if (seq!==serial || !world.open) return;
@@ -1098,7 +1363,7 @@
       Promise.all([load('album'),load('albumStyle')]).then(function () {
         if (seq!==serial || !world.open || active!=='map') return;
         layer('album');
-        clean=window.afAlbum.open(album,{back:back,world:world,has:has,url:function (id) { return files[id+'Webp']; }});
+        clean=window.afAlbum.open(album,{back:back,world:world,has:has,url:function (id,fallback) { return files[id+(fallback?'Webp':'Avif')]; }});
       }).catch(function () {
         if (seq!==serial) return;
         if (active) back();
@@ -1130,6 +1395,7 @@
       cafe.hidden=type!=='cafe';
       bag.hidden=type!=='bag';
       journal.hidden=type!=='notes';welcome.hidden=type!=='welcome';
+      closeup.hidden=type!=='closeup';cinema.hidden=type!=='cinema';
       paper.hidden=type!=='paper';
       camera.hidden=type!=='camera';
       album.hidden=type!=='album';
@@ -1143,7 +1409,7 @@
         var r=lastFocus.getBoundingClientRect();
         if (r.left<12 || r.right>width-12) lastFocus=controls.firstElementChild;
       }
-      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=cafe.hidden=camera.hidden=album.hidden=paper.hidden=journal.hidden=welcome.hidden=true;
+      overlay.hidden=book.hidden=machine.hidden=visit.hidden=bag.hidden=cafe.hidden=camera.hidden=album.hidden=paper.hidden=journal.hidden=welcome.hidden=closeup.hidden=cinema.hidden=true;
       hud.inert=pan.inert=false;
       active=null;
       if (world.open) {
@@ -1153,18 +1419,13 @@
     }
     function showPage(page) {
       book.dataset.zone=page;
-      var far=has('orbital')||has('narvik'), echo=echoes.some(has);
-      var city=['street','lane','shrine','vista'].some(has);
-      var shops=['records','garage','fuel','duty'].some(has);
-      $('.aw-pages').hidden=!city&&!shops&&!far&&!echo;
-      $('[data-page=echo]').hidden=!echo;
-      $('[data-page=city]').hidden=!city;
-      $('[data-page=far]').hidden=!far;
-      $('[data-page=nightshift]').hidden=!shops;
+      var available=new Set(Object.keys(places).filter(has).map(pageFor));
+      $('.aw-pages').hidden=available.size<2;
       $('.aw-pages').querySelectorAll('button').forEach(function (btn) {
+        btn.hidden=!available.has(btn.dataset.page);
         btn.setAttribute('aria-pressed',String(btn.dataset.page===page));
       });
-      $('[data-act=bag]').hidden=!(has('coast')||has('street')||echo);
+      $('[data-act=bag]').hidden=!bagAvailable();
       var stops=$('.aw-stops');
       stops.replaceChildren();
       $('#aw-progress').textContent='已发现 '+count();
@@ -1200,7 +1461,7 @@
       Promise.all(['crt','screen'].map(load)).then(function () {
         if (seq!==serial) return;
         layer('computer'); found('g06');
-        clean=window.afComputer(machine,{has:has,found:found,close:function () {
+        clean=window.afComputer(machine,{has:has,found:found,still:still,close:function () {
           back(); caption('屏幕暗下来了','机箱的风扇停了。现在只剩雨声。');
         }});
       }).catch(function () {
@@ -1235,12 +1496,17 @@
       var k=e.key.toLowerCase();
       // Consecutive native dialog cancel events can become non-cancelable.
       if (k==='escape') { e.preventDefault(); if (!e.repeat) leave(); return; }
+      if (active==='closeup'||active==='cinema') return;
       if (k==='m' && !e.repeat) { if (active) back(); else map(); return; }
       if (k==='j' && !e.repeat) { if (active==='notes') back(); else if (!active||active==='map') openNotes(); return; }
+      if (k==='b' && !e.repeat && bagAvailable()) {
+        if (active==='bag') back();
+        else if (!active || active==='map') openBag();
+        return;
+      }
       if (active) return;
       if (k==='c' && !e.repeat) { shoot(); return; }
       if (k==='p' && !e.repeat) { pixelEcho(); return; }
-      if (k==='b' && (has('coast')||has('street')||echoes.some(has)) && !e.repeat) { openBag(); return; }
       if (trip) { if (k==='e'&&!e.repeat) trip.advance(); return; }
       var dir=k==='a'||k==='arrowleft'?-1:k==='d'||k==='arrowright'?1:0;
       if (dir) {
@@ -1249,11 +1515,11 @@
           if (still()) coast.step(dir);
           else if (!e.repeat) steer(e.code||k,dir);
         }
-        else if (lens>=0) lensAt((lens+dir+3)%3);
+        else if (lens>=0) lensAt((lens+dir+targets.length)%targets.length);
         else cycle(dir);
       } else if (!e.repeat && (k==='e'||k==='w'||k==='arrowup')) {
         if (coast) coast.inspect(true);
-        else if (seaside && current>=0) scenes[current].el.click();
+        else if (current>=0 && lens<0 && !points.hidden) scenes[current].el.click();
       }
     });
     pan.onpointerdown=function (e) {
@@ -1288,10 +1554,11 @@
     pan.onpointercancel=function () { drag=null; };
     world.onclose=function () {
       news.touch();
-      serial++; loading=false; clearTimeout(timer); cancelAnimationFrame(animation); stopWalking();
+      serial++; loading=false; cancelDraw(); stopWalking();
       if (active) back();
       if (coast) coast.dispose();
       if (seaside && seaside.dispose) seaside.dispose();
+      releaseDetail();
       clearRide(); place=coast=seaside=service=drag=guests=null;
       controls.replaceChildren(); points.replaceChildren(); points.hidden=false;
       picture.removeAttribute('src');

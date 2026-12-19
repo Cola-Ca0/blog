@@ -42,7 +42,7 @@
     c.restore();
   }
   function sea(c,w,h,small,portrait,zone) {
-    var city=zone!=='coast', night=zone==='nightshift', far=zone==='far', echo=zone==='echo';
+    var city=zone!=='coast', night=zone==='nightshift'||zone==='trails', far=zone==='far', echo=zone==='echo'||zone==='nightline';
     var g = c.createLinearGradient(0,0,w*.55,h);
     g.addColorStop(0,night?'#132538':city?'#201938':'#17142f');
     g.addColorStop(.53,night?'#131e3b':city?'#1a2447':'#18284b');
@@ -141,6 +141,8 @@
       street:'#434478',lane:'#7b5d79',shrine:'#667790',vista:'#293369',
       records:'#45527a',garage:'#414766',fuel:'#485071',duty:'#494871',
       orbital:'#327a83',narvik:'#285784',
+      school:'#8c5164',platform:'#326992',park:'#377494',dome:'#313e82',
+      grove:'#267a76',hall:'#97624d',temple:'#65486b',mailroom:'#29889b',
       tokyo:'#355686',liyue:'#1e7580',lyco:'#805a65',akiba:'#3d437c'}[id];
     for (var i=-36; i<=36; i++) {
       var d=Math.abs(i), top=-5+Math.round(d/3), h=25-2*Math.round(d/3);
@@ -1074,6 +1076,76 @@
       glow(c,19,2,6,'#ffdd8797'); glow(c,25,2,6,'#ffdd8797');
       for (i=0;i<5;i++) wall(-14+i*4,7+i,2,4,-.33,'#b7a4d0');
       box(7,9,3,1,'#83dee6'); box(5,14,5,1,'#ff8ea9');
+    } else if (id==='school') {
+      tree(-24,7,17);tree(24,6,20);
+      box(-18,-29,36,33,dark);wall(18,-29,5,33,.4,shade);
+      box(-16,-26,32,19,'#a86953');box(-14,-24,28,13,'#f09754');
+      for(i=0;i<5;i++) {box(-14+6*i,-23,4,10,'#ffde94');box(-13+6*i,-23,2,5,'#ffeebe');}
+      box(-20,-12,40,3,'#342445');box(-20,-12,40,1,'#db8c68');
+      box(-17,-8,33,7,cream);
+      for(i=0;i<16;i++)box(-16+i*2,-8,1,i%4?5:3,dark);
+      box(-9,3,19,3,'#674168');box(-9,6,2,5,dark);box(7,6,2,5,dark);
+      box(0,-19,1,9,'#aa7154');box(-7,-19,7,8,'#fff0c9');box(1,-19,7,8,'#fff1c8');
+      for(i=0;i<3;i++) {box(-6,-17+2*i,5,1,shade);box(2,-17+2*i,5,1,shade);}
+      line(-19,-29,18,-29,'#e9b285');lamp(-23,0);lamp(23,-1);
+    } else if (id==='platform') {
+      for(i=0;i<13;i++)line(-29+i*3,6+i*.6,-15+i*3,-1+i*.6,shade);
+      line(-24,1,14,10,cream);line(-28,5,9,14,edge);
+      box(-15,-21,2,22,dark);box(7,-21,2,26,dark);box(-18,-22,30,13,'#aa7868');
+      box(-17,-21,28,10,'#f5dcaa');box(-17,-15,28,1,'#45789a');
+      box(-8,-20,4,4,dark);box(-2,-20,4,4,dark);
+      box(14,-28,2,31,dark);line(15,-28,1,-28,edge);lamp(1,-27);
+      box(-24,-17,3,17,shade);disc(-23,-18,4,dark);disc(-23,-18,2,'#45f4ce');
+      glow(c,-23,-18,9,'#50ffd690');box(17,-3,8,6,'#ae574a');box(19,-4,4,1,cream);
+    } else if (id==='dome') {
+      disc(0,-10,19,shade);disc(-2,-12,16,'#5178b1');disc(-5,-14,12,'#6699c6');
+      box(-21,-10,42,15,dark);box(-22,-11,44,2,'#a8dafa');box(-4,-7,8,12,'#ffb876');
+      for(i=-4;i<=4;i++)if(Math.abs(i)>1)box(i*4-1,-7,2,6,cream);
+      for(i=-2;i<=2;i++)line(0,-29,i*7,-12,'#bdddf0');
+      for(i=0;i<4;i++)box(-5-i,5+i*2,10+2*i,1,edge);
+      tree(22,8,15);lamp(-23,-2);glow(c,0,-29,9,'#a5efffc0');
+      box(-2,-30,5,1,cream);box(0,-32,1,5,cream);
+    } else if (id==='park') {
+      disc(0,-13,18,'#4e4773');disc(0,-13,16,'#382e64');
+      for(i=0;i<18;i++) {
+        var ax=Math.round(18*Math.cos(tau*i/18)),ay=-13+Math.round(18*Math.sin(tau*i/18));
+        line(0,-13,ax,ay,i%2?'#df93ba':'#769ee8');
+        box(ax-1,ay,3,4,i%3?'#f4819e':'#65c3f8');box(ax-1,ay+1,3,1,cream);
+      }
+      line(0,-13,-11,8,cream);line(0,-13,11,8,cream);
+      disc(0,-13,4,shade);disc(0,-13,2,'#ffd592');glow(c,0,-13,11,'#fe9a7868');
+      box(-13,7,26,3,dark);lamp(-22,-1);lamp(22,-1);
+    } else if (id==='grove') {
+      tree(-13,5,31);tree(16,4,21);tree(22,7,14);
+      box(-9,-26,20,32,'#835949');box(-7,-24,16,30,'#96c6c0');box(-6,-23,14,28,'#427c93');
+      for(i=0;i<4;i++)box(-5+i%2*6,-21+Math.floor(i/2)*13,5,11,'#63a9bd');
+      box(5,-9,3,2,cream);box(-6,5,14,1,cream);glow(c,1,6,11,'#ffe7a58a');
+      box(-22,1,13,8,'#894638');box(-21,-2,11,5,'#b76b33');box(-22,2,13,1,cream);box(-17,2,3,3,cream);
+    } else if (id==='temple') {
+      tree(-20,6,23);tree(23,7,26);
+      for(i=0;i<4;i++)box(-14+i,7-i*2,28-2*i,2,i%2?'#706388':'#c09aa3');
+      [-1,1].forEach(function (sign) {
+        box(13*sign-2,-21,4,25,'#bb3e40');box(13*sign,-21,1,24,'#fc884b');lamp(sign*20,-1);
+      });
+      box(-20,-22,40,4,'#c14745');box(-17,-15,34,2,'#ef6d44');box(-3,-20,6,8,'#844145');
+      for(i=-24;i<=24;i++)box(i,-25-Math.max(0,Math.abs(i)-13)*.32,1,3,dark);
+      box(0,-12,1,11,cream);disc(0,-9,3,'#ffb353');glow(c,0,-10,9,'#ffd27587');
+    } else if (id==='mailroom') {
+      wall(-14,-15,29,18,0,'#da8b67');wall(15,-15,6,18,-.6,'#824155');
+      for(i=0;i<13;i++)box(-18+i,-16-i,36-2*i,2,i%3?'#498998':'#76b6ae');
+      box(-4,-9,8,13,dark);box(-12,-10,6,7,cream);box(6,-10,6,7,cream);
+      box(-7,-21,14,8,'#fff2ce');line(-7,-21,0,-16,'#cd624d');line(0,-16,7,-21,'#cd624d');
+      box(-21,-6,6,14,'#ea4741');box(-23,-6,10,2,'#ec6863');box(-20,-2,4,1,dark);
+      tree(22,7,14);lamp(16,-1);
+    } else if (id==='hall') {
+      for(i=0;i<6;i++) {
+        wall(-20+i*4,-27+i*3,4,34-i*4,.5,i%2?'#dea85d':'#efc471');
+        wall(16-i*4,-25+i*3,4,34-i*4,-.5,i%2?'#9b6648':'#b7814a');
+      }
+      box(-7,-20,14,25,shade);box(-5,-19,11,24,'#77a99a');box(-4,-16,9,7,'#27476a');
+      for(i=0;i<3;i++)box(-4,-15+i*2,9,1,'#85bad9');
+      box(2,-6,3,1,cream);box(-10,-29,20,3,cream);glow(c,0,-27,20,'#ffdf7e83');
+      line(-6,5,-14,12,cream);line(6,5,14,12,cream);
     } else if (id==='orbital') {
       // 日落时的热带海岸，林线后面依次是水塔、移动厂房和发射塔。
       glow(c,-4,-20,43,'#ff894792');
@@ -1246,12 +1318,16 @@
     var far=!!(stops.orbital || stops.narvik);
     var echo=!!(stops.tokyo || stops.liyue || stops.lyco || stops.akiba);
     var city=!!(stops.street || stops.lane || stops.shrine || stops.vista);
-    var zone=echo?'echo':far?'far':night?'nightshift':city?'city':'coast';
+    var line=!!(stops.school||stops.platform||stops.dome||stops.park);
+    var trails=!!(stops.grove||stops.temple||stops.hall||stops.mailroom);
+    var zone=line?'nightline':trails?'trails':echo?'echo':far?'far':night?'nightshift':city?'city':'coast';
     sea(c,w,h,small,portrait,zone);
     // 海岸三列，其他页两列。地名与点击区域使用相同的缩放比例。
     var compact=zone!=='coast';
     var scale=compact ? Math.min(2,h/290,w/235) : Math.min(1.55,h/350,w/315);
-    var routes=echo ? [['liyue','tokyo'],['tokyo','lyco'],['lyco','akiba']] :
+    var routes=line ? [['school','platform'],['platform','dome'],['dome','park']] :
+      trails ? [['hall','grove'],['grove','temple']] :
+      echo ? [['liyue','tokyo'],['tokyo','lyco'],['lyco','akiba']] :
       far ? [['orbital','narvik']] :
       night ? [['records','garage'],['garage','fuel'],['fuel','duty']] :
       city ? [['street','lane'],['lane','shrine'],['shrine','vista']] :

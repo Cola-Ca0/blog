@@ -199,7 +199,7 @@
     '掌舵人捎来一封回信。“今晚的船都已靠岸，最后一盏灯留给你。”',
     '隔岸亮起一排小灯。“翻过山来吧，我们把沿路的灯都点上了。”'
   ];
-  var wishes=[
+  var sampleWishes=[
     ['愿常聚','明年灯会，桌上也要摆满碗筷。'],
     ['愿平安','愿海上每一条船都能平安到家。'],
     ['愿远行','想去看看，山那边还有多少盏灯。']
@@ -214,11 +214,18 @@
     var labels=['放霄灯','逛夜市','去山谷','回天台'];
     var buttons=[],sailed=-Infinity;
     // Accept earlier saves which only remember the lantern ticket.
+    var wishes=sampleWishes.slice();
     var wishIds=wishes.map(function (_,i) {return 'harbor-wish-'+i;});
+    var custom=api.wish();
+    if (custom) {
+      wishes.push(['你的霄灯签',custom]);
+      wishIds.push('harbor-personal');
+    }
     var wishNo=api.lastChoice(wishIds);
     function menu(open) {
       if (writing===open) return;
       writing=open;
+      write.hidden=!open;pin.hidden=open;
       ferryButton.hidden=open||!api.has('echo-lantern');
       buttons.forEach(function (button,i) {
         api.rename(button,open ? (i ? wishes[i-1][0] : '先不写') : labels[i]);
@@ -229,15 +236,23 @@
       api.caption('霄灯签','蘸一点墨，给今晚的灯写句话吧。选好心愿，就去双塔间放灯。');
       api.draw();
     }
+    function writeTag() {
+      api.inspect('lantern',{text:api.wish(),release:function (text) {
+        wishes[3]=['你的霄灯签',text];wishIds[3]='harbor-personal';
+        release(wishes[3]);
+      }});
+    }
     function release(wish) {
       var first=!api.has('echo-lantern');
       if (first) api.found('echo-lantern');
       wishNo=wishes.indexOf(wish);api.found(wishIds[wishNo],true);
+      api.found('k19');
+      var saved=api.wish(wishNo===3?wish[1]:'');
       menu(false);
       // In reduced motion show the lamp clear of the rooftops at once.
       sailed=-Infinity;released=api.clock()-(api.still()?2.93:0);
       api.focus(.484,.42);
-      api.caption(first?'手写霄灯签 · 已收入背包':wish[0],'「'+wish[1]+'」红签升起来了。坐上游船，听听回音。');
+      api.caption(first?'手写霄灯签 · 已收入背包':wish[0],'「'+wish[1]+'」'+(saved?'红签升起来了。坐上游船，听听回音。':'这句话只能留到关掉页面前。'));
       api.draw();
     }
     function market() {
@@ -255,7 +270,7 @@
       sailed=api.clock()-(api.still()?8.65:0);
       api.found('echo-voyage');api.focus(.445,.49);
       api.caption(wishNo<0?'灯市回信':wishes[wishNo][0]+' · 灯市回信',wishNo<0?
-        '船头捎来一张旧签。“去年那盏灯，我们替你收到了。今年也来写一张吧。”':answers[wishNo]);
+        '船头捎来一张旧签。“去年那盏灯，我们替你收到了。今年也来写一张吧。”':wishNo===3?'船头捎回了红签。「'+wishes[3][1]+'」纸角盖着一枚小小的靠岸章。':answers[wishNo]);
       api.draw();
     }
     api.point('harbor-sail','归港的帆船',.141,.527,sail);
@@ -265,6 +280,7 @@
       api.draw();
     });
     api.point('harbor-ink','桌上的笔墨',.82,.785,desk);
+    api.point('harbor-tea','临海茶楼',.713,.47,function () {menu(false);api.inspect('teahouse');});
     api.point('harbor-steamer','热气腾腾的蒸笼',.916,.69,market);
     ['star','cup','city','roof'].forEach(function (icon,i) {
       buttons.push(api.tool(icon,labels[i],function () {
@@ -281,7 +297,9 @@
     });
     var ferryButton=api.tool('pier','游船',sail);
     ferryButton.hidden=!api.has('echo-lantern');
-    api.tool('pin','',function () { menu(false);api.cycle(1);api.draw(); },'下一个物件');
+    var write=api.tool('chat','自己写',writeTag);
+    write.hidden=true;
+    var pin=api.tool('pin','',function () { menu(false);api.cycle(1);api.draw(); },'下一个物件');
     api.caption('璃月港 · 海灯节','沿着栈桥逛夜市，或去右手边的摊上写一张霄灯签。');
     return {
       draw:function (t) {

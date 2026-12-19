@@ -76,35 +76,63 @@
     }
     return pic;
   }
-  function counter() {
+  function counter(collection,room) {
     var pic=document.createElement('canvas');pic.width=W;pic.height=H;
     var c=pic.getContext('2d');
-    box(c,0,630,W,310,grad(c,630,278,['#e09756','#6a363b','#402c3d','#211c32']));
-    for(var j=0;j<124;j++)box(c,(j*703)%1800-250,635+j*2,130+116*sin(j),1,'#db80532e');
-    box(c,0,630,W,4,'#ffca7c');
-    glow(c,793,694,401,'#ff8b32',.27);
+    if(room) {
+      c.drawImage(room,0,603,1655,347,0,630,W,H-630);
+      box(c,0,630,W,H-630,grad(c,630,290,['#22183633','#2a103c52','#241632a1']));
+    } else box(c,0,630,W,310,grad(c,630,278,['#e09756','#6a363b','#402c3d','#211c32']));
+    box(c,0,630,W,3,'#ffcf8a98');
     var sticker=document.createElement('canvas');
     window.afKeepsakes.items.forEach(function (entry,i) {
-      window.afSouvenir(sticker,entry[0]);
+      var item=entry[0];
       var x=i<11?117+i*136:176+(i-11)*138,y=i<11?687:773;
       c.save();c.translate(x,y);c.rotate(.14*sin(i*33));
-      ellipse(c,1,26,48,10,'#2d183d80');
-      c.imageSmoothingEnabled=false;
-      c.drawImage(sticker,-56,-42,112,84);c.restore();
+      ellipse(c,1,27,44,7,'#2d183d5c');
+      c.shadowColor='#220d21bf';c.shadowBlur=6;c.shadowOffsetY=4;
+      if(!collection || !collection.paint(c,item,0,0,111,85)) {
+        window.afSouvenir(sticker,item);c.imageSmoothingEnabled=false;
+        c.drawImage(sticker,-56,-42,112,84);
+      }
+      c.restore();
     });
-    box(c,50,829,1500,1,'#ffca8390');
-    text(c,'A F T E R G L O W      /      W E L C O M E   H O M E      •      2 1   O F   2 1',800,881,
-      '600 23px monospace','#ffd7a0');
+    var foil=grad(c,844,46,['#db995d','#ffe1ac','#e4ae71']);
+    box(c,50,834,1500,1,'#ffca8390');
+    [228,1372].forEach(function (x) {
+      box(c,x-112,869,224,1,'#fbd692aa');
+      window.afScenery.star(c,x,870,10,'#ffdc98');
+    });
+    c.shadowColor='#1c0b1ede';c.shadowOffsetY=2;c.shadowBlur=3;
+    text(c,'A F T E R G L O W      /      W E L C O M E   H O M E      •      2 1   O F   2 1',800,878,
+      '600 22px monospace',foil);
     return pic;
   }
-  function art(canvas) {
-    var c=canvas.getContext('2d'),sky=city(),frame=lanterns(),table=counter();
+  function art(collection,room) {
+    var sky,frame,table=counter(collection,room);
+    if(room) {
+      var backdrop=window.afScenery.buffer(W,631);
+      backdrop.imageSmoothingQuality='high';
+      backdrop.drawImage(room,0,0,1655,604,0,0,W,631);
+      sky=backdrop.canvas;
+    } else {sky=city();frame=lanterns();}
     var people=[[0,250,425],[1,585,403],[2,1031,435],[3,1368,415]];
-    c.imageSmoothingQuality='high';
-    return function (t,open) {
+    return function (c,t,open) {
+      c.imageSmoothingQuality='high';
       c.drawImage(sky,0,0);
-      if(open)window.afFireworks(c,(t%7)+.15,W,H);
-      c.drawImage(frame,0,0);
+      if(open) {
+        c.save();
+        // The fireworks sit behind the drapes and strings of lights.
+        c.beginPath();c.moveTo(192,37);c.lineTo(1410,37);c.lineTo(1485,351);
+        c.lineTo(110,352);c.closePath();c.clip();
+        window.afFireworks(c,(t%7)+.15,W,H);c.restore();
+      }
+      if(frame)c.drawImage(frame,0,0);
+      if(room) {
+        glow(c,113,527,83,'#ffaf46',.46+.12*sin(t*2));
+        glow(c,1500,527,89,'#ffb841',.41+.1*sin(t*1.91));
+        window.afScenery.dust(c,t,218,486,1162,102,'#ffdc9f',52);
+      }
       people.forEach(function (p,i) {
         var y=649+3*sin(t*2+i);
         glow(c,p[1],446,280,'#ff9148',.25);
@@ -133,13 +161,20 @@
       '<button type="button" aria-label="离开欢迎会">×</button></header>'+
       '<canvas width="1600" height="920" role="img" aria-label="窗外是烟花，室友和黑猫围着一桌旅行纪念品"></canvas>'+
       '<p role="status"></p><footer><button type="button">开灯</button><a download="Afterglow-Homecoming.png" hidden>保存纪念画</a></footer>';
-    var canvas=panel.querySelector('canvas'),paint=art(canvas);
+    var collection=window.afCollection(api),canvas=panel.querySelector('canvas'),c=canvas.getContext('2d');
+    var paint=art(),ready=false;
+    var background=window.afScenery.artwork(api,'homebay',function () {return !stopped;}).catch(function () {return null;});
+    Promise.all([background,collection.all()]).then(function (layers) {
+      if(stopped)return;
+      paint=art(collection,layers[0]);ready=true;
+      link.hidden=stage===0;refresh();
+    });
     var exit=panel.querySelector('header button'),next=panel.querySelector('footer button'),link=panel.querySelector('a');
     exit.onclick=api.back;
     function draw() {
       if(stopped)return;
       var t=api.still()?1.95:(performance.now()-start)/1000+1.21;
-      paint(t,stage>0);
+      paint(c,t,stage>0);
       if(!api.still() && stage>0 && !document.hidden)timer=setTimeout(draw,58);
     }
     function page() {
@@ -150,13 +185,16 @@
         '你的世界，比我们想象中还要大。今晚先把背包放下，饭还热着呢。'
       ][stage];
       next.textContent=['开灯','翻开贺卡','再看一次'][stage];
-      link.hidden=stage===0;
+      link.hidden=stage===0 || !ready;
       if(stage>0)api.found('homecoming');
       clearTimeout(timer);start=performance.now();draw();
     }
     link.onclick=function () {
+      if(!ready || stopped)return false;
+      if(link.hasAttribute('href'))return;
+      // Reuse the resolved skyline and table, including any individual fallback sprites.
       var print=document.createElement('canvas');print.width=W;print.height=H;
-      art(print)(2.07,true);
+      paint(print.getContext('2d'),2.07,true);
       link.href=print.toDataURL('image/png');
     };
     next.onclick=function () {stage=(stage+1)%3;page();};
@@ -166,7 +204,7 @@
     document.addEventListener('visibilitychange',refresh);
     page();next.focus({preventScroll:true});
     return function () {
-      stopped=true;clearTimeout(timer);media.removeEventListener('change',refresh);
+      stopped=true;collection.dispose();clearTimeout(timer);media.removeEventListener('change',refresh);
       document.removeEventListener('visibilitychange',refresh);panel.replaceChildren();
     };
   };

@@ -109,7 +109,23 @@
   }
   window.afLyco=function (canvas,api) {
     var c=canvas.getContext('2d'),audio,volume=document.getElementById('af-volume');
-    var rang=-30,stamped=-30,clear=api.has('city-clear');
+    var rang=-30,stamped=-30,clear=api.has('city-clear'),lost=-20;
+    function clock(t) {
+      var delay=t-lost;
+      var beat=Math.floor(t+12-(delay>=0 && delay<1.3?delay:delay>=1.3?1.3:0));
+      c.save();c.translate(1230,196);
+      function face(radius,color) {
+        c.fillStyle=color;c.beginPath();c.arc(0,0,radius,0,Math.PI*2);c.fill();
+      }
+      face(66,'#492e27');face(60,'#c59254');face(56,'#543422');face(51,'#ffe3a3');
+      c.fillStyle='#583e2d';
+      for(var i=0;i<12;i++) {c.rotate(Math.PI/6);c.fillRect(-2,-47,4,9);}
+      function hand(angle,w,h,color) {
+        c.save();c.rotate(angle);c.fillStyle=color;c.fillRect(-w/2,-h,w,h+6);c.restore();
+      }
+      hand(1.85,6,29,'#56352d');hand(-1.3,4,37,'#472f2b');hand(beat*Math.PI/30,2,44,'#ba403a');
+      face(5,'#985036');c.restore();
+    }
     function hush() {
       if (audio) audio.close().catch(function () {});
       audio=null;
@@ -154,6 +170,10 @@
     api.caption(clear?'雨后的午后':'雨中的午后',api.has('echo-order')?'柜台上的杯垫露出了一行小字。':'风铃轻轻响了一声。按一下柜台上的铜铃，看看今天的菜单。');
     api.point('lyco-chime','窗边的风铃',.128,.21,ring);
     api.point('lyco-door','花窗木门',.466,.377,leave);
+    api.point('lyco-silver','银餐具和墙上的钟',.623,.247,function () {
+      lost=api.clock();api.found('a12');api.draw();
+      api.caption('十六夜咲夜 · 值班簿','秒针停了一拍。你眨了下眼，桌上所有的小银匙都已朝着同一个方向。');
+    });
     api.point('lyco-latte','柜台上的拿铁',.731,.68,order);
     api.point('lyco-note','留言杯垫',.786,.848,coaster);
     api.point('lyco-radio','收音机 · 第三新东京市',.957,.637,function () { api.go('tokyo'); });
@@ -167,7 +187,7 @@
       draw:function (t) {
         c.clearRect(0,0,1200,471);
         c.save();c.scale(1200/1979,471/795);
-        rain(c,t,clear);windowLight(c,t);chime(c,t,t-rang);steam(c,t);
+        rain(c,t,clear);windowLight(c,t);chime(c,t,t-rang);steam(c,t);clock(t);
         if (api.has('echo-coffee')) seal(c,api.still()?1:Math.min(1,(t-stamped)*4));
         c.restore();
       },

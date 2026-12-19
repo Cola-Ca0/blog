@@ -1,7 +1,7 @@
 /* The city after rain. All positions here are on the same 1200 × 471 film as the painting. */
 (function () {
   'use strict';
-  var sin=Math.sin, pi=Math.PI, encore=false;
+  var sin=Math.sin, pi=Math.PI;
   function ease(x) {
     x=Math.max(0,Math.min(1,x));
     return x*x*(3-2*x);
@@ -37,117 +37,68 @@
     c.restore();
   }
 
-  // The bell stays level with the collar. Feet alternate only on the trip up the alley.
-  function cat(c,t,p,petted) {
-    var walking=p>0, x=697+30*ease(p*3), y=363-118*ease(p);
-    var scale=2.1-p*1.38, phase=p*29, step=sin(phase), coat='#14162b', rim='#454264';
+  var notice;
+  function bulletin() {
+    var p=window.afScenery.buffer(116,164);
+    p.scale(4,4);p.translate(14.5,20);
+    var paper=p.createLinearGradient(0,-16,1,17);
+    paper.addColorStop(0,'#ba7b5b');paper.addColorStop(.2,'#ffeabc');
+    paper.addColorStop(.58,'#f4c594');paper.addColorStop(.95,'#ffe1ac');paper.addColorStop(1,'#dc9962');
+    p.beginPath();p.moveTo(-9,-15);p.lineTo(9,-15.2);p.lineTo(8.6,11);
+    p.lineTo(6.4,15);p.lineTo(-9.4,14.6);p.closePath();
+    p.fillStyle=paper;p.shadowColor='#341421d6';p.shadowBlur=9;p.shadowOffsetX=4;p.shadowOffsetY=6;p.fill();
+    p.shadowOffsetX=p.shadowOffsetY=p.shadowBlur=0;
+    p.fillStyle='#9d422d';p.font='bold 4px "Microsoft YaHei",sans-serif';p.textAlign='center';
+    p.fillText('寻鱼',0,-8.8);
+    p.fillStyle='#32516b';p.beginPath();p.moveTo(-6,-1);
+    p.quadraticCurveTo(-5,-7,2,-3);p.quadraticCurveTo(5,-1,4,-6);
+    p.quadraticCurveTo(8,-6,6,-2);p.quadraticCurveTo(1,6,-6,1);p.fill();
+    p.fillStyle='#ffd898';p.beginPath();p.arc(-3.4,-1,.65,0,2*pi);p.fill();
+    p.fillStyle='#874830';p.fillRect(-5.6,5,11.2,.55);p.fillRect(-5.6,7,8,.55);
+    p.fillRect(-5.6,9,6,.55);p.strokeStyle='#a73a25';p.lineWidth=.6;
+    p.beginPath();p.arc(4,9,2.3,0,pi*2);p.stroke();p.fillRect(3,8,2,1.5);
+    p.fillStyle='#d7ab77ab';p.rotate(.13);p.fillRect(-6,-16.5,8,3.6);
+    p.fillStyle='#c38152';p.beginPath();p.moveTo(6.4,15);p.lineTo(6,11);p.lineTo(8.6,11);p.fill();
+    return p.canvas;
+  }
+  var rack;
+  function newsstand(c,t,decor) {
+    if(!rack) {
+      var wood=decor && decor.picture('newsstand');
+      if(!wood)return;
+      var p=window.afScenery.buffer(168,224);
+      p.imageSmoothingQuality='high';
+      p.drawImage(wood,0,0,168,224);
+      rack=p.canvas;
+    }
     c.save();
-    c.translate(Math.round(x),Math.round(y)); c.scale(scale,scale);
-    function block(color,x,y,w,h) {
-      c.fillStyle=color;
-      c.fillRect(Math.round(x),Math.round(y),w||1,h||1);
+    c.translate(263,366);
+    c.fillStyle='#170e23b8';c.beginPath();c.ellipse(-3,-2,33,4,-.01,0,Math.PI*2);c.fill();
+    // The paper reflects below the kerb, interrupted by moving puddles.
+    for(var i=0;i<11;i++) {
+      c.globalAlpha=.21-.014*i;
+      c.drawImage(rack,0,204-i*18,168,13,-29+sin(2*t+i*13)*3,9+i*3.5,56,2+i%2);
     }
-    c.fillStyle='#10132baa';
-    c.beginPath();c.ellipse(0,0,11,2,0,0,2*pi);c.fill();
-    for (var i=0;i<14;i++) {
-      var f=i/13;
-      var tx=walking ? -3-5*sin(f*3.8+phase*.3)*f : -4-11*f;
-      var ty=walking ? -5-14*f : -2-9*f*f+sin(t*2.6)*3*f;
-      block(coat,tx,ty,2,2);
-      if (i===13) block('#d5a379',tx,ty,2);
-    }
-    block(coat,-4,-6,3,walking?5+Math.round(step):6);
-    block(coat,1,-6,3,walking?5-Math.round(step):6);
-    var bounce=walking?Math.round(Math.abs(step)*2):Math.round(.54*sin(t*2));
-    c.translate(0,-bounce);
-    block(coat,-4,-11,8,9);
-    block(coat,-5,-8,10,6);
-    block(rim,-5,-7,1,3);
-    block('#b74048',-4,-11,8,1);
-    if (!walking) {
-      block('#f0b951',0,-10,2,2); block('#fee1a1',0,-10);
-      block('#363652',-2,-5,1,4);block('#363652',2,-5,1,4);
-      block('#c7b2ab',-4,-1,2); block('#c7b2ab',1,-1,2);
-    }
-    c.translate(0,walking?2:0);
-    block(coat,-6,-17,12,5); block(coat,-5,-13,10,2);
-    for (var d=-1;d<=1;d+=2) {
-      for (i=0;i<5;i++) block(coat,d===1?5-i:-6,-21+i,1+i,2);
-      block(rim,d===1?5:-6,-21,1,3);
-      if (!walking) {
-        block('#c87c88',d===1?4:-5,-19,1,2);
-        var shut=petted || t%4.2>4;
-        block('#ffbf5f',d===1?2:-4,-15,2,shut?1:2);
-        if (!shut) block('#ffeebf',d===1?2:-4,-15);
-      }
-    }
-    if (!walking) {
-      block('#ce9487',-1,-13,2);
-      var h=-33+Math.round(1.2*sin(t*3));
-      if (petted) {
-        glow(c,0,h+4,10,'#ef996d77');
-        [54,127,127,62,28,8].forEach(function (bits,y) {
-          for (var j=0;j<7;j++) if (bits&(1<<j)) block('#ff9f86',j-3,h+2+y);
-        });
-        c.restore(); return;
-      }
-      glow(c,0,h+4,11,'#ffcc518c');
-      block('#543646',-2,h-1,5,8);block('#543646',-2,h+7,5,4);
-      block('#ffdb60',-1,h,3,6);block('#ffdb60',-1,h+8,3,2);
-      block('#fff4c6',-1,h,1,4);
-    }
+    c.globalAlpha=1;c.drawImage(rack,-28,-74,56,75);
+    glow(c,17,-62,12+sin(t)*3,'#ffb76447');
     c.restore();
   }
-  function newsstand(c) {
-    c.save();
-    c.translate(265,364);
-    c.fillStyle='#170f1db8';
-    c.beginPath(); c.ellipse(0,0,33,5,0,0,Math.PI*2); c.fill();
-    c.fillStyle='#332434';
-    c.beginPath(); c.moveTo(-29,-5); c.lineTo(-14,-65); c.lineTo(-10,-5); c.fill();
-    c.transform(1,-.023,.07,1,1,1);
-    c.fillStyle='#371c20'; c.fillRect(-22,-65,44,59);
-    c.fillRect(-21,-8,4,9); c.fillRect(17,-8,4,9);
-    c.fillStyle='#a45c37'; c.fillRect(-20,-63,40,54);
-    c.fillStyle='#653331'; c.fillRect(-18,-61,36,49);
-    c.fillStyle='#ebaa65'; c.fillRect(-22,-65,44,2); c.fillRect(-20,-62,1,52);
-    c.fillStyle='#e7bf86'; c.fillRect(-15,-58,30,43);
-    c.fillStyle='#663933'; c.font='bold 10px serif'; c.textAlign='center';
-    c.fillText('NEWS',0,-48);
-    c.fillRect(-13,-46,26,1); c.fillRect(-13,-43,15,11);
-    for (var i=0;i<9;i++) {
-      if (i>=4) c.fillRect(-13,-43+3*i,14-i%4,1);
-      c.fillRect(4,-43+3*i,9-i%3,1);
-    }
-    c.fillStyle='#311d2b'; c.fillRect(-22,-17,44,4);
-    c.fillStyle='#e29c61'; c.fillRect(-21,-17,42,1);
-    c.restore();
-  }
-  function street(c,t,p,onAir,live) {
-    newsstand(c);
+  function street(c,t,p,onAir,live,decor) {
+    newsstand(c,t,decor);
     if (onAir) {
-      // Perspective follows the upper and lower edges of the screen.
-      c.save(); c.transform(1,-.132,0,1,964,80);
-      c.fillStyle=live?'#0e234bef':'#142253eb'; c.fillRect(0,0,199,53);
-      c.fillStyle=live?'#a2ffed':'#ffe1b6'; c.font='bold 21px monospace';
-      c.fillText(live?'39  /  LIVE':'AFTERGLOW FM',21,26);
-      c.fillStyle=live?'#50efce':'#8be6f9';
-      for (var i=0;i<46;i++) c.fillRect(9+i*4,46,3,-3-11*Math.abs(sin(t*3+i*.4)));
-      c.restore();
+      window.afMarquee(c,t,live?'live':'fm');
       if (live) {
-        // Repeat the pulse on the vertical signs receding down the avenue.
-        for (i=0;i<4;i++) {
-          var x=[834,956,1022,1083][i], y=[130,187,222,219][i], s=[1,.73,.59,.43][i];
-          c.save(); c.translate(x,y); c.scale(s,s);
-          glow(c,0,0,49,'#1ffccb6b');
-          c.fillStyle='#123253'; c.fillRect(-10,-16,20,32);
-          c.fillStyle='#89ffdf';
-          for (var j=0;j<5;j++) {
-            var h=3+9*Math.abs(sin(t*3+j*.4));
-            c.fillRect(-8+j*3.5,-h,2,h*2);
-          }
-          c.restore();
+        // The four existing neon blades light up in sequence. Their original
+        // motifs and housings remain visible through the reflected light.
+        c.save();c.globalCompositeOperation='screen';
+        for (var i=0;i<4;i++) {
+          var x=[834,951,1022,1083][i], y=[130,193,218,224][i], s=[1,.73,.59,.43][i];
+          c.save();c.translate(x,y);c.scale(s,s);
+          c.globalAlpha=.38+.56*Math.pow(.5+.5*sin(t*4-i*1.31),2);
+          glow(c,0,0,43,i%2?'#ff4ab68e':'#2cfbd2b3');
+          c.scale(1,2.3);glow(c,0,0,13,'#aafff7cb');c.restore();
         }
+        c.restore();
         // Reflections break up at the edges of the wet crossing stripes.
         c.save();
         c.globalCompositeOperation='lighter';
@@ -161,15 +112,14 @@
       }
     }
     glow(c,837,208,13+2*sin(t*2),'#2fefd789');
-    cat(c,t,p);
+    if(window.afStreetcat)window.afStreetcat(c,t,p,false);
   }
   function lane(c,t) {
-    // A tiny whale sketch on the sheet taped to the pole.
-    c.save(); c.translate(537,281); c.rotate(-.04);
-    c.fillStyle='#ffe6c5'; c.fillRect(-8,-14,16,28);
-    c.fillStyle='#44649a';c.fillRect(-5,-4,8,5);c.fillRect(-6,-3,11,3);c.fillRect(4,-6,2,4);
-    c.fillStyle='#9e5039'; c.fillRect(-6,-11,12,3); c.fillRect(-5,5,10,1);c.fillRect(-5,8,7,1);
-    c.restore();
+    if(window.afScenery) {
+      if(!notice)notice=bulletin();
+      c.save();c.translate(537,281);c.rotate(-.036);
+      c.drawImage(notice,-14.5,-20,29,41);c.restore();
+    }
     for (var i=0;i<20;i++) {
       var x=30+(i*83+t*8)%1060,y=44+(i*113+t*17)%347;
       c.fillStyle='#ffdfa59f'; c.fillRect(x+sin(t+i)*7,y,1.5,1.5);
@@ -236,7 +186,7 @@
     [[707,344],[620,331],[514,316],[457,302],[444,294],[454,282],[495,271],[601,260],[625,254],[609,245],[541,233]],
     [[1060,224],[1015,213],[999,204],[1014,198],[1045,191],[1034,185]]
   ];
-  var letters='VINEWOOD';
+  var letters='VINEWOOD',sign,illuminated;
   function cityLights(c,t,litCount) {
     for (var i=0;i<62;i++) {
       var x=222+(i*89)%845,y=175+(i*73)%98;
@@ -258,16 +208,52 @@
     c.globalAlpha=.5+.48*sin(t*3);
     glow(c,739,119,5,'#ff505a');
     c.globalAlpha=1;
-    // Individual boards climb with the contours of the hillside.
-    c.font='900 15px Arial, sans-serif'; c.textAlign='center';
-    for (i=0;i<letters.length;i++) {
-      var sx=923+i*13,sy=321-i*5.4+Math.round(2*sin(i));
-      c.fillStyle='#15223a'; c.fillRect(sx-3,sy,1,6); c.fillRect(sx+3,sy,1,4);
-      var letter=letters[i], lit=i<litCount;
-      c.fillText(letter,sx+1,sy+1);
-      if (lit) glow(c,sx,sy-5,14,'#ffbe6b6b');
-      c.fillStyle=lit?'#ffe9aa':'#adc3d7';
-      c.fillText(letter,sx,sy);
+    c.restore();
+    var count=Math.min(letters.length,Math.ceil(litCount));
+    if(!sign) {
+      var plate=document.createElement('canvas');
+      plate.width=288;plate.height=168;
+      sign=plate.getContext('2d');sign.setTransform(2,0,0,2,-1800,-520);
+    }
+    if(count!==illuminated) {
+      sign.clearRect(900,260,144,84);
+      paintSign(sign,count);illuminated=count;
+    }
+    c.drawImage(sign.canvas,900,260,144,84);
+  }
+  // The headlights move continuously. Re-engrave the sign only when a bulb switches on.
+  function paintSign(c,litCount) {
+    // The slope is pitched more steeply than the individual letter faces.
+    // A continuous back rail and feet seat the signs in the brush.
+    c.save();c.lineCap='round';
+    c.lineWidth=1.8;c.strokeStyle='#112331';
+    c.beginPath();c.moveTo(916,326);c.lineTo(1025,282);c.stroke();
+    c.lineWidth=.45;c.strokeStyle='#8c866e';c.stroke();
+    c.font='900 15.8px "Arial Black",Arial,sans-serif';c.textAlign='center';
+    var spacing=[0,11,22,36,51,67,81,95];
+    for (var i=0;i<letters.length;i++) {
+      var sx=921+spacing[i],sy=322-spacing[i]*.405+1.13*sin(i);
+      var letter=letters[i],lit=i<litCount;
+      c.save();c.translate(sx,sy);
+      c.strokeStyle='#091926';c.lineWidth=1.36;
+      c.beginPath();c.moveTo(-3,5);c.lineTo(-3,-9);c.lineTo(4,2);c.lineTo(4,-10);c.stroke();
+      c.lineWidth=.42;c.strokeStyle=lit?'#dbad69':'#607990';c.stroke();
+      if(lit)glow(c,0,-4,13,'#ffba574c');
+      c.transform(.90,-.071,0,1,0,0);
+      c.fillStyle='#101828';c.fillText(letter,2.6,1.36);
+      c.fillStyle=lit?'#854c2b':'#354758';c.fillText(letter,1.75,.76);
+      c.fillStyle=lit?'#c2823b':'#65798a';c.fillText(letter,.95,.15);
+      var face=c.createLinearGradient(0,-12,0,0);
+      face.addColorStop(0,lit?'#ffdf97':'#dcdedf');face.addColorStop(1,lit?'#fff8d7':'#738da5');
+      c.fillStyle=face;c.fillText(letter,0,0);
+      if(lit) {
+        c.globalCompositeOperation='screen';
+        glow(c,0,.15,9,'#ffad4091');glow(c,-2,1,2.4,'#ffeba7ec');
+      }
+      c.restore();
+      c.fillStyle='#142c35b0';c.beginPath();
+      for(var n=-5;n<=6;n++)c.lineTo(sx+n,sy+3.7+1.6*sin(n*29+i*4)-.29*n);
+      c.lineTo(sx+5,sy+5);c.lineTo(sx-5,sy+7);c.fill();
     }
     c.restore();
   }
@@ -305,8 +291,11 @@
     close.setAttribute('aria-label',valley?'放下望远镜':'离开咖啡馆');
     close.onclick=back;
     if (valley) api.found('h06');
-    else msg.textContent=clear?'「雨停了！」吧台那边递来菜单。「靠窗那桌能看到山顶的灯。」'
-      :'「伞放门口吧！」另一位店员擦干桌子。「喝点什么暖暖手？」';
+    else {
+      api.found('k08');
+      msg.textContent=clear?'千束「雨停了！」 泷奈递来菜单。「靠窗那桌能看到山顶的灯。」'
+        :'千束「伞放门口吧！」 泷奈擦干桌子。「喝点什么暖暖手？」';
+    }
     var depart;
     if (!indoors) {
       depart=document.createElement('button');
@@ -357,9 +346,10 @@
   };
   window.afCity=function (canvas,place,api) {
     var c=canvas.getContext('2d'), say=api.caption, found=api.found, has=api.has;
-    var clear=has('city-clear')&&!encore, onAir=false, followAt=null, clouds, changeAt=null;
+    var clear=has('city-clear'), onAir=false, followAt=null, clouds, changeAt=null, moonAt=-30;
     var litAt=has('h15')?-2:null;
-    var depart, weather;
+    var depart, weather, hum;
+    function silence() {if(hum)hum.silence();}
     function point(id,name,x,y,fn) { return api.point('city-'+id,name,x,y,fn); }
     function cafe() { api.visit('cafe'); }
     function records() { api.go('records'); }
@@ -376,7 +366,7 @@
       say('应急食品','售货机里只剩最后一瓶橙汽水。找零口里掉出一枚湿漉漉的拉环。');
     }
     function ring() {
-      clear=!clear; encore=!clear;
+      clear=!clear;api.setRain(!clear);
       if (clear) { found('city-clear'); found('l03'); }
       changeAt=api.still()?null:api.clock();
       api.rename(weather,clear?'听雨':'祈晴');
@@ -396,7 +386,7 @@
         found('h09'); say('往生堂业务推广','“第二位半价。”下面用铅笔补了一句，能不能先把上个月的广告费结了？');
       });
       point('cafe','喫茶リコリコ的门',.284,.53,function () { api.go('lyco'); });
-      point('news','街角报摊',.22,.703,api.newspaper).className='aw-treasure';
+      point('news','街角报摊',.22,.703,api.newspaper).className='aw-inlay aw-news';
       point('shop','便利店冷柜',.427,.596,function () {
         found('h02');found('h07');found('bag-soda');
         say('深夜限定款','汐见汽水和天台电台的联名款。瓶身上只有三个字母，LCL。');
@@ -408,7 +398,7 @@
       }).className='aw-treasure';
       point('records','霓虹唱片招牌',.738,.326,records);
       point('garage','斑马线尽头的停车场',.881,.642,function () { api.go('garage'); });
-      point('screen','跨街大屏',.878,.196,function () {
+      point('screen','跨街大屏',.885,.196,function () {
         api.clearSignal();
         found('f04');onAir=!onAir;api.draw();
         if (onAir && has('bag-vinyl')) {
@@ -417,7 +407,7 @@
           return;
         }
         say(onAir?'正在直播':'节目间歇',onAir?'大屏闪了两下，忽然接上了天台的电台信号。':'最后一个音节变成了霓虹的波纹。');
-      });
+      }).className='aw-inlay aw-marquee';
       api.tool('cup','咖啡馆',cafe);
       api.tool('cat','跟猫走',follow);
       api.tool('disc','夜班',records);
@@ -429,9 +419,18 @@
       point('book','长椅上的蓝皮书',.105,.78,function () {
         found('h20');say('《如何让 AI 少说废话》','翻开书，正文只有一句话。“先说结论。”');
       });
+      point('wires','头顶的电线',.422,.178,function () {
+        found('d04');
+        say('电线的低鸣',has('l13')?'嗡鸣中夹着两个短音。街口的大屏还在等你回答。':'风停了，低低的嗡鸣还在。电线的影子一直落到山脚下。');
+        if (!window.afScenery || !api.audible()) return;
+        if (!hum) hum=window.afScenery.sound();
+        else silence();
+        hum.tone(100,3.7,.11);hum.tone(101.4,3,.053);hum.tone(200,2.4,.037,0,'triangle');
+        if (has('l13')) {hum.tone(620,.4,.053,.74);hum.tone(494,.56,.045,1.22);}
+      });
       point('whale','电线杆上的启事',.447,.597,function () {
         found('h04');say('寻找走失的大肥鱼','蓝头发，白围裙，出门时说只去买瓶汽水。右下角有一行新字，已在饭桌旁找到。');
-      }).className='aw-treasure';
+      }).className='aw-inlay';
       point('mirror','转角的凸面镜',.611,.414,function () {
         say('镜子里的路','刚才那只猫趴在便利店的屋檐下。你一回头，它就不见了。');
       });
@@ -456,8 +455,9 @@
         say('水塔上的字','“如果雨能停一会儿，就带你去看整座城。”落款是一枚猫爪印。');
       });
       point('rope','檐下的红绳',.678,.563,ring);
+      point('path','鸟居外的山道',.581,.481,function () {api.go('temple');});
       point('wish','绘马架',.793,.548,function () {
-        say('木牌背面','“希望楼下的店晚一点打烊。”字迹被雨水洇开了。');
+        say('木牌背面','“希望楼下的店晚一点打烊。”落款旁边画着一条穿过鸟居的山道。');
       });
       point('lamp','栈道尽头的灯',.962,.54,function () {
         if (clear) api.board();
@@ -470,13 +470,17 @@
       say('好麦坞的夜风','洛圣都的车灯沿山路拐了个弯。右边的望远镜还留着一段黄昏的影像。');
       point('lift','缆车站',.186,.5,api.board);
       point('road','环城高架',.414,.588,function () {
-        found('e01');say('红灯向城里，白灯向山外','顺着弯道数到第七盏路灯，能看见楼下的便利店。');
+        found('e01');say('红灯向城里，白灯向山外','高架上有两道慢悠悠的车灯。银行街角寄来的明信片夹在栏杆旁。');
+      });
+      point('card','银行街角的明信片',.579,.775,function () {api.inspect('crossroads');});
+      point('moon','霓虹背面的月亮',.372,.166,function () {
+        moonAt=api.clock();found('c09');say('留声机 · 露西','「把背后的霓虹都关掉，再抬头。现在月亮就只照着这里了。」');api.draw();
       });
       point('skyline','远方的高楼',.613,.363,valley);
       point('sign','山坡上的字母',.807,.626,function () {
         found('h15');litAt=api.still()?-2:api.clock();api.draw();
         say('VINEWOOD · 好麦坞','山坡上的字母依次亮起。最后一个 D 下面，有一小块地方正好能坐两个人。');
-      }).className='aw-dial';
+      }).className='aw-dial aw-slope';
       point('glass','投币望远镜',.867,.65,valley);
       api.tool('scope','望远镜',valley);
       api.tool('lift','坐回去',api.board);
@@ -488,19 +492,32 @@
       c.clearRect(0,0,1200,471);
       if (place==='street') {
         var p=followAt===null?0:Math.min(1,(t-followAt)/1.6);
-        street(c,t,p,onAir,has('bag-vinyl'));
+        street(c,t,p,onAir,has('bag-vinyl'),api.decor);
         if (!clear) rain(c,t,.84,false);
         if (p===1) { followAt=null; api.go('lane'); }
       } else if (place==='lane') {
         lane(c,t);
         c.save(); c.translate(624,389); c.scale(.83,.83); c.translate(-697,-363);
-        cat(c,t,0,has('pet-alley')); c.restore();
+        if(window.afStreetcat)window.afStreetcat(c,t,0,has('pet-alley'));
+        c.restore();
       }
       else if (place==='shrine') {
         var blend=changeAt===null?1:ease((t-changeAt)/2.6);
         rooftop(c,t,clear?blend:1-blend,clouds);
-      } else cityLights(c,t,litAt===null?0:1+(t-litAt)*7);
+      } else {
+        cityLights(c,t,litAt===null?0:1+(t-litAt)*7);
+        var age=t-moonAt,quiet=api.still()&&age<12?1:Math.max(0,Math.min(1,age/2,(12-age)/3));
+        c.save();c.fillStyle='rgba(11,22,53,'+quiet*.67+')';c.fillRect(0,114,1200,357);
+        var moon=c.createRadialGradient(447,76,4,447,76,54);
+        moon.addColorStop(0,'#bedbff66');moon.addColorStop(1,'#6696f200');c.fillStyle=moon;c.fillRect(389,18,115,115);
+        c.beginPath();c.arc(447,76,11+quiet*2,0,Math.PI*2);c.fillStyle='#ebecda';c.fill();c.restore();
+      }
     }
-    return {draw:draw,visit:function (panel,back) { return inset(panel,back,api,place==='vista',clear); }};
+    return {draw:draw,silence:silence,dispose:silence,
+      fast:function () {
+        return followAt!==null || (onAir && has('bag-vinyl')) || (litAt!==null && api.clock()-litAt<1.1);
+      },
+      visit:function (panel,back) {return inset(panel,back,api,place==='vista',clear);}
+    };
   };
 }());

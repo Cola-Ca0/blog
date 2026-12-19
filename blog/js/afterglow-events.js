@@ -6,6 +6,7 @@
   var stories={
     cat:['巷口的猫搭上了便车','目击者说，最后一次见到它，是在某人的键盘上。'],
     whale:['云层上方出现蓝鲸','有人从合租公寓的窗口，看见一条鲸游过整座城。'],
+    seaRail:['满潮时的浅海线','守塔人说，海上一共有两列车。一列往东走，另一列在水里，遇到浪花就散了。'],
     tide:['入夜前的海湾变红了','港口的灯一盏盏亮起来时，水面仍留着晚霞的颜色。'],
     wire:['没有署名的广播','电台和街头的屏幕收到一句相同的问候。'],
     visitor:['底片里多了一个人','按下快门的人说，取景框里当时空无一人。'],
@@ -19,9 +20,13 @@
     launch:['海湾上空多了一条白线','岸边的人仰头看了很久。等声音传过来时，火箭已经变成了星星。'],
     funnel:['海上落下一根细线','一场阵雨掠过观景台，望远镜里只剩一片水汽。'],
     lights:['纳尔维克的绿夜','北行列车晚点了几分钟。司机关了灯，让大家抬头看。'],
-    cocoa:['雪地里的脚印找到了主人','小木屋里多了一杯热可可，靠炉子最近的位子已经归猫了。']
+    cocoa:['雪地里的脚印找到了主人','小木屋里多了一杯热可可，靠炉子最近的位子已经归猫了。'],
+    theater:['天文馆恢复放映','菲莉娅说第一排终于有人了。散场时，她把那一排的椅子都擦了一遍。'],
+    wheel:['海滨乐园上空出现星河','只有最高处的乘客看见了。第二天，售票员收到一张画满星星的车票。'],
+    rainbell:['山上落了阵太阳雨','茶还没凉，雨就停了。有人在檐下捡到一枚还带着热气的硬币。'],
+    postmark:['一件包裹离开了邮局','没有寄件人，收件的地址只写着「亮着台灯的那间屋子」。']
   };
-  var markers={whale:'l17',visitor:'k13',tide:'l05',wire:'l13',letter:'l20',pixels:'l16'};
+  var markers={seaRail:'l06',whale:'l17',visitor:'k13',tide:'l05',wire:'l13',letter:'l20',pixels:'l16'};
   function element(parent,tag,value) {
     var el=document.createElement(tag);
     if (value) el.textContent=value;
@@ -120,67 +125,5 @@
       return function () { panel.replaceChildren(); };
     }
     return {visit:visit,touch:touch,log:log,print:print,pending:function () { return !!read().pending; }};
-  };
-}());
-
-/* One transmission, drawn on the different physical displays. */
-(function () {
-  'use strict';
-  function screen(c,t,w,h,scale,nightCity) {
-    c.fillStyle=nightCity?'#1e1746':'#101e34';
-    c.fillRect(0,0,w,h);
-    c.textAlign='center';
-    if (nightCity) {
-      c.fillStyle='#fda8de'; c.fillRect(9,10,39,2); c.fillRect(151,10,39,2);
-      c.font='bold 13px monospace';
-      c.fillText('WELCOME TO',w/2,16);
-      c.font='italic 900 29px Arial, sans-serif';
-      c.fillStyle='#b73189'; c.fillText('NIGHT CITY',w/2+2,46);
-      c.fillStyle='#9ff7f8'; c.fillText('NIGHT CITY',w/2,44);
-    } else {
-      c.fillStyle='#85eddd';
-      c.font='bold '+scale+'px monospace';
-      c.fillText('STILL HERE?',w/2,h*.58);
-    }
-    c.fillStyle='#66daca3a';
-    c.fillRect(1,(t*12)%h,w-2,1.3);
-    c.fillStyle='#0818284a';
-    for (var y=0;y<h;y+=3) c.fillRect(0,y,w,1);
-  }
-  window.afSignal=function (c,place,t,strength,nightCity) {
-    if (!c || !strength) return;
-    c.save();
-    c.globalAlpha=strength;
-    if (place==='room') {
-      c.transform(1,.05,-.08,1,671,132);
-      c.beginPath();
-      c.roundRect(0,0,103,89,10); c.clip();
-      screen(c,t,103,89,13);
-      c.restore();
-      c.save(); c.globalAlpha=strength; c.translate(637,14); c.rotate(.043);
-      screen(c,t,67,25,9);
-    } else if (place==='street') {
-      c.transform(1,-.132,0,1,964,80);
-      screen(c,t,199,53,24,nightCity);
-    }
-    c.restore();
-  };
-  window.afEnvelope=function (c) {
-    if (!c) return;
-    c.save(); c.transform(1,-.088,.19,.91,774,258);
-    c.fillStyle='#2918318a'; c.fillRect(0,4,67,46);
-    c.fillStyle='#ecd1a1'; c.fillRect(0,0,67,45);
-    c.strokeStyle='#9a6552'; c.lineWidth=1.5;
-    c.beginPath(); c.moveTo(1,44); c.lineTo(33,15); c.lineTo(66,44); c.stroke();
-    c.fillStyle='#ffdfae'; c.beginPath();
-    c.moveTo(0,1); c.lineTo(33,30); c.lineTo(67,1); c.fill(); c.stroke();
-    c.fillStyle='#af3a39'; c.beginPath(); c.arc(33,28,7,0,2*Math.PI); c.fill();
-    c.fillStyle='#ffcc80'; c.beginPath();
-    for (var i=0;i<10;i++) {
-      var a=Math.PI*i/5, r=i%2?2.1:5;
-      c.lineTo(33+Math.sin(a)*r,28-Math.cos(a)*r);
-    }
-    c.fill();
-    c.restore();
   };
 }());

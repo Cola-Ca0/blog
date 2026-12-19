@@ -15,6 +15,14 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-film > *, & .aw-sea > * { width:100%; height:100%; position:absolute; inset:0 }
   & .aw-film .aw-detail { pointer-events:none; width:7.37%; height:17.68%; transform:translate(-50%,-50%); image-rendering:pixelated }
   & .aw-picture { pointer-events:none; transition:filter .45s }
+  & .aw-film .aw-listener { inset:auto auto 0 34.7%; width:20%; height:auto; pointer-events:none }
+  &[data-quiet=night] .aw-listener { filter:brightness(.68) saturate(.92) hue-rotate(17deg) }
+  &[data-quiet=morning] .aw-listener { filter:brightness(1.2) }
+  &[data-quiet] .aw-hud, &[data-quiet] .aw-points { opacity:.04; transition:opacity 2.4s }
+  &[data-quiet] .aw-hud:has(button:hover), &[data-quiet] .aw-points:has(button:hover) { opacity:1; transition-duration:.2s }
+  @media(prefers-reduced-motion:no-preference) {
+    &[data-quiet] .aw-listener:not([hidden]) { animation:aw-sit-down 1.45s ease-out }
+  }
   & .aw-pixel { pointer-events:none; image-rendering:pixelated }
   &[data-place=roof] .aw-pan:has(.aw-scope:not([hidden])) .aw-picture { image-rendering:pixelated }
   &[data-dim] .aw-picture { filter:brightness(.51) saturate(.78) }
@@ -40,17 +48,19 @@ html[data-scene="afterglow"] .af-home #af-world {
   & #aw-count { font:500 13px var(--mono) }
   & .aw-caption { max-width:min(39vw,560px); min-height:64px; text-wrap:pretty }
   & .aw-caption strong { font-size:17px; font-weight:600; letter-spacing:.05em }
-  & .aw-caption p { margin:4px 0 0; line-height:1.7; font-size:14px }
+  & .aw-caption p { overflow-wrap:anywhere; margin:4px 0 0; line-height:1.7; font-size:14px }
   & .aw-controls { position:absolute; bottom:max(env(safe-area-inset-bottom),var(--pad)); right:var(--pad); flex-wrap:wrap; justify-content:end; max-width:54vw }
+  &[data-place=room] .aw-weather { image-rendering:auto }
   & .aw-points { pointer-events:none }
   & .aw-pan[inert] .aw-points button { visibility:hidden }
-  & .aw-figures { position:absolute; width:6%; height:auto; left:53.1%; bottom:48.8%; image-rendering:pixelated;
-    border-bottom:3px solid #91523c; box-shadow:0 3px 0 #4a2837; filter:drop-shadow(1px 3px 3px #100c2299) }
+  & .aw-figures { position:absolute; width:6%; height:auto; left:53.1%; bottom:48.4%; image-rendering:pixelated;
+    filter:drop-shadow(1px 3px 3px #100c2299) }
   & .aw-visit[data-view=figures] {
-    width:min(460px,100%); color:var(--ice); background:#13253c; border:1px solid #98bcd85c; border-radius:18px; padding:20px;
+    width:min(535px,100%,150dvh); color:var(--ice); background:#13253c; border:1px solid #98bcd85c; border-radius:18px; padding:20px;
     & header { display:flex; align-items:center; justify-content:space-between; padding:0 }
     & button { border:1px solid #98bcd84a; border-radius:50%; min-width:38px; height:38px; color:var(--ice); font-size:22px; padding:0 }
-    & canvas { width:100%; height:auto; image-rendering:pixelated; border-bottom:3px solid #91523c }
+    & canvas { display:block; margin:10px 0 0; width:100%; height:auto; image-rendering:pixelated;
+      filter:drop-shadow(1px 3px 4px #09102380) }
     & p { margin:12px 0 0; color:var(--soft); font-size:14px }
   }
   & .aw-points button { position:absolute; pointer-events:auto; width:48px; height:48px; padding:0; transform:translate(-50%,-50%); border-radius:50px; color:var(--ice) }
@@ -60,6 +70,11 @@ html[data-scene="afterglow"] .af-home #af-world {
   & .aw-points button:is(:hover,:focus-visible)::before { width:28px; height:28px; background:var(--blue) }
   & .aw-points button span { position:absolute; bottom:98%; color:var(--ice); background:#081828e8; border-radius:8px; padding:4px 12px; font-size:13px; white-space:nowrap; opacity:0; pointer-events:none }
   & .aw-points button:is(:hover,:focus-visible) span { opacity:1 }
+  & .aw-points button[data-guide]::before {
+    width:30px; height:30px; background:var(--blue); border:2px solid var(--ice);
+    box-shadow:0 0 0 6px #0818287d,0 0 18px var(--blue)
+  }
+  & .aw-controls button[data-guide] { border-color:var(--blue); box-shadow:0 0 0 2px var(--blue); background:#163759 }
   & .aw-points button.aw-ascent {
     &::before { width:28px; height:28px; background:#081828ca }
     &::after {
@@ -193,7 +208,47 @@ html[data-scene="afterglow"] .af-home #af-world {
     content:''; position:absolute; inset:0; pointer-events:none;
     background:linear-gradient(#0c172b,transparent 10%,transparent 87%,#0c172b);
   }
-  & .aw-surf { pointer-events:none }
+  &[data-panorama][data-place=summit] .aw-film::after {
+    background:linear-gradient(#0c172b,transparent 10%,transparent 93%,#0c172b)
+  }
+  &[data-place=summit]:not([data-ride]) .aw-hud {
+    background:linear-gradient(#061329bc,transparent 19%,transparent 78%,#081325a3 98%),
+      radial-gradient(ellipse 50% 18% at left bottom,#081325d6,transparent)
+  }
+  & .aw-surf, & .aw-picnic { pointer-events:none }
+  /* Small objects already carry their own highlights. Keep the pointer
+     targets generous, and draw the hint just beyond their silhouettes. */
+  & .aw-points button.aw-inlay {
+    width:max(46px,var(--reach,4%)); height:max(44px,var(--rise,7%));
+    & span { bottom:calc(100% + 14px) }
+    &:not([data-guide])::before { display:none }
+    &:not([data-guide])::after {
+      width:10px; height:12px; bottom:calc(100% - 2px); background:var(--ice);
+      clip-path:polygon(50% 0,61% 37%,100% 50%,61% 63%,50% 100%,39% 63%,0 50%,39% 37%);
+      filter:drop-shadow(0 0 4px var(--blue)); border:none;
+    }
+    &[data-seen]:not(:hover,:focus-visible,[data-guide])::after { display:none }
+  }
+  & .aw-points button.aw-offering { --reach:11%; --rise:9%; border-radius:16px }
+  & .aw-points button.aw-crt { --reach:10.2%; --rise:27%; border-radius:12% }
+  & .aw-points button.aw-mail { --reach:5.5%; --rise:13% }
+  & .aw-points button.aw-marquee { --reach:17.6%; --rise:21%; border-radius:8% }
+  & .aw-points button.aw-news { --reach:4.4%; --rise:15% }
+  & .aw-points button.aw-neon { --reach:11%; --rise:22%; border-radius:9% }
+  & .aw-points button.aw-slope {
+    width:max(48px,9.6%); height:max(44px,5.2%); border-radius:6px; z-index:1;
+    transform:translate(-50%,-50%) skewY(-21deg);
+    & span { transform:skewY(21deg); bottom:calc(100% + 12px) }
+  }
+  & .aw-points button.aw-station-sign { --reach:16%; --rise:17%; border-radius:8% }
+  & .aw-points button.aw-cake {
+    --reach:7.3%; --rise:11%; border-radius:6px;
+    &:not([data-guide])::after { bottom:calc(100% + 3px) }
+    & span { bottom:calc(100% + 20px) }
+    &[aria-expanded=true]:not([data-guide]) {
+      &::before, &::after, & span { display:none }
+    }
+  }
   & .aw-visit[data-view=rocks] {
     width:min(760px,100%,145dvh); min-height:0; max-height:100%; overflow:auto;
     border:1px solid #98bcd85e; border-radius:18px; background:#0a1c31; color:var(--ice);
@@ -234,16 +289,36 @@ html[data-scene="afterglow"] .af-home #af-world {
   }
   & .aw-bag {
     display:grid; grid-template-rows:auto minmax(0,1fr) auto;
-    width:min(612px,100%); padding:clamp(16px,3vw,26px);
+    width:min(828px,100%); padding:clamp(16px,3vw,26px);
     & small { font:600 11px/1.4 var(--mono); letter-spacing:.14em; color:var(--soft) }
     & h2 { margin-top:4px }
-    & nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:16px 0; min-height:0; overflow-y:auto }
-    & nav button { padding:12px 0; display:grid; place-items:center; gap:5px; border-radius:14px; font-size:13px }
+    /* Twenty-one souvenirs fit in three rows, or seven on a narrow phone. */
+    & nav { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:min(1vw,8px); margin:16px 0; min-height:0; overflow-y:auto }
+    & nav button { padding:12px 0; display:grid; grid-template-columns:minmax(0,1fr); place-items:center;
+      gap:5px; border-radius:14px; font-size:clamp(11px,1.72vw,13px) }
+    & nav canvas { max-width:100% }
     & nav button.aw-missing { color:var(--soft); border-style:dashed }
     & header button.aw-invite { width:auto; margin-left:auto; padding-inline:12px; font-size:13px; border-radius:50px; border-color:var(--blue) }
     & canvas { width:min(94px,19vw,13dvh); aspect-ratio:4/3 }
-    & article { min-height:82px; padding-top:12px; border-top:1px solid #98bcd844 }
-    & p { margin:5px 0 0 }
+    & nav button.aw-missing canvas { image-rendering:auto; opacity:.82 }
+    & nav button[aria-pressed=true] canvas { filter:drop-shadow(0 2px 7px #7cbaff40) }
+    & article {
+      display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto 1fr;
+      overflow-wrap:anywhere; min-height:clamp(100px,17dvh,133px); padding-top:12px; border-top:1px solid #98bcd844;
+      & :is(strong,p) { grid-column:2 }
+      & canvas {
+        grid-area:1/1/3/2; width:min(144px,20vw,17dvh); height:auto; image-rendering:auto;
+        margin-right:clamp(10px,2vw,24px); filter:drop-shadow(1px 4px 5px #0913229c)
+      }
+    }
+    @media(min-width:860px) and (min-height:590px) {
+      & article { padding-inline:12px }
+      & article p { max-width:57ch }
+    }
+    & article:has(.aw-lead:not([hidden])) { position:relative; padding-right:70px }
+    & button.aw-lead { position:absolute; right:1px; top:50%; transform:translateY(-42%); font-size:14px;
+      min-height:38px; border-radius:50px; padding:5px 12px; border-color:var(--blue); color:var(--ice) }
+    & p { margin:5px 0 0; text-wrap:balance }
   }
   & .aw-cafe {
     display:grid; width:min(800px,100%,148dvh); grid-template-columns:minmax(0,1fr) auto;
@@ -277,6 +352,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button:has(> span) { padding-inline:10px; flex:1 }
     &:not([data-place=coast]) .aw-controls button:has(> span) svg { display:none }
     & .aw-overlay { padding:9px }
+    &:is([data-place=dome],[data-place=school],[data-place=platform]) .aw-controls button:has(> span) { padding-inline:4px; flex:1 1 auto }
     &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=flat]) .aw-controls button:has(> span) { padding-inline:5px; flex:1 1 auto }
     & .aw-book header { padding:13px 12px; gap:9px }
     & .aw-pages button { min-width:39px; padding-inline:6px }
@@ -299,6 +375,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-visit[data-view=rocks] :is(header,footer) { padding:12px }
     & .aw-visit[data-view=rocks] footer > p:first-child { font-size:13px }
     & .aw-bag { padding:13px }
+    & .aw-bag article { min-height:clamp(93px,15dvh,115px) }
     & .aw-bag nav { gap:5px; margin-block:10px; grid-template-columns:repeat(3,minmax(0,1fr)) }
     & .aw-bag nav button { padding:8px 0; font-size:12px }
     & .aw-bag canvas { width:min(19vw,11dvh) }
@@ -346,7 +423,7 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-controls button { font-size:12px; padding:0 9px; min-height:34px; gap:3px }
     & .aw-controls button:has(> span) { padding-inline:10px }
     & .aw-controls button:has(> span) svg { display:none }
-    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=summit],[data-place=road]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
+    &:is([data-place=room],[data-place=street],[data-place=garage],[data-place=summit],[data-place=road],[data-place=school],[data-place=platform],[data-place=dome]) .aw-controls button:has(> span) { flex:0 1 auto; padding-inline:5px }
     & .aw-book { overflow:auto }
     & .aw-book header { padding:6px 16px }
     & .aw-book h2 { font-size:17px }
@@ -361,10 +438,12 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-bag { width:min(720px,100%); padding:10px 14px }
     & .aw-bag small { font-size:9px }
     & .aw-bag h2 { font-size:17px; line-height:1.3 }
-    & .aw-bag nav { grid-template-columns:repeat(5,minmax(0,1fr)); margin:8px 0; gap:5px }
-    & .aw-bag nav button { display:flex; align-items:center; justify-content:center; padding:3px 0; min-height:38px; font-size:12px; gap:3px }
-    & .aw-bag canvas { width:min(52px,7vw) }
-    & .aw-bag article { min-height:0; padding-top:7px }
+    & .aw-bag nav { grid-template-columns:repeat(7,minmax(0,1fr)); margin:8px 0; gap:5px }
+    & .aw-bag nav button {
+      align-content:center; min-height:44px; padding:3px 0; font-size:clamp(11px,1.9vw,12px); line-height:1.25; gap:2px
+    }
+    & .aw-bag nav canvas { width:clamp(30px,(100dvh - 210px)/3,60px) }
+    & .aw-bag article { min-height:69px; padding-top:7px }
     & .aw-bag p { font-size:13px; margin-top:2px; line-height:1.4 }
     & .aw-cafe {
       --counter:clamp(184px,28vw,252px);
@@ -389,11 +468,13 @@ html[data-scene="afterglow"] .af-home #af-world {
     & .aw-book footer { position:absolute; top:10px; right:72px; padding:0; border:0 }
   }
   @media (max-height:540px) and (orientation:landscape) and (max-width:534px) {
-    & .aw-bag nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
     &[data-place=room] .aw-controls { position:static; width:100%; max-width:100%; margin-top:6px; justify-content:space-between }
     &[data-place=room] .aw-caption { max-width:100% }
   }
   @media (max-height:540px) and (orientation:landscape) and (max-width:559px) {
+    & .aw-bag nav { grid-template-columns:repeat(3,minmax(0,1fr)) }
+    & .aw-bag nav button { display:flex; justify-content:center }
+    & .aw-bag nav canvas { width:min(34px,6vw) }
     & .aw-book header { padding-block:3px }
     & .aw-book footer { padding-block:3px }
     & .aw-book footer button { min-height:30px; font-size:12px; padding-inline:9px }
@@ -408,18 +489,60 @@ html[data-scene="afterglow"] .af-home #af-world {
   }
   @media (min-width:601px) and (min-height:541px) {
     & .aw-bag nav button { padding-block:clamp(5px,2.5dvh - 8px,12px) }
-    & .aw-bag canvas { width:clamp(35px,(100dvh - 452px)/3,94px) }
+    & .aw-bag nav canvas { width:clamp(35px,(100dvh - 452px)/3,94px) }
   }
   @media (max-width:600px) and (min-height:671px) {
-    & .aw-bag canvas { width:min(19vw,clamp(36px,(100dvh - 486px)/4.5,90px)) }
+    & .aw-bag nav button { padding-block:clamp(4px,1dvh - 2px,7px); gap:3px }
+    & .aw-bag nav canvas { width:min(19vw,clamp(33px,(100dvh - 556px)/5.25,90px)) }
   }
   @media (max-width:600px) and (max-height:670px) and (orientation:portrait) {
-    & .aw-bag nav button { padding-block:3px }
-    & .aw-bag canvas { width:clamp(32px,(100dvh - 403px)/4.5,54px) }
+    & .aw-bag nav button { padding-block:2px; gap:1px; font-size:11px; line-height:1.3 }
+    & .aw-bag nav canvas { width:clamp(28px,(100dvh - 457px)/5.25,43px) }
   }
   @media (max-height:355px) and (orientation:landscape) {
-    & .aw-bag nav button { min-height:34px; font-size:11px; line-height:1.25 }
-    & .aw-bag canvas { width:min(34px,5vw) }
+    & .aw-bag { padding:8px 12px }
+    & .aw-bag nav { margin-block:5px; gap:4px }
+    & .aw-bag nav button { font-size:11px; padding:2px 0; gap:1px }
+    & .aw-bag nav canvas { width:clamp(27px,(100dvh - 218px)/3.5,36px) }
+    & .aw-bag article canvas { width:42px }
+  }
+  @media (max-width:370px) {
+    & .aw-bag small { font-size:9px; letter-spacing:.03em }
+    & .aw-bag h2 { font-size:18px }
+    & .aw-bag header button.aw-invite { padding-inline:8px; font-size:12px }
+    & .aw-bag header { gap:6px }
+  }
+  /* Leave room for all seven tabs and the live counter in old, completed saves. */
+  @media (max-width:940px) {
+    & .aw-book header:has(.aw-pages:not([hidden])) > div { display:none }
+    & .aw-book header { gap:9px; padding-inline:12px }
+    & .aw-pages button { min-width:38px; padding-inline:8px }
+  }
+  @media (max-width:520px) and (orientation:portrait), (max-width:409px) {
+    & .aw-book header:has(.aw-pages:not([hidden])) {
+      display:grid; grid-template-columns:1fr auto auto; gap:6px 10px; padding:7px 10px 9px;
+      & > div { display:block }
+      & small { display:none }
+      & h2 { font-size:17px; margin:0 }
+      & .aw-pages { grid-column:1/-1; grid-row:2; padding:2px }
+      & .aw-pages button { flex:1; padding:0; min-width:0; min-height:34px; font-size:12px; white-space:nowrap }
+      & #aw-progress { font-size:12px }
+    }
+    & .aw-sea { min-height:318px }
+  }
+  @media (max-height:540px) and (orientation:landscape) and (max-width:730px) {
+    & .aw-book header { padding-inline:6px; gap:5px }
+    & .aw-pages:not([hidden]) { gap:1px; padding:2px }
+    & .aw-pages button { min-width:31px; padding-inline:2px; font-size:12px }
+    & .aw-book footer { right:49px }
+    & .aw-book footer button { padding-inline:4px; min-width:36px; font-size:11px }
+    & .aw-book header [data-act=back] { min-width:34px; min-height:34px }
+    & .aw-book #aw-progress { font-size:11px }
+    @media (min-width:560px) { & .aw-book #aw-progress { margin-right:152px } }
   }
   @media (prefers-reduced-motion:reduce) { & * { transition:none!important; animation:none!important } }
+}
+@keyframes aw-sit-down {
+  from { opacity:0; transform:translate(-9%,-5%) }
+  to { opacity:1; transform:translate(0,0) }
 }

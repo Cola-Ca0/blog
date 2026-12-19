@@ -125,37 +125,54 @@
   ];
   function marquee(c,t,live,encore) {
     c.save();c.translate(424,83);
-    c.beginPath();c.rect(0,0,106,92);c.clip();
+    // Follow the corners of the panel. Light from its roof and the overhead
+    // wires is in front of the pixels, and the railway is in front of both.
+    c.beginPath();c.moveTo(.5,-.3);c.lineTo(106.4,-2);
+    c.lineTo(106.5,89.5);c.lineTo(.5,89.8);c.closePath();c.clip();
     if (live) {
-      rect(c,'#101748',0,0,106,92);
-      glow(c,51,38,46,encore?'#fb498a':'#0b91bd',.52);c.globalAlpha=1;
-      var bob=Math.round(1.5*sin(t*6));
-      c.save();c.translate(15,18+bob);
-      c.strokeStyle=mint;c.lineWidth=3;
-      c.beginPath();c.arc(26,16,22,pi,2*pi);c.stroke();
+      var sky=c.createLinearGradient(14,-3,83,84);
+      sky.addColorStop(0,'#101846');sky.addColorStop(.55,'#15316a');sky.addColorStop(1,'#3d1451');
+      c.fillStyle=sky;c.fillRect(0,-3,108,94);
+      glow(c,39,36,51,encore?'#fb498a':'#0b91bd',.52);c.globalAlpha=1;
+      for (var i=0;i<28;i++) {
+        c.globalAlpha=.33+.4*(1+sin(t*3+i))*.5;
+        star(c,(i*37+9)%104,3+(i*31+72-t*9%72)%72,i%3 ? .64 : 1.41,i%2?mint:rose);
+      }
+      c.globalAlpha=1;
+      var bob=1.5*sin(t*6);
+      c.save();c.translate(8,14+bob);
+      c.strokeStyle=encore?gold:mint;c.lineWidth=2.5;
+      c.beginPath();c.arc(26,15,22,pi,2*pi);c.stroke();
       mascot.forEach(function (row,y) {
         if (y===6 && t%4>3.79) return;
         for (var i=0;i<row.length;i++) if (row[i]==='#') rect(c,'#cef9ed',i*3,y*3,3,3);
       });
       rect(c,rose,-1,15,6,12);rect(c,rose,46,15,6,12);
-      c.fillStyle=encore?gold:mint;c.font='bold 21px monospace';c.fillText('39',60,28);
+      rect(c,'#fbcbe5',-.5,16,1,8);rect(c,'#ffc6ce',46,16,1,8);
       if (encore) {
-        star(c,71,6,4,gold);star(c,81,9,2,gold);
+        star(c,62,4,4,gold);star(c,76,1,2,gold);
         rect(c,gold,19,36,13,4);rect(c,'#ff9468',24,39,4,3);
       }
       c.restore();
-      for (i=0;i<11;i++) star(c,(i*37+9)%104,4+(i*31+72-t*14%72)%72,1.5,i%2?mint:rose);
-      for (i=0;i<91;i+=3) rect(c,'#0c25564a',0,i,106,1);
+      c.font='italic 900 30px "Arial Black",Arial,sans-serif';
+      c.shadowColor=encore?'#ee9346':'#92ffec';c.shadowBlur=6;
+      c.fillStyle=encore?gold:'#e1ffff';c.fillText('39',63,44,39);c.shadowBlur=0;
+      for(i=0;i<17;i++) {
+        var h=Math.round(6+7*(1+sin(4*t+i*.61))+5*cos(2*t-i*1.15));
+        for(var j=0;j<h;j+=3)rect(c,j>12?rose:mint,i*6+2,86-j,4,2);
+      }
+      for(i=0;i<91;i+=2)rect(c,'#130d3e42',0,i,107,.55);
+      for(i=0;i<5;i++)glow(c,10+21.3*i,.9-.31*i,12,'#70caff',.63);
+      c.globalAlpha=1;
+      c.strokeStyle='#0f112add';c.lineWidth=1;
+      [55.7,62.5,73,88.1].forEach(function (y) {
+        c.beginPath();c.moveTo(0,y);c.quadraticCurveTo(49,y+.5,107,y+.73);c.stroke();
+      });
+    } else {
+      // At rest leave the painted musical note and its spectrum intact.
+      c.globalCompositeOperation='screen';
+      for(var k=0;k<15;k++)glow(c,4+k*7,80,7,mint,.06+.22*Math.pow(sin(2*t+k),2));
     }
-    for (var i=0;i<17;i++) {
-      var h=Math.round(5+6*(1+sin(4*t+i*.61))+5*cos(2*t-i*1.15));
-      for (var j=0;j<h;j+=3) rect(c,j>12?rose:mint,i*6+2,88-j,4,2);
-    }
-    if (live) {
-      rect(c,'#1a202b99',0,62,106,.8);
-      rect(c,'#1a202b99',0,74,106,.8);
-    }
-    rect(c,'#152631',0,88,106,1.2);
     c.restore();
   }
   function street(c,t,live) {
@@ -299,7 +316,7 @@
     }
     api.point('akiba-shop','手办店的招财猫',.139,.489,shop);
     api.point('akiba-mini','橱窗里的红电车',.062,.728,special);
-    api.point('akiba-screen','39 号屏幕',.515,.227,screen);
+    api.point('akiba-screen','39 号屏幕',.477,.302,screen).className='aw-inlay aw-neon';
     api.point('akiba-arcade','门边的街机',.942,.656,arcade);
     var game=api.tool('screen','街机',arcade);
     var last=api.tool('train','末班车',departure);

@@ -25,6 +25,7 @@
     monitor:  '0000 7ffe ffff c003 c103 c283 c283 d457 c823 c003 ffff 7ffe 2184 2ff4 3ffc 0000',
     games:    '0000 0000 0ff0 1ff8 318c 6426 6406 ee17 c427 c403 cff3 f81f 700e 0000 0000 0000',
     history:  '0000 6006 9009 9009 6006 2004 2004 2008 3010 4830 49c0 3200 2000 2000 7000 0000',
+    draft:    '0000 7ffe 4002 4e02 4e42 4042 40a2 4112 4a0a 5406 6002 4002 7ffe 0000 0000 0000',
     fish:     '0000 0900 0600 0000 0fc0 3fe0 7ff9 7ffb dfff ffff fbff fcf8 7ff0 3fc0 0000 0000',
     signal:   '0000 0ff0 300c 47e2 4812 9189 9249 9189 4812 4422 2424 0810 1ff8 1008 2004 0000'
   };
@@ -159,6 +160,57 @@
     });
   }
 
+  // An earlier layout, in the same 360 × 216 coordinate system as the desktop.
+  function blueprint(canvas, overlay) {
+    var c=canvas.getContext('2d');
+    if (!c) return;
+    if (overlay) harbor(canvas,false);
+    else {canvas.width=360;canvas.height=216;}
+    c.save();
+    c.fillStyle=overlay?'#08182855':'#102f4c';
+    c.fillRect(0,0,360,216);
+    function path(pts,color) {
+      c.beginPath();c.strokeStyle=color||'#98bcd8';c.lineWidth=.85;
+      for (var j=0;j<pts.length;j+=2) c.lineTo(pts[j]+.5,pts[j+1]+.5);
+      c.stroke();
+    }
+    function circle(x,y,r) {
+      c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke();
+    }
+    if (!overlay) {
+      for (var x=0;x<360;x+=12) path([x,0,x,216],'#5ba0e02f');
+      for (var y=0;y<216;y+=12) path([0,y,360,y],'#5ba0e02f');
+      path([0,132,30,126,50,132,74,120,97,122,120,117,161,132,196,127,230,136,264,123,323,135,360,130]);
+      for (x=1;x<360;x+=11) {
+        y=134+Math.round(6*Math.cos(x*7));
+        path([x,154,x,y+3,x+4,y,x+9,y+3,x+9,154]);
+        if (x%4===0) path([x+3,y+6,x+6,y+6]);
+      }
+      for (y=158;y<202;y+=3) {
+        x=235+Math.sin(y)*9;
+        path([x,y,x+4+y%19,y],'#d8eaf8');
+        path([x-54,y,x-29+y%11,y],'#5ba0e0');
+      }
+      path([0,154,360,154],'#d8eaf8');
+      path([0,189,360,189]);path([0,206,360,206]);
+      for (x=0;x<360;x+=18) path([x,188,x,211]);
+      path([312,210,312,14,318,14,318,210]);
+      for(y=20;y<40;y+=9) {
+        path([305,y,326,y]);c.beginPath();c.moveTo(0,y-36);c.quadraticCurveTo(159,y+74,315,y);c.stroke();
+      }
+    }
+    var ice='#d8eaf8';
+    c.strokeStyle=ice;circle(243,64,31);circle(243,64,22);
+    path([204,64,282,64]);path([243,25,243,103]);
+    path([271,149,276,115,273,115,273,108,280,101,287,108,287,115,284,115,289,149,271,149],ice);
+    path([270,114,291,114]);path([275,108,286,108]);
+    path([210,42,175,19,97,19],ice);path([276,110,247,110,230,94,145,94],ice);
+    c.font='bold 9px monospace';c.fillStyle=ice;
+    c.fillText('01 / MOON  R31',98,15);c.fillText('02 / BEACON',146,90);
+    c.fillStyle='#081828';c.fillRect(9,163,103,19);
+    c.fillStyle=ice;c.fillText('SIDE B   001-A',19,176);c.restore();
+  }
+
   window.afComputer = function (host, api) {
     var root = node(host, 'div');
     root.className = 'af-crt';
@@ -176,13 +228,18 @@
     var apps = node(scene, 'div', 'apps');
     var panel = node(root, 'div', 'panel');
     panel.hidden = true;
-    var previous, desk = {}, idle, clockTimer;
+    var previous, desk = {}, idle, clockTimer, chime, pendingLine;
     // 只在首次发现时通知外层，进度由世界存档持有。
     function found(id) { if (!api.has(id)) api.found(id); }
     function label(el, text) { return node(el, 'p', '', text); }
     function stamp(el, text) { return node(el, 'div', 'stamp', text); }
     function action(el, text, fn) { return button(el, text, fn); }
+    function cancelLine() {
+      clearTimeout(chime);
+      pendingLine=null;
+    }
     function back() {
+      cancelLine();
       panel.hidden = true;
       panel.replaceChildren();
       scene.inert = false;
@@ -190,6 +247,7 @@
       wait();
     }
     function open(id, title, draw) {
+      cancelLine();
       clearTimeout(idle);
       previous = desk[id];
       scene.inert = true;
@@ -276,6 +334,19 @@
       if (api.has('i11')) suggestion('cat flag');
       line('SIDE B   //   深夜收发室');
       line(api.has('i11') ? '磁带就绪。' : '收到了吗？试试 help。');
+      if (api.has('i16')) line('Lain > 上次留下的信还在桌面。');
+      else {
+        // Leave the input and its text alone when the second voice arrives.
+        chime=setTimeout(function deliver() {
+          if (!el.isConnected || panel.hidden) return;
+          // Returning to the same terminal should not lose a late message.
+          if (document.hidden) {pendingLine=deliver;return;}
+          if (api.has('i16')) {desk.signal.hidden=false;return;}
+          desk.signal.hidden=false;found('i16');
+          line('Lain > 你那边也在下雨吗？我在桌面留了一个文件。');
+          action(quick,'未知来信',function () {desk.signal.click();});
+        },8500);
+      }
       form.onsubmit = function (e) {
         e.preventDefault();
         reply(field.value);
@@ -319,6 +390,43 @@
         });
       });
     });
+    function sketch(page) {
+      var overlay=false;
+      stamp(page,'港口初稿.png    /    00:07');
+      var canvas=node(page,'canvas','draft');
+      canvas.setAttribute('role','img');
+      canvas.setAttribute('aria-label','电线下的港口线稿，灯塔旁标有两个月亮的半径');
+      blueprint(canvas,false);
+      var memo=label(page,'“月亮好像画大了。先留两个圈，天亮再选。”');
+      var compare=action(page,'叠上夜景',function () {
+        overlay=!overlay;blueprint(canvas,overlay);
+        compare.textContent=overlay?'只看初稿':'叠上夜景';
+        memo.textContent=overlay?'最后留了小的那一个，大圈变成了月晕。':'“月亮好像画大了。先留两个圈，天亮再选。”';
+      });
+      if (!api.has('draft-restored')) {
+        var restore=action(page,'还原到桌面',function () {
+          found('draft-restored');desk.draft.hidden=false;
+          previous=desk.draft;restore.hidden=true;
+          memo.textContent='初稿已经回到这台旧电脑的桌面。';compare.focus();
+        });
+      }
+    }
+    function lostPage() {
+      open('bin','潮汐浏览器 · 离线',function (page) {
+        found('i03');
+        stamp(page,'404   /   失物招领处');
+        label(page,'所有找不到的网页都在这里等车。车站长是一只猫。');
+        label(page,'它说，往终端里敲个 sudo 就能叫它。');
+        action(page,'返回候车室',function () {
+          open('bin','潮汐浏览器 · 离线',function (lobby) {
+            stamp(lobby,'海边的候车室   /   缓存页');
+            label(lobby,'木椅下面有一张被风卷起的失物单，取件号码是 404。');
+            action(lobby,'查看失物',lostPage);
+            action(lobby,'回到回收站',function () {desk.bin.click();});
+          });
+        });
+      });
+    }
     app('bin', '回收站', function (el) {
       stamp(el,'搁浅的文件');
       button(el,'车站广播.wav',function () {
@@ -326,14 +434,10 @@
           fragment(page,'i09','「前方到站……信号中断。」　背景里有人翻开了一本便签。');
         });
       },'row');
-      button(el,'海边的候车室.html',function () {
-        open('bin','无人认领',function (page) {
-          found('i03');
-          stamp(page,'404   /   失物招领处');
-          label(page,'所有找不到的网页都在这里等车。车站长是一只猫。');
-          label(page,'它说，往终端里敲个 sudo 就能叫它。');
-        });
-      },'row');
+      button(el,'海边的候车室.html',lostPage,'row');
+      if (!api.has('draft-restored')) {
+        button(el,'港口初稿.png',function () {open('bin','港口初稿',sketch);},'row');
+      } else label(el,'港口初稿.png 已还原到桌面。');
     });
     app('archive','录音包',function (el) {
       stamp(el,'最后一班列车.zip   ·   ' + count() + ' / 3');
@@ -369,6 +473,12 @@
           found('i04');
           page.classList.add('crt-error');
           icon(page,'fish');
+          var fish=page.lastChild;
+          if (!api.still() && fish.animate) fish.animate([
+            {transform:'translateY(100%) rotate(-16deg)',opacity:0},
+            {transform:'translateY(-8%) rotate(6deg)',opacity:1},
+            {transform:'rotate(-8deg)',opacity:1}
+          ],{duration:680,easing:'ease-out'});
           node(page,'h3','',':(    NO_MORE_RICE');
           label(page,'系统拒绝停饭。一条大肥鱼从屏幕底下钻出来，把你的光标叼走了。');
           action(page,'加饭重启',back);
@@ -403,6 +513,9 @@
       label(el,'afe001   第一版港口。月亮偏大，先不改。');
       action(el,'调到午夜频段',received);
     });
+    app('draft','港口初稿',sketch);
+    desk.draft.classList.add('crt-sketch');
+    desk.draft.hidden=!api.has('draft-restored');
     app('signal','未知来信',function (el) {
       found('m02');
       found('crt-letter');
@@ -420,7 +533,7 @@
       desk.signal.hidden = false;
       found('i16');
       open('signal','午夜频段',function (page) {
-        stamp(page,'00:07   //   接入中');
+        stamp(page,'00:07   //   Lain 接入中');
         label(page,'> 你那边也在下雨吗？');
         label(page,'> 我给你留了一个文件。');
         action(page,'打开 are_you_there.txt',function () { desk.signal.click(); });
@@ -429,6 +542,14 @@
     function wait() {
       clearTimeout(idle);
       if (panel.hidden && desk.signal.hidden && !document.hidden) idle = setTimeout(received, 45000);
+    }
+    function visibility() {
+      wait();
+      if (!document.hidden && pendingLine) {
+        var deliver=pendingLine;
+        pendingLine=null;
+        deliver();
+      }
     }
     function time() {
       clock.textContent = new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -444,14 +565,15 @@
     time();
     wait();
     clockTimer = setInterval(time, 15000);
-    document.addEventListener('visibilitychange', wait);
+    document.addEventListener('visibilitychange', visibility);
     root.addEventListener('keydown', key);
     root.addEventListener('pointermove', wait);
     desk.terminal.focus({preventScroll:true});
     return function () {
       clearTimeout(idle);
       clearInterval(clockTimer);
-      document.removeEventListener('visibilitychange', wait);
+      cancelLine();
+      document.removeEventListener('visibilitychange', visibility);
       root.remove();
     };
   };

@@ -4,11 +4,29 @@ $awFiles = [
     'style' => $cssV('afterglow-world.css'),
     'world' => $afAsset('js/afterglow-world.js'),
     'events' => $afAsset('js/afterglow-events.js'),
+    'displays' => $afAsset('js/afterglow-displays.js'),
     'notes' => $afAsset('js/afterglow-notes.js'),
     'notesStyle' => $cssV('afterglow-notes.css'),
     'welcome' => $afAsset('js/afterglow-homecoming.js'),
     'festival' => $afAsset('js/afterglow-festival.js'),
     'outings' => $afAsset('js/afterglow-outings.js'),
+    'scenery' => $afAsset('js/afterglow-scenery.js'),
+    'nightline' => $afAsset('js/afterglow-nightline.js'),
+    'liner' => $afAsset('js/afterglow-liner.js'),
+    'orrery' => $afAsset('js/afterglow-orrery.js'),
+    'trails' => $afAsset('js/afterglow-trails.js'),
+    'wheel' => $afAsset('js/afterglow-wheel.js'),
+    'festivalSky' => $afAsset('js/afterglow-festival-sky.js'),
+    'starmap' => $afAsset('js/afterglow-starmap.js'),
+    'cinema' => $afAsset('js/afterglow-cinema.js'),
+    'cinemaStyle' => $cssV('afterglow-cinema.css'),
+    'projection' => $afAsset('js/afterglow-projection.js'),
+    'nocturne' => $afAsset('js/afterglow-nocturne.js'),
+    'ticket' => $afAsset('js/afterglow-ticket.js'),
+    'closeup' => $afAsset('js/afterglow-closeup.js'),
+    'office' => $afAsset('js/afterglow-office.js'),
+    'collection' => $afAsset('js/afterglow-collection.js'),
+    'closeupStyle' => $cssV('afterglow-closeup.css'),
     'cat' => $afAsset('js/afterglow-housecat.js'),
     'whale' => $afAsset('js/afterglow-whale.js'),
     'camera' => $afAsset('js/afterglow-camera.js'),
@@ -73,6 +91,7 @@ $awFiles = [
     'vistaAvif' => $afAsset('assets/images/afterglow-vista.avif'),
     'vistaWebp' => $afAsset('assets/images/afterglow-vista.webp'),
     'headland' => $afAsset('js/afterglow-headland.js'),
+    'firefly' => $afAsset('js/afterglow-firefly.js'),
     'rocks' => $afAsset('js/afterglow-rocks.js'),
     'roadAvif' => $afAsset('assets/images/afterglow-road.avif'),
     'roadWebp' => $afAsset('assets/images/afterglow-road.webp'),
@@ -96,7 +115,12 @@ $awFiles = [
     'crt' => $afAsset('js/afterglow-computer.js'),
     'screen' => $cssV('afterglow-computer.css'),
 ];
-foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba'] as $stop) {
+foreach (['tokyo', 'hangar', 'liyue', 'lyco', 'akiba', 'school', 'platform', 'dome', 'park',
+          'grove', 'temple', 'hall', 'mailroom', 'shelf', 'highbay', 'listener',
+          'teahouse', 'crossroads', 'overture', 'nighttrain', 'starroad', 'skywhale',
+          'nebula', 'nightbay', 'liner', 'scorepaper', 'firegift', 'firecake', 'starprint',
+          'letterset', 'newsstand', 'offering', 'sanctuary', 'workroom', 'nightdesk', 'homebay',
+          'keepsakes-sea', 'keepsakes-city', 'keepsakes-home'] as $stop) {
     $awFiles[$stop . 'Avif'] = $afAsset('assets/images/afterglow-' . $stop . '.avif');
     $awFiles[$stop . 'Webp'] = $afAsset('assets/images/afterglow-' . $stop . '.webp');
 }
@@ -107,6 +131,7 @@ unset($stop);
     <div class="aw-film">
       <img class="aw-picture" alt="" draggable="false">
       <canvas class="aw-weather" width="1086" height="362" aria-hidden="true"></canvas>
+      <img class="aw-listener" alt="" draggable="false" hidden>
       <canvas class="aw-surf" hidden width="1200" height="471" aria-hidden="true"></canvas>
       <canvas class="aw-pixel" hidden aria-hidden="true"></canvas>
       <canvas class="aw-detail" width="320" height="256" hidden aria-hidden="true"></canvas>
@@ -142,6 +167,8 @@ unset($stop);
           <button type="button" data-page="nightshift" aria-pressed="false" hidden>夜班</button>
           <button type="button" data-page="far" aria-pressed="false" hidden>远行</button>
           <button type="button" data-page="echo" aria-pressed="false" hidden>回响</button>
+          <button type="button" data-page="nightline" aria-pressed="false" hidden>夜航</button>
+          <button type="button" data-page="trails" aria-pressed="false" hidden>秘径</button>
         </nav>
         <span id="aw-progress"></span>
         <button data-act="back" aria-label="合上地图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
@@ -164,6 +191,8 @@ unset($stop);
     <section class="aw-bag" aria-label="旅行背包" hidden></section>
     <section class="aw-notes" aria-label="旅行手账" hidden></section>
     <section class="aw-welcome" aria-label="回家欢迎会" hidden></section>
+    <section class="aw-closeup" aria-labelledby="aw-closeup-title" hidden></section>
+    <section class="aw-cinema" aria-label="夜航组曲" hidden></section>
     <section class="aw-camera" aria-label="取景器" hidden></section>
     <section class="aw-album" aria-label="旅行相册" hidden></section>
     <section class="aw-paper" aria-label="海湾邮报" hidden></section>

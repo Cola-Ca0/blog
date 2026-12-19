@@ -407,7 +407,37 @@
     c.restore();
   };
 
-  window.afWeather = function (canvas,scene,weather,t,seed,blackoutAge,photo,lens,strength) {
+  // A distant, empty broom and its wake pass over the crescent.
+  function moonlight(c,u) {
+    if(u<0 || u>1)return;
+    var x=491+242*u,y=185-77*u+8*Math.sin(u*3.4),fade=Math.min(1,u*8,(1-u)*6);
+    for(var j=0;j<30;j++) {
+      var d=(j*7+u*29)%34;
+      pixel(c,x-d-9,y+d*.32+Math.sin(j*4)*d*.28,1,1,'#ffdf9a',fade*(1-d/34)*.85);
+    }
+    for(var k=-13;k<14;k++) {
+      var r=Math.max(0,Math.floor((-k-4)/2.5));
+      pixel(c,x+k,y-k*.32-r,1,1+2*r,'#15102f',fade);
+    }
+    pixel(c,x-6,y+1,2,3,'#bb7849',fade);glow(c,x+13,y-4,6,'#ffd888',fade*.6);
+  }
+  window.afLastTrain=function (canvas,age,sky) {
+    var c=canvas.getContext('2d'),u=age/15;
+    if(!c||u<0||u>=1)return;
+    c.save();
+    var x=706-u*362,y=sky==='morning'?258:266;
+    c.beginPath();c.rect(399,y-10,297,26);c.clip();
+    for(var i=0;i<6;i++) {
+      var xx=x+13*i,yy=y-(xx-540)*.031;
+      var a=Math.min(1,Math.max(0,(xx-470)/60),Math.max(0,(686-xx)/32));
+      pixel(c,xx,yy,12,5,'#2a3048',a);
+      pixel(c,xx,yy,12,1,sky==='morning'?'#a6e6df':'#898ac3',a);
+      for(var j=0;j<4;j++)pixel(c,xx+1+3*j,yy+1,2,2,'#ffcf79',a);
+      if(i===0)glow(c,xx,yy+2,6,'#ffcf8e',a*.7);
+    }
+    c.restore();
+  };
+  window.afWeather = function (canvas,scene,weather,t,seed,blackoutAge,photo,lens,strength,moon) {
     var c = canvas.getContext('2d');
     if (!c) return;
     var state = seed >>> 0;
@@ -416,7 +446,7 @@
       return state/4294967296;
     }
     c.save();
-    c.setTransform(1,0,0,1,0,0);
+    c.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
     c.clearRect(0,0,width,height);
     if (scene === 'sideb') {
       rain(c,t,random,true);
@@ -427,6 +457,7 @@
       if (weather !== 'rain') sky(c,t,random,scene === 'night',scene === 'morning');
       if (scene==='dusk' && weather!=='rain') crossing(c,t);
       if (scene==='night' && weather==='calm') twinTail(c,t);
+      if (scene==='night' && lens<0 && weather!=='rain') moonlight(c,moon===null?(t%88-20)/5:moon);
       if (lens!==0) harbor(c,scene);
       if (scene==='night' && blackoutAge>=0) blackout(c,blackoutAge,photo);
       switch (weather) {
@@ -464,6 +495,41 @@ window.afDistance = function (canvas, target, sky, occupied) {
   var shade=night?'#1e2652':morning?'#2d6671':'#3a214c';
   var i,j,x,y;
   c.clearRect(0,0,320,256);
+  if (target===3) {
+    // Small stepped islands, hand-built in isometric columns. No tile textures.
+    function block(col,row,z,cap,deep) {
+      var a=159+(col-row)*12,b=112+6*(col+row)-z*12;
+      for(var k=-12;k<12;k++) {
+        var r=Math.floor(Math.abs(k+.5)*.5),level=6-r;
+        box(k<0?deep:shade,a+k,b+level,1,12);
+        box(cap,a+k,b-level,1,2*level);
+      }
+    }
+    var grass=morning?'#7db477':night?'#5583a4':'#977071',soil=morning?'#8b7653':'#50405a';
+    for(i=0;i<136;i++) {
+      x=43+Math.floor(rng()*226);y=145+Math.abs(x-160)*.07+Math.floor(rng()*36);
+      if(Math.abs(x-160)<90)box(i%4?rim:light,x,y,3+Math.floor(11*rng()),1);
+    }
+    for(var row=0;row<7;row++)for(var col=0;col<8;col++) {
+      var dist=Math.hypot(col-3.5,row-3);
+      if(dist>4.2)continue;
+      var h=dist>3.2?0:dist>2?1:col<4?3:2;
+      for(var k=0;k<=h;k++)block(col,row,k,h?grass:rim,soil);
+    }
+    // A crown extends over adjacent columns. Draw it only after the ground.
+    function tree(col,row,h) {
+      var x=159+12*(col-row),y=112+6*(col+row)-h*12;
+      var leaves=night?'#499a9a':morning?'#6ab57c':'#b38a60';
+      box(ink,x-6,y-51,12,52);box(soil,x-5,y-51,5,51);
+      for(var i=-1;i<=1;i++)for(var j=-1;j<=1;j++) {
+        block(col+i,row+j,h+5,leaves,night?'#286477':'#436364');
+      }
+      block(col,row,h+6,leaves,wall);
+    }
+    tree(2,3,3);tree(5,2,2);
+    box(ink,170,111,2,38);box(light,172,111,15,9);shine(183,112,11);
+    return;
+  }
   if (target===1) {
     // Penthouse, antenna, ducts, railings and the silhouette behind the glass.
     box(ink,82,86,159,170); box(shade,84,89,145,167);

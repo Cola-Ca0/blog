@@ -135,6 +135,88 @@
     line(c,'#753437',x-4,y,x+4,y);oval(c,'#732f29',x,y+1,1.3);
     oval(c,'#fff4ac',x-1.5,y-2,1.6);
   }
+  // The same cat, sitting at the kerb or turning away up the alley. Its feet,
+  // tail, bell and head follow different phases of the step.
+  window.afStreetcat=function (c,t,p,pet) {
+    var up=ease(p),turn=ease(p*7),stride=p*34,step=sin(stride),run=p>.105;
+    var x=697+30*ease(p*3),y=363-118*up,scale=.71-.48*p;
+    var blink=Math.max(0,1-Math.abs(t%4.23-3.91)*9);
+    var breath=.85*sin(t*2.47),bob=run?Math.abs(step)*4:0;
+    c.save();c.translate(x,y);c.scale(scale,scale);c.lineCap='round';c.lineJoin='round';
+    oval(c,'#15132968',-5,.4,42,5.8);oval(c,'#1b152abe',-2,.2,24,4.8);
+    // Rainwater picks up broken amber highlights just below its paws.
+    c.save();c.globalAlpha=.32*(1-turn);
+    for(var j=0;j<7;j++) {
+      var u=j/7;
+      oval(c,j%3?'#1a102b':'#e88846',-3+4*sin(t*2+j*5),5+j*3.6,13-u*8,1.22);
+    }
+    c.restore();
+    c.translate(0,-bob);c.rotate(.037*step*turn);
+    for(var d=-1;d<=1;d+=2) {
+      var toe=turn*step*d;
+      line(c,ink,10*d,-15,8*d,-5+6*toe,10);
+      oval(c,coat,14*d,-11,8+2*(1-turn),9);
+      oval(c,'#644762',8*d,-3+5*toe,5,3);
+    }
+    var tilt=.13*sin(t*1.7)+turn*.08;
+    c.fillStyle=shade(c,-19,-28,20,-14,['#be6d58','#573452',coat,'#19132b','#444474']);
+    c.beginPath();c.moveTo(-12,-36);
+    c.bezierCurveTo(-17,-29,-25,-10,-15,-6);
+    c.quadraticCurveTo(0,1,17,-8);c.quadraticCurveTo(22,-23,12,-36);
+    c.closePath();c.fill();
+    if(!run) {
+      for(d=-1;d<=1;d+=2) {
+        line(c,ink,8*d,-20,7*d,-4,10);
+        line(c,'#40324e',8*d,-21,7*d,-5,7);
+        oval(c,coat,8*d,-3,7,4);oval(c,'#eac6ae',8*d,-1,5.2,1.65);
+        line(c,'#805663',8*d,-2,8*d,0,.75);
+      }
+    }
+    // Continuous arc length along the tail, with the tip lagging behind.
+    var tx=run?0:-14,ty=-9,trace=new Path2D();
+    trace.moveTo(tx,ty);
+    for(var i=0;i<25;i++) {
+      var s=i/24,a=run ? 1.52+.53*sin(s*6-stride*.22) : 2.1+cos(s*3.55-1)+.57*s*sin(t*2.4-s*2);
+      var xx=tx+cos(a)*2.09,yy=ty-sin(a)*2.09;
+      trace.lineTo(xx,yy);tx=xx;ty=yy;
+    }
+    function drawTail() {
+      c.strokeStyle='#cf866b';c.lineWidth=7.7;c.stroke(trace);
+      c.strokeStyle=coat;c.lineWidth=6.5;c.stroke(trace);
+      oval(c,'#ecad82',tx,ty,3.6,3.5);
+    }
+    if(!run)drawTail();
+    c.save();c.translate((run?3*step:0)+4*sin(turn*Math.PI),-44+breath+turn*6);
+    c.scale(1-.38*sin(turn*Math.PI),1);c.rotate(tilt+(pet?-.26:0));
+    if(run) {
+      line(c,'#ba3c45',-12,13,12,14,5);
+      ear(c,-1,.21);ear(c,1,.15);
+      oval(c,coat,0,0,21,16);oval(c,'#393057',-3,-6,14,7);
+    } else {
+      collar(c,-4,14,1.1*sin(t*4));face(c,t,pet ? .04 : 1-blink,0,.23*Math.pow(Math.max(0,sin(t*2.3)),18));
+      oval(c,'#fff2ad',7.5,14,1.2);
+    }
+    c.restore();
+    if(run)drawTail();
+    if(!run) {
+      var tick=sin(3.3*t);
+      c.save();c.translate(26,-65+2.4*tick);c.rotate(.18);
+      if(pet) {
+        c.beginPath();c.moveTo(0,8);c.bezierCurveTo(-18,-2,-5,-11,0,-4);
+        c.bezierCurveTo(6,-12,17,-1,0,8);c.fillStyle='#ff898a';c.fill();
+        oval(c,'#ffe6bd',-4,-3,1.7);
+      } else {
+        // Two little sound strokes lead the eye down to the actual collar bell.
+        c.globalAlpha=.72+.24*tick;
+        for(j=0;j<2;j++) {
+          c.strokeStyle=j?'#ffbd56':'#fff4ad';c.lineWidth=2.6;
+          c.beginPath();c.arc(0,0,8+7*j,-1.26,.006);c.stroke();
+        }
+      }
+      c.restore();
+    }
+    c.restore();
+  };
   window.afHousecat=function(c,t,age,still) {
     if(age==null)age=Infinity;
     var awake=ease(age/.37)*ease((5.6-age)/.64);
